@@ -433,6 +433,7 @@
 <li><a class="reference internal" href="#kivy.properties.OptionProperty.options"><code class="docutils literal notranslate"><span class="pre">OptionProperty.options</span></code></a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#kivy.properties.PathProperty"><code class="docutils literal notranslate"><span class="pre">PathProperty</span></code></a></li>
 <li><a class="reference internal" href="#kivy.properties.Property"><code class="docutils literal notranslate"><span class="pre">Property</span></code></a><ul>
 <li><a class="reference internal" href="#kivy.properties.Property.bind"><code class="docutils literal notranslate"><span class="pre">Property.bind()</span></code></a></li>
 <li><a class="reference internal" href="#kivy.properties.Property.defaultvalue"><code class="docutils literal notranslate"><span class="pre">Property.defaultvalue</span></code></a></li>
@@ -1387,6 +1388,52 @@ of valid options.</p>
 </dd></dl>
 
 <dl class="py class">
+<dt class="sig sig-object py" id="kivy.properties.PathProperty">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">kivy.properties.</span></span><span class="sig-name descname"><span class="pre">PathProperty</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">defaultvalue</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kw</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#kivy.properties.PathProperty" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <a class="reference internal" href="#kivy.properties.Property" title="kivy.properties.Property"><code class="xref py py-class docutils literal notranslate"><span class="pre">Property</span></code></a></p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt><cite>defaultvalue</cite>: <code class="xref py py-class docutils literal notranslate"><span class="pre">pathlib.Path</span></code>, str or None, defaults to None</dt><dd><p>Specifies the default value of the property.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+<p>A <code class="docutils literal notranslate"><span class="pre">str</span></code> or any other <code class="xref py py-class docutils literal notranslate"><span class="pre">os.PathLike</span></code> value is converted to a
+<code class="xref py py-class docutils literal notranslate"><span class="pre">pathlib.Path</span></code> when it is set, so the value read back always
+supports path operations such as <code class="xref py py-meth docutils literal notranslate"><span class="pre">iterdir()</span></code>:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">FolderView</span><span class="p">(</span><span class="n">EventDispatcher</span><span class="p">):</span>
+    <span class="n">folder</span> <span class="o">=</span> <span class="n">PathProperty</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="s1">'folder-name'</span><span class="p">))</span>
+
+<span class="n">view</span> <span class="o">=</span> <span class="n">FolderView</span><span class="p">()</span>
+<span class="n">view</span><span class="o">.</span><span class="n">folder</span> <span class="o">=</span> <span class="s1">'other-folder'</span>
+<span class="n">files</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">view</span><span class="o">.</span><span class="n">folder</span><span class="o">.</span><span class="n">iterdir</span><span class="p">())</span>
+</pre></div>
+</div>
+<p>Assigning the same path again as a different type, such as
+<code class="docutils literal notranslate"><span class="pre">'other-folder'</span></code> after <code class="docutils literal notranslate"><span class="pre">Path('other-folder')</span></code>, does not dispatch.</p>
+<p>Only values that can name a path are accepted: a non-empty <code class="docutils literal notranslate"><span class="pre">str</span></code>, or an
+<code class="xref py py-class docutils literal notranslate"><span class="pre">os.PathLike</span></code> whose <code class="xref py py-func docutils literal notranslate"><span class="pre">os.fspath()</span></code> is a <code class="docutils literal notranslate"><span class="pre">str</span></code>, with no null
+characters. Anything else raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>. An empty string is
+rejected because <code class="docutils literal notranslate"><span class="pre">Path('')</span></code> is the current directory; use None with
+<code class="docutils literal notranslate"><span class="pre">allownone=True</span></code> to represent no path. The filesystem is never accessed
+on assignment: the path does not have to exist, and relative paths are not
+resolved.</p>
+<p>Kivy resource strings such as <code class="docutils literal notranslate"><span class="pre">atlas://</span></code> or <code class="docutils literal notranslate"><span class="pre">http://</span></code> URLs are not
+filesystem paths; use a <a class="reference internal" href="#kivy.properties.StringProperty" title="kivy.properties.StringProperty"><code class="xref py py-class docutils literal notranslate"><span class="pre">StringProperty</span></code></a> for them.</p>
+<p>kv rules that read attributes of the path, such as
+<code class="docutils literal notranslate"><span class="pre">text:</span> <span class="pre">root.folder.name</span></code>, are re-evaluated when the path changes.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p><cite>errorvalue</cite> and the result of <cite>errorhandler</cite> are checked but not
+converted, so they must be a <code class="xref py py-class docutils literal notranslate"><span class="pre">pathlib.Path</span></code>.</p>
+</div>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.0.0.</span></p>
+</div>
+</dd></dl>
+
+<dl class="py class">
 <dt class="sig sig-object py" id="kivy.properties.Property">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">kivy.properties.</span></span><span class="sig-name descname"><span class="pre">Property</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">defaultvalue</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kw</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#kivy.properties.Property" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
@@ -1626,7 +1673,9 @@ If you read the value of <cite>pos</cite>, it will return a tuple with the value
 <p><span class="versionmodified changed">Changed in version 3.0.0: </span><code class="xref py py-class docutils literal notranslate"><span class="pre">os.PathLike</span></code> values (such as <code class="xref py py-class docutils literal notranslate"><span class="pre">pathlib.Path</span></code>) are now
 accepted and coerced to their string representation via
 <code class="xref py py-func docutils literal notranslate"><span class="pre">os.fspath()</span></code>. Any other value type is left unchanged, so a
-non-string, non-path value still raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>.</p>
+non-string, non-path value still raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>. The stored
+value is always a <code class="docutils literal notranslate"><span class="pre">str</span></code>; use <a class="reference internal" href="#kivy.properties.PathProperty" title="kivy.properties.PathProperty"><code class="xref py py-class docutils literal notranslate"><span class="pre">PathProperty</span></code></a> to keep a
+<code class="xref py py-class docutils literal notranslate"><span class="pre">pathlib.Path</span></code>.</p>
 </div>
 </dd></dl>
 
@@ -1705,7 +1754,7 @@ here are some examples of how VariableListProperty is handled.</p>
 <!--
 <div class="footer">
     &copy; Copyright 2010-2026, Kivy Team and other contributors.
-    Last updated on Nov 25, 2026.
+    Last updated on Nov 29, 2026.
     Created using Sphinx 9.1.0.
 </div>
 -->
