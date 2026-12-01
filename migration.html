@@ -383,6 +383,7 @@
 <li><a class="reference internal" href="#software-keyboard">Software Keyboard</a></li>
 <li><a class="reference internal" href="#graphics">Graphics</a></li>
 <li><a class="reference internal" href="#video">Video</a></li>
+<li><a class="reference internal" href="#audio">Audio</a></li>
 </ul>
 </li>
 </ul>
@@ -1828,6 +1829,50 @@ that can’t play.</p>
 </pre></div>
 </div>
 </section>
+<section id="audio">
+<h3>Audio<a class="headerlink" href="#audio" title="Link to this heading">¶</a></h3>
+<p><em>Looping and events with the sdl3 audio provider</em></p>
+<p><strong>Behavior Changes</strong></p>
+<ul class="simple">
+<li><p>Looping sounds (<code class="docutils literal notranslate"><span class="pre">loop</span> <span class="pre">=</span> <span class="pre">True</span></code>) are looped by SDL_mixer itself, with no
+gap between passes. In Kivy 2.x.x, Kivy restarted the sound after it
+ended, which left a gap of up to about 100 ms and dispatched <code class="docutils literal notranslate"><span class="pre">on_stop</span></code>
+and <code class="docutils literal notranslate"><span class="pre">on_play</span></code> on every pass. Now <code class="docutils literal notranslate"><span class="pre">on_play</span></code> is dispatched once, and
+<code class="docutils literal notranslate"><span class="pre">on_stop</span></code> only when the sound is stopped or <code class="docutils literal notranslate"><span class="pre">loop</span></code> is turned off and
+the sound reaches its end.</p></li>
+<li><p><a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.play" title="kivy.core.audio_output.Sound.play"><code class="xref py py-meth docutils literal notranslate"><span class="pre">play()</span></code></a> and
+<a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.stop" title="kivy.core.audio_output.Sound.stop"><code class="xref py py-meth docutils literal notranslate"><span class="pre">stop()</span></code></a> dispatch <code class="docutils literal notranslate"><span class="pre">on_stop</span></code> only if
+the sound was playing, as in Kivy 2.x.x.</p></li>
+<li><p><a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.seek" title="kivy.core.audio_output.Sound.seek"><code class="xref py py-meth docutils literal notranslate"><span class="pre">seek()</span></code></a> and
+<a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.get_pos" title="kivy.core.audio_output.Sound.get_pos"><code class="xref py py-meth docutils literal notranslate"><span class="pre">get_pos()</span></code></a> work. Kivy 2.x.x’s <code class="docutils literal notranslate"><span class="pre">sdl2</span></code>
+provider didn’t implement them.</p></li>
+<li><p>MIDI and tracker formats (<code class="docutils literal notranslate"><span class="pre">.mid</span></code>, <code class="docutils literal notranslate"><span class="pre">.mod</span></code>, <code class="docutils literal notranslate"><span class="pre">.xm</span></code>, <code class="docutils literal notranslate"><span class="pre">.s3m</span></code>, <code class="docutils literal notranslate"><span class="pre">.it</span></code>
+and others), which Kivy 2.x.x could play through SDL2_mixer’s music API
+depending on how SDL2_mixer was built, are not supported.</p></li>
+</ul>
+<p><strong>Migration Impact</strong></p>
+<p>Code that counted <code class="docutils literal notranslate"><span class="pre">on_stop</span></code> or <code class="docutils literal notranslate"><span class="pre">on_play</span></code> events to track loop passes
+needs another approach, such as checking
+<a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.get_pos" title="kivy.core.audio_output.Sound.get_pos"><code class="xref py py-meth docutils literal notranslate"><span class="pre">get_pos()</span></code></a>. Apps that play MIDI or
+tracker files need to convert them, for example to Ogg or MP3.</p>
+<p><em>Choosing the iOS audio session category</em></p>
+<p>On iOS, the <code class="docutils literal notranslate"><span class="pre">sdl3</span></code> provider sets the app’s audio session category when it
+opens the audio device. As in Kivy 2.x.x, SDL’s default plays sound even
+when the silent switch is on, and lowers other apps’ audio while Kivy plays.
+The new <code class="docutils literal notranslate"><span class="pre">KIVY_AUDIO_CATEGORY</span></code> environment variable selects another
+category, for example <code class="docutils literal notranslate"><span class="pre">ambient</span></code> for games and UI sounds that should
+respect the silent switch and mix with music from other apps:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s1">'KIVY_AUDIO_CATEGORY'</span><span class="p">]</span> <span class="o">=</span> <span class="s1">'ambient'</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">kivy</span>
+</pre></div>
+</div>
+<p>The device now opens when the first <code class="docutils literal notranslate"><span class="pre">sdl3</span></code> sound is created, rather than
+when Kivy checks which formats <code class="docutils literal notranslate"><span class="pre">sdl3</span></code> supports, so an app that only plays
+files handled by <code class="docutils literal notranslate"><span class="pre">avplayer</span></code> keeps iOS’s default category. See
+<a class="reference internal" href="guide/environment.html#environment"><span class="std std-ref">Controlling the environment</span></a> for all values.</p>
+</section>
 </section>
 </section>
 
@@ -1853,7 +1898,7 @@ that can’t play.</p>
 <!--
 <div class="footer">
     &copy; Copyright 2010-2026, Kivy Team and other contributors.
-    Last updated on Nov 30, 2026.
+    Last updated on Dec 01, 2026.
     Created using Sphinx 9.1.0.
 </div>
 -->
