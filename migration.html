@@ -1905,6 +1905,116 @@ respect the silent switch and mix with music from other apps:</p>
 when Kivy checks which formats <code class="docutils literal notranslate"><span class="pre">sdl3</span></code> supports, so an app that only plays
 files handled by <code class="docutils literal notranslate"><span class="pre">avplayer</span></code> keeps iOS’s default category. See
 <a class="reference internal" href="guide/environment.html#environment"><span class="std std-ref">Controlling the environment</span></a> for all values.</p>
+<p><em>New on_eos and on_error events, and pausing</em></p>
+<p>Kivy 3.x.x adds two events and a state to <a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.Sound" title="kivy.core.audio_output.Sound"><code class="xref py py-class docutils literal notranslate"><span class="pre">Sound</span></code></a>.
+In Kivy 2.x.x a sound that reached its end and one that was stopped both
+dispatched only <code class="docutils literal notranslate"><span class="pre">on_stop</span></code>, a sound that failed during playback at most logged
+an error, and a sound could not be paused.</p>
+<p><strong>Behavior Changes</strong></p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">on_eos</span></code> is dispatched when a sound reaches its end and
+<a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.loop" title="kivy.core.audio_output.Sound.loop"><code class="xref py py-attr docutils literal notranslate"><span class="pre">loop</span></code></a> is <code class="docutils literal notranslate"><span class="pre">False</span></code>, just before
+<code class="docutils literal notranslate"><span class="pre">on_stop</span></code>. <code class="docutils literal notranslate"><span class="pre">on_stop</span></code> alone now means the sound was stopped before its end.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">on_error</span></code> is dispatched, with a message, when a loaded sound can’t be
+played: its audio data turns out to be damaged, the audio device is lost, a
+stream drops, or a new <a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.source" title="kivy.core.audio_output.Sound.source"><code class="xref py py-attr docutils literal notranslate"><span class="pre">source</span></code></a> can’t be
+opened. <a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.state" title="kivy.core.audio_output.Sound.state"><code class="xref py py-attr docutils literal notranslate"><span class="pre">state</span></code></a> is already <code class="docutils literal notranslate"><span class="pre">'stop'</span></code>,
+and <code class="docutils literal notranslate"><span class="pre">on_stop</span></code> is not dispatched. A sound that ends almost as soon as it
+starts, having played under a tenth of its length, is reported this way, as
+probably damaged.</p></li>
+<li><p><a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.pause" title="kivy.core.audio_output.Sound.pause"><code class="xref py py-meth docutils literal notranslate"><span class="pre">pause()</span></code></a> and
+<a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.resume" title="kivy.core.audio_output.Sound.resume"><code class="xref py py-meth docutils literal notranslate"><span class="pre">resume()</span></code></a> are new, and
+<a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.state" title="kivy.core.audio_output.Sound.state"><code class="xref py py-attr docutils literal notranslate"><span class="pre">state</span></code></a> can be <code class="docutils literal notranslate"><span class="pre">'pause'</span></code>. No event is
+dispatched for either; bind <code class="docutils literal notranslate"><span class="pre">state</span></code> to follow them.</p></li>
+<li><p>Setting <a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.source" title="kivy.core.audio_output.Sound.source"><code class="xref py py-attr docutils literal notranslate"><span class="pre">source</span></code></a> on an existing sound no
+longer raises when the new file can’t be opened; <code class="docutils literal notranslate"><span class="pre">on_error</span></code> is dispatched
+instead.</p></li>
+</ul>
+<p><strong>Migration Impact</strong></p>
+<p>Code that bound <code class="docutils literal notranslate"><span class="pre">on_stop</span></code> to react to a sound finishing can bind <code class="docutils literal notranslate"><span class="pre">on_eos</span></code>
+instead, so it doesn’t also run when the app stops the sound. Code that
+restarts a sound whenever <code class="docutils literal notranslate"><span class="pre">state</span></code> becomes <code class="docutils literal notranslate"><span class="pre">'stop'</span></code> should bind <code class="docutils literal notranslate"><span class="pre">on_error</span></code>
+too, so it doesn’t keep restarting a sound that can’t play. Code that compares
+<code class="docutils literal notranslate"><span class="pre">state</span></code> with <code class="docutils literal notranslate"><span class="pre">'play'</span></code> and <code class="docutils literal notranslate"><span class="pre">'stop'</span></code> only should handle <code class="docutils literal notranslate"><span class="pre">'pause'</span></code>.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">kivy.core.audio_output</span><span class="w"> </span><span class="kn">import</span> <span class="n">SoundLoader</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">on_sound_error</span><span class="p">(</span><span class="n">sound</span><span class="p">,</span> <span class="n">error</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s1">'Sound failed:'</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+
+<span class="n">sound</span> <span class="o">=</span> <span class="n">SoundLoader</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s1">'music.ogg'</span><span class="p">)</span>
+<span class="k">if</span> <span class="n">sound</span><span class="p">:</span>
+    <span class="n">sound</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span><span class="n">on_eos</span><span class="o">=</span><span class="k">lambda</span> <span class="n">sound</span><span class="p">:</span> <span class="nb">print</span><span class="p">(</span><span class="s1">'finished'</span><span class="p">),</span>
+               <span class="n">on_error</span><span class="o">=</span><span class="n">on_sound_error</span><span class="p">)</span>
+    <span class="n">sound</span><span class="o">.</span><span class="n">play</span><span class="p">()</span>
+</pre></div>
+</div>
+<p><em>SoundLoader.load() tries the next provider when one fails</em></p>
+<p>In Kivy 2.x.x <a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.SoundLoader.load" title="kivy.core.audio_output.SoundLoader.load"><code class="xref py py-meth docutils literal notranslate"><span class="pre">load()</span></code></a> gave a file to
+the first provider that claimed its extension, and if that provider couldn’t
+open it, no other provider was tried.</p>
+<p><strong>Behavior Changes</strong></p>
+<ul>
+<li><p>When a provider can’t open a file, the next provider that claims its
+extension is tried. If none can, one warning names each provider tried and
+its reason, and <code class="docutils literal notranslate"><span class="pre">None</span></code> is returned:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Audio</span><span class="p">:</span> <span class="n">Unable</span> <span class="n">to</span> <span class="n">load</span> <span class="n">song</span><span class="o">.</span><span class="n">m4a</span><span class="p">:</span> <span class="n">sdl3</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">reason</span><span class="o">&gt;</span><span class="p">;</span> <span class="n">gstplayer</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">reason</span><span class="o">&gt;</span>
+</pre></div>
+</div>
+</li>
+<li><p>With <code class="docutils literal notranslate"><span class="pre">KIVY_PROVIDER_STRICT=1</span></code>, a file no provider can open raises
+<a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.SoundLoadError" title="kivy.core.audio_output.SoundLoadError"><code class="xref py py-class docutils literal notranslate"><span class="pre">SoundLoadError</span></code></a> (a subclass of
+<code class="docutils literal notranslate"><span class="pre">Exception</span></code>, which strict mode raised before).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">audio_output_provider=</span></code> is tried first, then the other providers, without
+trying it a second time.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">file://</span></code> URLs are converted to local paths. Other URLs (for example
+<code class="docutils literal notranslate"><span class="pre">http://</span></code> or <code class="docutils literal notranslate"><span class="pre">content://</span></code>) go to the one provider that opens their scheme
+on the platform (see <a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.schemes" title="kivy.core.audio_output.Sound.schemes"><code class="xref py py-meth docutils literal notranslate"><span class="pre">schemes()</span></code></a>); the
+extension is not checked, and no other provider is tried.</p></li>
+</ul>
+<p><strong>Migration Impact</strong></p>
+<p>None for most apps: files that loaded before load the same way, and some that
+didn’t now load through another provider. Apps that caught a bare
+<code class="docutils literal notranslate"><span class="pre">Exception</span></code> from <code class="docutils literal notranslate"><span class="pre">SoundLoader.load()</span></code> in strict mode still do; they can
+catch <a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.SoundLoadError" title="kivy.core.audio_output.SoundLoadError"><code class="xref py py-class docutils literal notranslate"><span class="pre">SoundLoadError</span></code></a> instead.</p>
+<p><em>Stopping, unloading and changing source</em></p>
+<p>Kivy 3.x.x gives every audio provider the same rules for stopping a sound,
+unloading it and changing its <a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.source" title="kivy.core.audio_output.Sound.source"><code class="xref py py-attr docutils literal notranslate"><span class="pre">source</span></code></a>. In
+Kivy 2.x.x each provider behaved differently.</p>
+<p><strong>Behavior Changes</strong></p>
+<p>The rules, for every provider:</p>
+<ul class="simple">
+<li><p><a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.play" title="kivy.core.audio_output.Sound.play"><code class="xref py py-meth docutils literal notranslate"><span class="pre">play()</span></code></a> on a playing or paused sound
+restarts it from the beginning: <code class="docutils literal notranslate"><span class="pre">on_stop</span></code>, then <code class="docutils literal notranslate"><span class="pre">on_play</span></code>. Use
+<a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.resume" title="kivy.core.audio_output.Sound.resume"><code class="xref py py-meth docutils literal notranslate"><span class="pre">resume()</span></code></a> to continue a paused sound.</p></li>
+<li><p><a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.stop" title="kivy.core.audio_output.Sound.stop"><code class="xref py py-meth docutils literal notranslate"><span class="pre">stop()</span></code></a> on a stopped sound does nothing
+and dispatches nothing.</p></li>
+<li><p><a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.unload" title="kivy.core.audio_output.Sound.unload"><code class="xref py py-meth docutils literal notranslate"><span class="pre">unload()</span></code></a>, and setting
+<a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.source" title="kivy.core.audio_output.Sound.source"><code class="xref py py-attr docutils literal notranslate"><span class="pre">source</span></code></a>, stop a playing or paused sound
+with exactly one <code class="docutils literal notranslate"><span class="pre">on_stop</span></code> and leave <code class="docutils literal notranslate"><span class="pre">state</span></code> at <code class="docutils literal notranslate"><span class="pre">'stop'</span></code>. On a stopped
+sound they dispatch nothing.</p></li>
+<li><p>After <a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.unload" title="kivy.core.audio_output.Sound.unload"><code class="xref py py-meth docutils literal notranslate"><span class="pre">unload()</span></code></a>, no event arrives for the
+old source, and the provider releases its native player at once rather than
+when the sound is garbage collected.</p></li>
+</ul>
+<p>What changes, depending on the provider a Kivy 2.3.1 app used:</p>
+<ul class="simple">
+<li><p>SDL2 (most 2.x apps, and all iOS and Android apps without ffpyplayer): no
+change. SDL2’s <code class="docutils literal notranslate"><span class="pre">stop()</span></code> already did nothing on a stopped sound, and its
+<code class="docutils literal notranslate"><span class="pre">play()</span></code> stopped first.</p></li>
+<li><p>GStreamer (<code class="docutils literal notranslate"><span class="pre">gstplayer</span></code>): <code class="docutils literal notranslate"><span class="pre">unload()</span></code> and <code class="docutils literal notranslate"><span class="pre">source</span></code> changes on a playing
+sound now dispatch <code class="docutils literal notranslate"><span class="pre">on_stop</span></code> and set <code class="docutils literal notranslate"><span class="pre">state</span></code> to <code class="docutils literal notranslate"><span class="pre">'stop'</span></code>; 2.3.1 did
+neither. <code class="docutils literal notranslate"><span class="pre">stop()</span></code> on a stopped sound no longer dispatches <code class="docutils literal notranslate"><span class="pre">on_stop</span></code>.</p></li>
+<li><p>AVFoundation (<code class="docutils literal notranslate"><span class="pre">avplayer</span></code>): <code class="docutils literal notranslate"><span class="pre">unload()</span></code> and <code class="docutils literal notranslate"><span class="pre">source</span></code> changes no longer
+dispatch <code class="docutils literal notranslate"><span class="pre">on_stop</span></code> when the sound was already stopped.</p></li>
+<li><p>ffpyplayer: <code class="docutils literal notranslate"><span class="pre">unload()</span></code> now dispatches <code class="docutils literal notranslate"><span class="pre">on_stop</span></code> when the sound was
+playing (2.3.1 set <code class="docutils literal notranslate"><span class="pre">state</span></code> without an event) and closes the player.
+<code class="docutils literal notranslate"><span class="pre">play()</span></code> on a playing sound restarts it, instead of only dispatching
+<code class="docutils literal notranslate"><span class="pre">on_play</span></code>.</p></li>
+</ul>
+<p><strong>Migration Impact</strong></p>
+<p>Apps that relied on <code class="docutils literal notranslate"><span class="pre">on_stop</span></code> from <code class="docutils literal notranslate"><span class="pre">unload()</span></code> or from a <code class="docutils literal notranslate"><span class="pre">source</span></code> change
+on a stopped sound, or that reset their UI on <code class="docutils literal notranslate"><span class="pre">on_stop</span></code> when swapping
+sources, should check <code class="docutils literal notranslate"><span class="pre">state</span></code> or bind <code class="docutils literal notranslate"><span class="pre">on_eos</span></code> instead.</p>
 </section>
 </section>
 </section>

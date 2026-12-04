@@ -378,13 +378,22 @@
 <li><a class="reference internal" href="#strict-mode">Strict mode</a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#errors">Errors</a></li>
+<li><a class="reference internal" href="#end-of-stream">End of stream</a></li>
+<li><a class="reference internal" href="#pausing">Pausing</a></li>
+<li><a class="reference internal" href="#stopping-and-unloading">Stopping and unloading</a></li>
+<li><a class="reference internal" href="#sources">Sources</a></li>
 <li><a class="reference internal" href="#kivy.core.audio_output.Sound"><code class="docutils literal notranslate"><span class="pre">Sound</span></code></a><ul>
+<li><a class="reference internal" href="#kivy.core.audio_output.Sound.extensions"><code class="docutils literal notranslate"><span class="pre">Sound.extensions()</span></code></a></li>
 <li><a class="reference internal" href="#kivy.core.audio_output.Sound.get_pos"><code class="docutils literal notranslate"><span class="pre">Sound.get_pos()</span></code></a></li>
 <li><a class="reference internal" href="#kivy.core.audio_output.Sound.length"><code class="docutils literal notranslate"><span class="pre">Sound.length</span></code></a></li>
 <li><a class="reference internal" href="#kivy.core.audio_output.Sound.load"><code class="docutils literal notranslate"><span class="pre">Sound.load()</span></code></a></li>
 <li><a class="reference internal" href="#kivy.core.audio_output.Sound.loop"><code class="docutils literal notranslate"><span class="pre">Sound.loop</span></code></a></li>
+<li><a class="reference internal" href="#kivy.core.audio_output.Sound.pause"><code class="docutils literal notranslate"><span class="pre">Sound.pause()</span></code></a></li>
 <li><a class="reference internal" href="#kivy.core.audio_output.Sound.pitch"><code class="docutils literal notranslate"><span class="pre">Sound.pitch</span></code></a></li>
 <li><a class="reference internal" href="#kivy.core.audio_output.Sound.play"><code class="docutils literal notranslate"><span class="pre">Sound.play()</span></code></a></li>
+<li><a class="reference internal" href="#kivy.core.audio_output.Sound.resume"><code class="docutils literal notranslate"><span class="pre">Sound.resume()</span></code></a></li>
+<li><a class="reference internal" href="#kivy.core.audio_output.Sound.schemes"><code class="docutils literal notranslate"><span class="pre">Sound.schemes()</span></code></a></li>
 <li><a class="reference internal" href="#kivy.core.audio_output.Sound.seek"><code class="docutils literal notranslate"><span class="pre">Sound.seek()</span></code></a></li>
 <li><a class="reference internal" href="#kivy.core.audio_output.Sound.source"><code class="docutils literal notranslate"><span class="pre">Sound.source</span></code></a></li>
 <li><a class="reference internal" href="#kivy.core.audio_output.Sound.state"><code class="docutils literal notranslate"><span class="pre">Sound.state</span></code></a></li>
@@ -393,6 +402,7 @@
 <li><a class="reference internal" href="#kivy.core.audio_output.Sound.volume"><code class="docutils literal notranslate"><span class="pre">Sound.volume</span></code></a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#kivy.core.audio_output.SoundLoadError"><code class="docutils literal notranslate"><span class="pre">SoundLoadError</span></code></a></li>
 <li><a class="reference internal" href="#kivy.core.audio_output.SoundLoader"><code class="docutils literal notranslate"><span class="pre">SoundLoader</span></code></a><ul>
 <li><a class="reference internal" href="#kivy.core.audio_output.SoundLoader.available_providers"><code class="docutils literal notranslate"><span class="pre">SoundLoader.available_providers()</span></code></a></li>
 <li><a class="reference internal" href="#kivy.core.audio_output.SoundLoader.load"><code class="docutils literal notranslate"><span class="pre">SoundLoader.load()</span></code></a></li>
@@ -510,29 +520,143 @@ and falls back to other providers. Enable strict mode to raise exceptions instea
 <p>In strict mode:</p>
 <ul class="simple">
 <li><p>Invalid provider names raise <code class="docutils literal notranslate"><span class="pre">ValueError</span></code></p></li>
-<li><p>Provider load failures raise <code class="docutils literal notranslate"><span class="pre">Exception</span></code></p></li>
+<li><p>Provider load failures raise <a class="reference internal" href="#kivy.core.audio_output.SoundLoadError" title="kivy.core.audio_output.SoundLoadError"><code class="xref py py-class docutils literal notranslate"><span class="pre">SoundLoadError</span></code></a></p></li>
 <li><p>No fallback to other providers occurs</p></li>
 </ul>
 <p>This is useful during development to catch configuration errors immediately.</p>
 </section>
 </section>
+<section id="errors">
+<h2>Errors<a class="headerlink" href="#errors" title="Link to this heading">¶</a></h2>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.0.0.</span></p>
+</div>
+<p>When a provider can’t open a file, <a class="reference internal" href="#kivy.core.audio_output.SoundLoader.load" title="kivy.core.audio_output.SoundLoader.load"><code class="xref py py-meth docutils literal notranslate"><span class="pre">SoundLoader.load()</span></code></a> tries the next
+provider that claims the file’s extension. If none can open it, one warning
+names every provider tried and its reason, and <a class="reference internal" href="#kivy.core.audio_output.SoundLoader.load" title="kivy.core.audio_output.SoundLoader.load"><code class="xref py py-meth docutils literal notranslate"><span class="pre">SoundLoader.load()</span></code></a>
+returns <code class="docutils literal notranslate"><span class="pre">None</span></code> (or raises <a class="reference internal" href="#kivy.core.audio_output.SoundLoadError" title="kivy.core.audio_output.SoundLoadError"><code class="xref py py-class docutils literal notranslate"><span class="pre">SoundLoadError</span></code></a> in strict mode):</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Audio</span><span class="p">:</span> <span class="n">Unable</span> <span class="n">to</span> <span class="n">load</span> <span class="n">song</span><span class="o">.</span><span class="n">m4a</span><span class="p">:</span> <span class="n">sdl3</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">reason</span><span class="o">&gt;</span><span class="p">;</span> <span class="n">gstplayer</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">reason</span><span class="o">&gt;</span>
+</pre></div>
+</div>
+<p>A sound that loaded but can’t be played dispatches <code class="docutils literal notranslate"><span class="pre">on_error</span></code> with a
+message, after setting <a class="reference internal" href="#kivy.core.audio_output.Sound.state" title="kivy.core.audio_output.Sound.state"><code class="xref py py-attr docutils literal notranslate"><span class="pre">Sound.state</span></code></a> to <code class="docutils literal notranslate"><span class="pre">'stop'</span></code>. <code class="docutils literal notranslate"><span class="pre">on_stop</span></code> is not
+dispatched in that case. Typical causes: playback fails because the file’s
+audio data is damaged, the audio device is lost, a stream drops, or a new
+<a class="reference internal" href="#kivy.core.audio_output.Sound.source" title="kivy.core.audio_output.Sound.source"><code class="xref py py-attr docutils literal notranslate"><span class="pre">Sound.source</span></code></a> set on an existing sound can’t be opened. Without a
+handler, the error is only logged.</p>
+<p>Some damaged files can’t be told apart from real ones: a provider may play
+their data as noise, then end normally.</p>
+</section>
+<section id="end-of-stream">
+<h2>End of stream<a class="headerlink" href="#end-of-stream" title="Link to this heading">¶</a></h2>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.0.0.</span></p>
+</div>
+<p>When a sound reaches its end and <a class="reference internal" href="#kivy.core.audio_output.Sound.loop" title="kivy.core.audio_output.Sound.loop"><code class="xref py py-attr docutils literal notranslate"><span class="pre">Sound.loop</span></code></a> is <code class="docutils literal notranslate"><span class="pre">False</span></code>,
+<code class="docutils literal notranslate"><span class="pre">on_eos</span></code> is dispatched, then <code class="docutils literal notranslate"><span class="pre">on_stop</span></code>. <code class="docutils literal notranslate"><span class="pre">on_stop</span></code> alone means the
+sound was stopped (by <a class="reference internal" href="#kivy.core.audio_output.Sound.stop" title="kivy.core.audio_output.Sound.stop"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Sound.stop()</span></code></a>, <a class="reference internal" href="#kivy.core.audio_output.Sound.unload" title="kivy.core.audio_output.Sound.unload"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Sound.unload()</span></code></a> or a new
+<a class="reference internal" href="#kivy.core.audio_output.Sound.source" title="kivy.core.audio_output.Sound.source"><code class="xref py py-attr docutils literal notranslate"><span class="pre">Sound.source</span></code></a>) before reaching its end.</p>
+<p><code class="docutils literal notranslate"><span class="pre">on_play</span></code> and <a class="reference internal" href="#kivy.core.audio_output.Sound.state" title="kivy.core.audio_output.Sound.state"><code class="xref py py-attr docutils literal notranslate"><span class="pre">Sound.state</span></code></a> change as soon as <a class="reference internal" href="#kivy.core.audio_output.Sound.play" title="kivy.core.audio_output.Sound.play"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Sound.play()</span></code></a> is
+called. How long the sound then takes to be heard, and how long after its
+end <code class="docutils literal notranslate"><span class="pre">on_eos</span></code> is dispatched, depend on the provider and the platform.</p>
+</section>
+<section id="pausing">
+<h2>Pausing<a class="headerlink" href="#pausing" title="Link to this heading">¶</a></h2>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.0.0.</span></p>
+</div>
+<p><a class="reference internal" href="#kivy.core.audio_output.Sound.pause" title="kivy.core.audio_output.Sound.pause"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Sound.pause()</span></code></a> keeps the position and sets <a class="reference internal" href="#kivy.core.audio_output.Sound.state" title="kivy.core.audio_output.Sound.state"><code class="xref py py-attr docutils literal notranslate"><span class="pre">Sound.state</span></code></a> to
+<code class="docutils literal notranslate"><span class="pre">'pause'</span></code>; <a class="reference internal" href="#kivy.core.audio_output.Sound.resume" title="kivy.core.audio_output.Sound.resume"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Sound.resume()</span></code></a> continues from there. No event is
+dispatched; bind <a class="reference internal" href="#kivy.core.audio_output.Sound.state" title="kivy.core.audio_output.Sound.state"><code class="xref py py-attr docutils literal notranslate"><span class="pre">Sound.state</span></code></a> to follow it. <a class="reference internal" href="#kivy.core.audio_output.Sound.play" title="kivy.core.audio_output.Sound.play"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Sound.play()</span></code></a> always
+starts from the beginning, also from <code class="docutils literal notranslate"><span class="pre">'pause'</span></code>.</p>
+</section>
+<section id="stopping-and-unloading">
+<h2>Stopping and unloading<a class="headerlink" href="#stopping-and-unloading" title="Link to this heading">¶</a></h2>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 3.0.0.</span></p>
+</div>
+<ul class="simple">
+<li><p><a class="reference internal" href="#kivy.core.audio_output.Sound.play" title="kivy.core.audio_output.Sound.play"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Sound.play()</span></code></a> on a playing or paused sound restarts it from the
+beginning: <code class="docutils literal notranslate"><span class="pre">on_stop</span></code>, then <code class="docutils literal notranslate"><span class="pre">on_play</span></code>.</p></li>
+<li><p><a class="reference internal" href="#kivy.core.audio_output.Sound.stop" title="kivy.core.audio_output.Sound.stop"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Sound.stop()</span></code></a> on a stopped sound does nothing.</p></li>
+<li><p><a class="reference internal" href="#kivy.core.audio_output.Sound.unload" title="kivy.core.audio_output.Sound.unload"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Sound.unload()</span></code></a>, and setting <a class="reference internal" href="#kivy.core.audio_output.Sound.source" title="kivy.core.audio_output.Sound.source"><code class="xref py py-attr docutils literal notranslate"><span class="pre">Sound.source</span></code></a>, stop a playing or
+paused sound with exactly one <code class="docutils literal notranslate"><span class="pre">on_stop</span></code> and leave <a class="reference internal" href="#kivy.core.audio_output.Sound.state" title="kivy.core.audio_output.Sound.state"><code class="xref py py-attr docutils literal notranslate"><span class="pre">Sound.state</span></code></a> at
+<code class="docutils literal notranslate"><span class="pre">'stop'</span></code>. On a stopped sound they dispatch nothing.</p></li>
+<li><p>After <a class="reference internal" href="#kivy.core.audio_output.Sound.unload" title="kivy.core.audio_output.Sound.unload"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Sound.unload()</span></code></a>, no event arrives for the old source, and the
+provider releases its native player at once rather than at garbage
+collection.</p></li>
+</ul>
+</section>
+<section id="sources">
+<h2>Sources<a class="headerlink" href="#sources" title="Link to this heading">¶</a></h2>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.0.0.</span></p>
+</div>
+<p><a class="reference internal" href="#kivy.core.audio_output.SoundLoader.load" title="kivy.core.audio_output.SoundLoader.load"><code class="xref py py-meth docutils literal notranslate"><span class="pre">SoundLoader.load()</span></code></a> accepts a local path, a <code class="docutils literal notranslate"><span class="pre">file://</span></code> URL (converted
+to a local path) or another URL. A URL goes to the provider that opens its
+scheme on that platform (see <a class="reference internal" href="#kivy.core.audio_output.Sound.schemes" title="kivy.core.audio_output.Sound.schemes"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Sound.schemes()</span></code></a>), and only that provider
+is tried.</p>
+</section>
 <dl class="py class">
 <dt class="sig sig-object py" id="kivy.core.audio_output.Sound">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">kivy.core.audio_output.</span></span><span class="sig-name descname"><span class="pre">Sound</span></span><a class="reference internal" href="_modules/kivy/core/audio_output.html#Sound"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kivy.core.audio_output.Sound" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">kivy.core.audio_output.</span></span><span class="sig-name descname"><span class="pre">Sound</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/kivy/core/audio_output.html#Sound"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kivy.core.audio_output.Sound" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="api-kivy.event.html#kivy.event.EventDispatcher" title="kivy._event.EventDispatcher"><code class="xref py py-class docutils literal notranslate"><span class="pre">EventDispatcher</span></code></a></p>
 <p>Represents a sound to play. This class is abstract, and cannot be used
 directly.</p>
 <p>Use SoundLoader to load a sound.</p>
-<dl class="field-list simple">
+<dl class="field-list">
 <dt class="field-odd">Events<span class="colon">:</span></dt>
-<dd class="field-odd"><dl class="simple">
+<dd class="field-odd"><dl>
 <dt><cite>on_play</cite>: None</dt><dd><p>Fired when the sound is played.</p>
 </dd>
-<dt><cite>on_stop</cite>: None</dt><dd><p>Fired when the sound is stopped.</p>
+<dt><cite>on_stop</cite>: None</dt><dd><p>Fired when the sound is stopped, and after <cite>on_eos</cite> when it
+reaches its end.</p>
+</dd>
+<dt><cite>on_eos</cite>: None</dt><dd><p>Fired when the sound reaches its end and isn’t looping, just
+before <cite>on_stop</cite>.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.0.0.</span></p>
+</div>
+</dd>
+<dt><cite>on_error</cite>: str</dt><dd><p>Fired when a loaded sound can’t be played. The argument is a
+message. <a class="reference internal" href="#kivy.core.audio_output.Sound.state" title="kivy.core.audio_output.Sound.state"><code class="xref py py-attr docutils literal notranslate"><span class="pre">state</span></code></a> is already <code class="docutils literal notranslate"><span class="pre">'stop'</span></code>, and <cite>on_stop</cite> is
+not fired.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.0.0.</span></p>
+</div>
 </dd>
 </dl>
 </dd>
 </dl>
+<p class="rubric">Implementing a provider</p>
+<p>A provider subclasses <a class="reference internal" href="#kivy.core.audio_output.Sound" title="kivy.core.audio_output.Sound"><code class="xref py py-class docutils literal notranslate"><span class="pre">Sound</span></code></a>, sets <code class="docutils literal notranslate"><span class="pre">_provider_name</span></code> and
+implements <a class="reference internal" href="#kivy.core.audio_output.Sound.extensions" title="kivy.core.audio_output.Sound.extensions"><code class="xref py py-meth docutils literal notranslate"><span class="pre">extensions()</span></code></a>, <a class="reference internal" href="#kivy.core.audio_output.Sound.load" title="kivy.core.audio_output.Sound.load"><code class="xref py py-meth docutils literal notranslate"><span class="pre">load()</span></code></a> and the playback methods.
+The rules every provider follows:</p>
+<ul class="simple">
+<li><p><a class="reference internal" href="#kivy.core.audio_output.Sound.load" title="kivy.core.audio_output.Sound.load"><code class="xref py py-meth docutils literal notranslate"><span class="pre">load()</span></code></a> raises <a class="reference internal" href="#kivy.core.audio_output.SoundLoadError" title="kivy.core.audio_output.SoundLoadError"><code class="xref py py-class docutils literal notranslate"><span class="pre">SoundLoadError</span></code></a> when the source can’t be
+opened, so <a class="reference internal" href="#kivy.core.audio_output.SoundLoader" title="kivy.core.audio_output.SoundLoader"><code class="xref py py-class docutils literal notranslate"><span class="pre">SoundLoader</span></code></a> can try the next provider.</p></li>
+<li><p><a class="reference internal" href="#kivy.core.audio_output.Sound.play" title="kivy.core.audio_output.Sound.play"><code class="xref py py-meth docutils literal notranslate"><span class="pre">play()</span></code></a> calls <a class="reference internal" href="#kivy.core.audio_output.Sound.stop" title="kivy.core.audio_output.Sound.stop"><code class="xref py py-meth docutils literal notranslate"><span class="pre">stop()</span></code></a> first when <a class="reference internal" href="#kivy.core.audio_output.Sound.state" title="kivy.core.audio_output.Sound.state"><code class="xref py py-attr docutils literal notranslate"><span class="pre">state</span></code></a> is <code class="docutils literal notranslate"><span class="pre">'play'</span></code>
+or <code class="docutils literal notranslate"><span class="pre">'pause'</span></code>, starts natively from position 0, then calls
+<code class="docutils literal notranslate"><span class="pre">super().play()</span></code>. <a class="reference internal" href="#kivy.core.audio_output.Sound.stop" title="kivy.core.audio_output.Sound.stop"><code class="xref py py-meth docutils literal notranslate"><span class="pre">stop()</span></code></a>, <a class="reference internal" href="#kivy.core.audio_output.Sound.pause" title="kivy.core.audio_output.Sound.pause"><code class="xref py py-meth docutils literal notranslate"><span class="pre">pause()</span></code></a> and <a class="reference internal" href="#kivy.core.audio_output.Sound.resume" title="kivy.core.audio_output.Sound.resume"><code class="xref py py-meth docutils literal notranslate"><span class="pre">resume()</span></code></a> act
+natively, then call <code class="docutils literal notranslate"><span class="pre">super()</span></code>.</p></li>
+<li><p>At the end of the sound with <a class="reference internal" href="#kivy.core.audio_output.Sound.loop" title="kivy.core.audio_output.Sound.loop"><code class="xref py py-attr docutils literal notranslate"><span class="pre">loop</span></code></a> off, call <code class="xref py py-meth docutils literal notranslate"><span class="pre">_do_eos()</span></code>
+(see <code class="xref py py-meth docutils literal notranslate"><span class="pre">_ended_early()</span></code> for a provider that restarts a looping
+sound itself); when playback fails, stop natively and call
+<code class="xref py py-meth docutils literal notranslate"><span class="pre">_do_error()</span></code>. After a seek, call <code class="xref py py-meth docutils literal notranslate"><span class="pre">_mark_start()</span></code>.</p></li>
+<li><p><a class="reference internal" href="#kivy.core.audio_output.Sound.unload" title="kivy.core.audio_output.Sound.unload"><code class="xref py py-meth docutils literal notranslate"><span class="pre">unload()</span></code></a> stops natively (calling <code class="docutils literal notranslate"><span class="pre">Sound.stop()</span></code> if it was
+playing), cancels its Clock events, detaches native callbacks,
+releases native objects, then calls <code class="docutils literal notranslate"><span class="pre">super().unload()</span></code>. Set every
+attribute it uses before calling <code class="docutils literal notranslate"><span class="pre">super().__init__()</span></code>, since it
+also runs when <a class="reference internal" href="#kivy.core.audio_output.Sound.load" title="kivy.core.audio_output.Sound.load"><code class="xref py py-meth docutils literal notranslate"><span class="pre">load()</span></code></a> fails during construction.</p></li>
+<li><p>Deliver callbacks that arrive on other threads through <code class="xref py py-meth docutils literal notranslate"><span class="pre">_post()</span></code>.</p></li>
+</ul>
+<dl class="py method">
+<dt class="sig sig-object py" id="kivy.core.audio_output.Sound.extensions">
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">extensions</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/kivy/core/audio_output.html#Sound.extensions"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kivy.core.audio_output.Sound.extensions" title="Link to this definition">¶</a></dt>
+<dd><p>File extensions (lower case, without the dot) this provider
+opens.</p>
+</dd></dl>
+
 <dl class="py method">
 <dt class="sig sig-object py" id="kivy.core.audio_output.Sound.get_pos">
 <span class="sig-name descname"><span class="pre">get_pos</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/kivy/core/audio_output.html#Sound.get_pos"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kivy.core.audio_output.Sound.get_pos" title="Link to this definition">¶</a></dt>
@@ -553,6 +677,10 @@ Returns 0 if not playing.</p>
 <dt class="sig sig-object py" id="kivy.core.audio_output.Sound.load">
 <span class="sig-name descname"><span class="pre">load</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/kivy/core/audio_output.html#Sound.load"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kivy.core.audio_output.Sound.load" title="Link to this definition">¶</a></dt>
 <dd><p>Load the file into memory.</p>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 3.0.0: </span>Providers raise <a class="reference internal" href="#kivy.core.audio_output.SoundLoadError" title="kivy.core.audio_output.SoundLoadError"><code class="xref py py-class docutils literal notranslate"><span class="pre">SoundLoadError</span></code></a> when the source can’t be
+opened.</p>
+</div>
 </dd></dl>
 
 <dl class="py attribute">
@@ -566,13 +694,30 @@ Returns 0 if not playing.</p>
 False.</p>
 </dd></dl>
 
+<dl class="py method">
+<dt class="sig sig-object py" id="kivy.core.audio_output.Sound.pause">
+<span class="sig-name descname"><span class="pre">pause</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/kivy/core/audio_output.html#Sound.pause"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kivy.core.audio_output.Sound.pause" title="Link to this definition">¶</a></dt>
+<dd><p>Pause a playing sound, keeping its position. Does nothing unless
+<a class="reference internal" href="#kivy.core.audio_output.Sound.state" title="kivy.core.audio_output.Sound.state"><code class="xref py py-attr docutils literal notranslate"><span class="pre">state</span></code></a> is <code class="docutils literal notranslate"><span class="pre">'play'</span></code>.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.0.0.</span></p>
+</div>
+</dd></dl>
+
 <dl class="py attribute">
 <dt class="sig sig-object py" id="kivy.core.audio_output.Sound.pitch">
 <span class="sig-name descname"><span class="pre">pitch</span></span><a class="headerlink" href="#kivy.core.audio_output.Sound.pitch" title="Link to this definition">¶</a></dt>
-<dd><p>Pitch of a sound. 2 is an octave higher, .5 one below. This is only
-implemented for SDL3 audio provider yet.</p>
+<dd><p>Playback speed factor: 2 plays twice as fast, .5 half as fast.</p>
+<p>Whether the pitch changes with the speed depends on the provider:
+<code class="docutils literal notranslate"><span class="pre">sdl3</span></code> and <code class="docutils literal notranslate"><span class="pre">gstplayer</span></code> change both together (2 is an octave
+higher); <code class="docutils literal notranslate"><span class="pre">avplayer</span></code>, <code class="docutils literal notranslate"><span class="pre">mediafoundation</span></code> and <code class="docutils literal notranslate"><span class="pre">android</span></code> change the
+speed and keep the pitch. Providers clamp values outside their range
+(<code class="docutils literal notranslate"><span class="pre">avplayer</span></code>: 0.5 to 2).</p>
 <div class="versionadded">
 <p><span class="versionmodified added">Added in version 1.10.0.</span></p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 3.0.0: </span>Supported by every provider, not only SDL3.</p>
 </div>
 <p><a class="reference internal" href="#kivy.core.audio_output.Sound.pitch" title="kivy.core.audio_output.Sound.pitch"><code class="xref py py-attr docutils literal notranslate"><span class="pre">pitch</span></code></a> is a <a class="reference internal" href="api-kivy.properties.html#kivy.properties.NumericProperty" title="kivy.properties.NumericProperty"><code class="xref py py-class docutils literal notranslate"><span class="pre">NumericProperty</span></code></a> and defaults
 to 1.</p>
@@ -581,7 +726,34 @@ to 1.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="kivy.core.audio_output.Sound.play">
 <span class="sig-name descname"><span class="pre">play</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/kivy/core/audio_output.html#Sound.play"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kivy.core.audio_output.Sound.play" title="Link to this definition">¶</a></dt>
-<dd><p>Play the file.</p>
+<dd><p>Play the file from the beginning.</p>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 3.0.0: </span>On a playing or paused sound, restarts from the beginning
+(<cite>on_stop</cite>, then <cite>on_play</cite>). Use <a class="reference internal" href="#kivy.core.audio_output.Sound.resume" title="kivy.core.audio_output.Sound.resume"><code class="xref py py-meth docutils literal notranslate"><span class="pre">resume()</span></code></a> to continue a
+paused sound.</p>
+</div>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="kivy.core.audio_output.Sound.resume">
+<span class="sig-name descname"><span class="pre">resume</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/kivy/core/audio_output.html#Sound.resume"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kivy.core.audio_output.Sound.resume" title="Link to this definition">¶</a></dt>
+<dd><p>Continue a paused sound from where it was paused. Does nothing
+unless <a class="reference internal" href="#kivy.core.audio_output.Sound.state" title="kivy.core.audio_output.Sound.state"><code class="xref py py-attr docutils literal notranslate"><span class="pre">state</span></code></a> is <code class="docutils literal notranslate"><span class="pre">'pause'</span></code>.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.0.0.</span></p>
+</div>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="kivy.core.audio_output.Sound.schemes">
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">schemes</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/kivy/core/audio_output.html#Sound.schemes"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kivy.core.audio_output.Sound.schemes" title="Link to this definition">¶</a></dt>
+<dd><p>URL schemes this provider opens, besides local files, for
+example <code class="docutils literal notranslate"><span class="pre">('http',</span> <span class="pre">'https')</span></code>. <a class="reference internal" href="#kivy.core.audio_output.SoundLoader" title="kivy.core.audio_output.SoundLoader"><code class="xref py py-class docutils literal notranslate"><span class="pre">SoundLoader</span></code></a> gives a URL to
+the first provider in priority order whose schemes contain the URL’s
+scheme.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.0.0.</span></p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -615,9 +787,12 @@ audio.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="kivy.core.audio_output.Sound.state">
 <span class="sig-name descname"><span class="pre">state</span></span><a class="headerlink" href="#kivy.core.audio_output.Sound.state" title="Link to this definition">¶</a></dt>
-<dd><p>State of the sound, one of ‘stop’ or ‘play’.</p>
+<dd><p>State of the sound, one of ‘stop’, ‘play’ or ‘pause’.</p>
 <div class="versionadded">
 <p><span class="versionmodified added">Added in version 1.3.0.</span></p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 3.0.0: </span>Added ‘pause’.</p>
 </div>
 <p><a class="reference internal" href="#kivy.core.audio_output.Sound.state" title="kivy.core.audio_output.Sound.state"><code class="xref py py-attr docutils literal notranslate"><span class="pre">state</span></code></a> is a read-only <a class="reference internal" href="api-kivy.properties.html#kivy.properties.OptionProperty" title="kivy.properties.OptionProperty"><code class="xref py py-class docutils literal notranslate"><span class="pre">OptionProperty</span></code></a>.</p>
 </dd></dl>
@@ -626,12 +801,21 @@ audio.</p>
 <dt class="sig sig-object py" id="kivy.core.audio_output.Sound.stop">
 <span class="sig-name descname"><span class="pre">stop</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/kivy/core/audio_output.html#Sound.stop"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kivy.core.audio_output.Sound.stop" title="Link to this definition">¶</a></dt>
 <dd><p>Stop playback.</p>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 3.0.0: </span>Does nothing, and dispatches nothing, on a stopped sound.</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="kivy.core.audio_output.Sound.unload">
 <span class="sig-name descname"><span class="pre">unload</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/kivy/core/audio_output.html#Sound.unload"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kivy.core.audio_output.Sound.unload" title="Link to this definition">¶</a></dt>
 <dd><p>Unload the file from memory.</p>
+<p>A playing or paused sound is stopped first, with one <cite>on_stop</cite>.
+After that, no event is dispatched for the unloaded source.</p>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 3.0.0: </span>Stops a playing sound with <cite>on_stop</cite>, and nothing else on a
+stopped one.</p>
+</div>
 </dd></dl>
 
 <dl class="py attribute">
@@ -645,6 +829,20 @@ audio.</p>
 to 1.</p>
 </dd></dl>
 
+</dd></dl>
+
+<dl class="py exception">
+<dt class="sig sig-object py" id="kivy.core.audio_output.SoundLoadError">
+<span class="property"><span class="k"><span class="pre">exception</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">kivy.core.audio_output.</span></span><span class="sig-name descname"><span class="pre">SoundLoadError</span></span><a class="reference internal" href="_modules/kivy/core/audio_output.html#SoundLoadError"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kivy.core.audio_output.SoundLoadError" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">Exception</span></code></p>
+<p>Raised by a provider’s <a class="reference internal" href="#kivy.core.audio_output.Sound.load" title="kivy.core.audio_output.Sound.load"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Sound.load()</span></code></a> when it can’t open the
+source. The message names the cause; <a class="reference internal" href="#kivy.core.audio_output.SoundLoader" title="kivy.core.audio_output.SoundLoader"><code class="xref py py-class docutils literal notranslate"><span class="pre">SoundLoader</span></code></a> adds the
+provider name and the source.</p>
+<p>In strict mode (<code class="docutils literal notranslate"><span class="pre">KIVY_PROVIDER_STRICT=1</span></code>), <a class="reference internal" href="#kivy.core.audio_output.SoundLoader.load" title="kivy.core.audio_output.SoundLoader.load"><code class="xref py py-meth docutils literal notranslate"><span class="pre">SoundLoader.load()</span></code></a>
+raises it when no provider can open a file.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.0.0.</span></p>
+</div>
 </dd></dl>
 
 <dl class="py class">
@@ -674,9 +872,12 @@ to 1.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>filename</strong> – Path to the audio file to load.</p></li>
+<li><p><strong>filename</strong> – Path to the audio file to load, a <code class="docutils literal notranslate"><span class="pre">file://</span></code> URL,
+or a URL whose scheme a provider opens (see <a class="reference internal" href="#kivy.core.audio_output.Sound.schemes" title="kivy.core.audio_output.Sound.schemes"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Sound.schemes()</span></code></a>).</p></li>
 <li><p><strong>audio_output_provider</strong> – <p>Optional provider name (e.g., ‘sdl3’,
-‘ffpyplayer’). If specified, only that provider will be used. Use
+‘ffpyplayer’), tried first. If it’s unknown, doesn’t claim the
+file, or fails to load it, a warning is logged and the other
+providers are tried in the default order. Use
 <a class="reference internal" href="#kivy.core.audio_output.SoundLoader.available_providers" title="kivy.core.audio_output.SoundLoader.available_providers"><code class="xref py py-meth docutils literal notranslate"><span class="pre">available_providers()</span></code></a> to get a list of available providers.</p>
 <div class="versionadded">
 <p><span class="versionmodified added">Added in version 3.0.0.</span></p>
@@ -685,11 +886,16 @@ to 1.</p>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>A Sound instance, or None if no loader could handle the file.</p>
+<dd class="field-even"><p>A Sound instance, or None if no provider could open the
+source.</p>
 </dd>
 <dt class="field-odd">Raises<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>ValueError</strong> – If <code class="docutils literal notranslate"><span class="pre">audio_output_provider</span></code> is specified but not
-found or doesn’t support the file format (when KIVY_PROVIDER_STRICT=1).</p>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>ValueError</strong> – If <code class="docutils literal notranslate"><span class="pre">audio_output_provider</span></code> is specified but not
+found or doesn’t support the file format (when KIVY_PROVIDER_STRICT=1).</p></li>
+<li><p><a class="reference internal" href="#kivy.core.audio_output.SoundLoadError" title="kivy.core.audio_output.SoundLoadError"><strong>SoundLoadError</strong></a> – If no provider could open the source (when
+KIVY_PROVIDER_STRICT=1).</p></li>
+</ul>
 </dd>
 </dl>
 <div class="versionchanged">
@@ -697,8 +903,10 @@ found or doesn’t support the file format (when KIVY_PROVIDER_STRICT=1).</p>
 in addition to a <code class="docutils literal notranslate"><span class="pre">str</span></code>.</p>
 </div>
 <div class="versionchanged">
-<p><span class="versionmodified changed">Changed in version 3.0.0: </span>A <code class="docutils literal notranslate"><span class="pre">content://</span></code> source is routed to the <code class="docutils literal notranslate"><span class="pre">android</span></code> provider by
-scheme instead of being matched against the provider extensions.</p>
+<p><span class="versionmodified changed">Changed in version 3.0.0: </span>If a provider fails to load the file, the next provider that
+claims its extension is tried. URLs go to the provider that opens
+their scheme (<code class="docutils literal notranslate"><span class="pre">content://</span></code> to <code class="docutils literal notranslate"><span class="pre">android</span></code>), without checking
+the extension. <code class="docutils literal notranslate"><span class="pre">file://</span></code> URLs are converted to local paths.</p>
 </div>
 </dd></dl>
 

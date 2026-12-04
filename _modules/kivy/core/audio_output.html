@@ -483,21 +483,96 @@
 <span class="sd">In strict mode:</span>
 
 <span class="sd">- Invalid provider names raise ``ValueError``</span>
-<span class="sd">- Provider load failures raise ``Exception``</span>
+<span class="sd">- Provider load failures raise :class:`SoundLoadError`</span>
 <span class="sd">- No fallback to other providers occurs</span>
 
 <span class="sd">This is useful during development to catch configuration errors immediately.</span>
 
+<span class="sd">Errors</span>
+<span class="sd">------</span>
+
+<span class="sd">.. versionadded:: 3.0.0</span>
+
+<span class="sd">When a provider can't open a file, :meth:`SoundLoader.load` tries the next</span>
+<span class="sd">provider that claims the file's extension. If none can open it, one warning</span>
+<span class="sd">names every provider tried and its reason, and :meth:`SoundLoader.load`</span>
+<span class="sd">returns ``None`` (or raises :class:`SoundLoadError` in strict mode)::</span>
+
+<span class="sd">    Audio: Unable to load song.m4a: sdl3: &lt;reason&gt;; gstplayer: &lt;reason&gt;</span>
+
+<span class="sd">A sound that loaded but can't be played dispatches ``on_error`` with a</span>
+<span class="sd">message, after setting :attr:`Sound.state` to ``'stop'``. ``on_stop`` is not</span>
+<span class="sd">dispatched in that case. Typical causes: playback fails because the file's</span>
+<span class="sd">audio data is damaged, the audio device is lost, a stream drops, or a new</span>
+<span class="sd">:attr:`Sound.source` set on an existing sound can't be opened. Without a</span>
+<span class="sd">handler, the error is only logged.</span>
+
+<span class="sd">Some damaged files can't be told apart from real ones: a provider may play</span>
+<span class="sd">their data as noise, then end normally.</span>
+
+<span class="sd">End of stream</span>
+<span class="sd">-------------</span>
+
+<span class="sd">.. versionadded:: 3.0.0</span>
+
+<span class="sd">When a sound reaches its end and :attr:`Sound.loop` is ``False``,</span>
+<span class="sd">``on_eos`` is dispatched, then ``on_stop``. ``on_stop`` alone means the</span>
+<span class="sd">sound was stopped (by :meth:`Sound.stop`, :meth:`Sound.unload` or a new</span>
+<span class="sd">:attr:`Sound.source`) before reaching its end.</span>
+
+<span class="sd">``on_play`` and :attr:`Sound.state` change as soon as :meth:`Sound.play` is</span>
+<span class="sd">called. How long the sound then takes to be heard, and how long after its</span>
+<span class="sd">end ``on_eos`` is dispatched, depend on the provider and the platform.</span>
+
+<span class="sd">Pausing</span>
+<span class="sd">-------</span>
+
+<span class="sd">.. versionadded:: 3.0.0</span>
+
+<span class="sd">:meth:`Sound.pause` keeps the position and sets :attr:`Sound.state` to</span>
+<span class="sd">``'pause'``; :meth:`Sound.resume` continues from there. No event is</span>
+<span class="sd">dispatched; bind :attr:`Sound.state` to follow it. :meth:`Sound.play` always</span>
+<span class="sd">starts from the beginning, also from ``'pause'``.</span>
+
+<span class="sd">Stopping and unloading</span>
+<span class="sd">----------------------</span>
+
+<span class="sd">.. versionchanged:: 3.0.0</span>
+
+<span class="sd">- :meth:`Sound.play` on a playing or paused sound restarts it from the</span>
+<span class="sd">  beginning: ``on_stop``, then ``on_play``.</span>
+<span class="sd">- :meth:`Sound.stop` on a stopped sound does nothing.</span>
+<span class="sd">- :meth:`Sound.unload`, and setting :attr:`Sound.source`, stop a playing or</span>
+<span class="sd">  paused sound with exactly one ``on_stop`` and leave :attr:`Sound.state` at</span>
+<span class="sd">  ``'stop'``. On a stopped sound they dispatch nothing.</span>
+<span class="sd">- After :meth:`Sound.unload`, no event arrives for the old source, and the</span>
+<span class="sd">  provider releases its native player at once rather than at garbage</span>
+<span class="sd">  collection.</span>
+
+<span class="sd">Sources</span>
+<span class="sd">-------</span>
+
+<span class="sd">.. versionadded:: 3.0.0</span>
+
+<span class="sd">:meth:`SoundLoader.load` accepts a local path, a ``file://`` URL (converted</span>
+<span class="sd">to a local path) or another URL. A URL goes to the provider that opens its</span>
+<span class="sd">scheme on that platform (see :meth:`Sound.schemes`), and only that provider</span>
+<span class="sd">is tried.</span>
+
 <span class="sd">'''</span>
 
-<span class="n">__all__</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'Sound'</span><span class="p">,</span> <span class="s1">'SoundLoader'</span><span class="p">)</span>
+<span class="n">__all__</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'Sound'</span><span class="p">,</span> <span class="s1">'SoundLoader'</span><span class="p">,</span> <span class="s1">'SoundLoadError'</span><span class="p">)</span>
 
-<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">traceback</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">urllib.parse</span><span class="w"> </span><span class="kn">import</span> <span class="n">urlsplit</span><span class="p">,</span> <span class="n">unquote</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">kivy.clock</span><span class="w"> </span><span class="kn">import</span> <span class="n">Clock</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.logger</span><span class="w"> </span><span class="kn">import</span> <span class="n">Logger</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.event</span><span class="w"> </span><span class="kn">import</span> <span class="n">EventDispatcher</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">core_register_libs</span><span class="p">,</span> <span class="n">load_with_provider_selection</span><span class="p">,</span> \
-    <span class="n">get_provider_modules</span><span class="p">,</span> <span class="n">make_provider_tuple</span>
+    <span class="n">_is_strict_mode</span><span class="p">,</span> <span class="n">get_provider_modules</span><span class="p">,</span> <span class="n">make_provider_tuple</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.resources</span><span class="w"> </span><span class="kn">import</span> <span class="n">resource_find</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.properties</span><span class="w"> </span><span class="kn">import</span> <span class="n">StringProperty</span><span class="p">,</span> <span class="n">NumericProperty</span><span class="p">,</span> <span class="n">OptionProperty</span><span class="p">,</span> \
     <span class="n">AliasProperty</span><span class="p">,</span> <span class="n">BooleanProperty</span><span class="p">,</span> <span class="n">BoundedNumericProperty</span>
@@ -505,6 +580,70 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.setupconfig</span><span class="w"> </span><span class="kn">import</span> <span class="n">USE_SDL3</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">sys</span><span class="w"> </span><span class="kn">import</span> <span class="n">float_info</span>
+
+
+<div class="viewcode-block" id="SoundLoadError">
+<a class="viewcode-back" href="../../../api-kivy.core.audio_output.html#kivy.core.audio_output.SoundLoadError">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">SoundLoadError</span><span class="p">(</span><span class="ne">Exception</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">'''Raised by a provider's :meth:`Sound.load` when it can't open the</span>
+<span class="sd">    source. The message names the cause; :class:`SoundLoader` adds the</span>
+<span class="sd">    provider name and the source.</span>
+
+<span class="sd">    In strict mode (``KIVY_PROVIDER_STRICT=1``), :meth:`SoundLoader.load`</span>
+<span class="sd">    raises it when no provider can open a file.</span>
+
+<span class="sd">    .. versionadded:: 3.0.0</span>
+<span class="sd">    '''</span></div>
+
+
+
+<span class="n">_URL_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s1">'^([A-Za-z][A-Za-z0-9+.-]*)://'</span><span class="p">)</span>
+<span class="n">_DRIVE_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s1">'^[A-Za-z]:'</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_file_url_to_path</span><span class="p">(</span><span class="n">url</span><span class="p">):</span>
+    <span class="c1"># Returns the local path for a file:// URL, or None if its host can't be</span>
+    <span class="c1"># a local file on this platform.</span>
+    <span class="n">parts</span> <span class="o">=</span> <span class="n">urlsplit</span><span class="p">(</span><span class="n">url</span><span class="p">)</span>
+    <span class="n">host</span> <span class="o">=</span> <span class="n">parts</span><span class="o">.</span><span class="n">netloc</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="n">unquote</span><span class="p">(</span><span class="n">parts</span><span class="o">.</span><span class="n">path</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">platform</span> <span class="o">==</span> <span class="s1">'win'</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">_DRIVE_RE</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">host</span><span class="p">):</span>
+            <span class="c1"># file://C:/Music/a.wav</span>
+            <span class="n">path</span><span class="p">,</span> <span class="n">host</span> <span class="o">=</span> <span class="n">host</span> <span class="o">+</span> <span class="n">path</span><span class="p">,</span> <span class="s1">''</span>
+        <span class="k">if</span> <span class="n">host</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">''</span><span class="p">,</span> <span class="s1">'localhost'</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">path</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'/'</span><span class="p">)</span> <span class="ow">and</span> <span class="n">_DRIVE_RE</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">path</span><span class="p">[</span><span class="mi">1</span><span class="p">:]):</span>
+                <span class="n">path</span> <span class="o">=</span> <span class="n">path</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span>
+            <span class="k">return</span> <span class="n">path</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">'/'</span><span class="p">,</span> <span class="s1">'</span><span class="se">\\</span><span class="s1">'</span><span class="p">)</span>
+        <span class="k">return</span> <span class="s1">'</span><span class="se">\\\\</span><span class="s1">'</span> <span class="o">+</span> <span class="n">host</span> <span class="o">+</span> <span class="n">path</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">'/'</span><span class="p">,</span> <span class="s1">'</span><span class="se">\\</span><span class="s1">'</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">host</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">''</span><span class="p">,</span> <span class="s1">'localhost'</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">path</span>
+    <span class="k">return</span> <span class="kc">None</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_failure_message</span><span class="p">(</span><span class="n">exc</span><span class="p">):</span>
+    <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="n">exc</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">type</span><span class="p">(</span><span class="n">exc</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_try_construct</span><span class="p">(</span><span class="n">classobj</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">failures</span><span class="p">):</span>
+    <span class="c1"># Constructs classobj for source; on failure records (name, message) and</span>
+    <span class="c1"># returns None. Only the message is kept: the exception's traceback</span>
+    <span class="c1"># would keep the failed Sound and its native objects alive.</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">classobj</span><span class="p">(</span><span class="n">source</span><span class="o">=</span><span class="n">source</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="n">failures</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">classobj</span><span class="o">.</span><span class="n">_provider_name</span><span class="p">,</span> <span class="n">_failure_message</span><span class="p">(</span><span class="n">e</span><span class="p">)))</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">e</span><span class="p">,</span> <span class="n">SoundLoadError</span><span class="p">):</span>
+            <span class="n">Logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s1">'Audio: </span><span class="si">%s</span><span class="s1"> raised while loading &lt;</span><span class="si">%s</span><span class="s1">&gt;:</span><span class="se">\n</span><span class="si">%s</span><span class="s1">'</span> <span class="o">%</span> <span class="p">(</span>
+                <span class="n">classobj</span><span class="o">.</span><span class="n">_provider_name</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">traceback</span><span class="o">.</span><span class="n">format_exc</span><span class="p">()))</span>
+        <span class="k">return</span> <span class="kc">None</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_give_up</span><span class="p">(</span><span class="n">message</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">_is_strict_mode</span><span class="p">():</span>
+        <span class="k">raise</span> <span class="n">SoundLoadError</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
+    <span class="n">Logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
+    <span class="k">return</span> <span class="kc">None</span>
 
 
 <div class="viewcode-block" id="SoundLoader">
@@ -555,70 +694,87 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">load</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="n">audio_output_provider</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"Sound"</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">'''Load a sound, and return a Sound() instance.</span>
 
-<span class="sd">        :param filename: Path to the audio file to load.</span>
+<span class="sd">        :param filename: Path to the audio file to load, a ``file://`` URL,</span>
+<span class="sd">            or a URL whose scheme a provider opens (see :meth:`Sound.schemes`).</span>
 <span class="sd">        :param audio_output_provider: Optional provider name (e.g., 'sdl3',</span>
-<span class="sd">            'ffpyplayer'). If specified, only that provider will be used. Use</span>
+<span class="sd">            'ffpyplayer'), tried first. If it's unknown, doesn't claim the</span>
+<span class="sd">            file, or fails to load it, a warning is logged and the other</span>
+<span class="sd">            providers are tried in the default order. Use</span>
 <span class="sd">            :meth:`available_providers` to get a list of available providers.</span>
 
 <span class="sd">            .. versionadded:: 3.0.0</span>
 
-<span class="sd">        :returns: A Sound instance, or None if no loader could handle the file.</span>
+<span class="sd">        :returns: A Sound instance, or None if no provider could open the</span>
+<span class="sd">            source.</span>
 <span class="sd">        :raises ValueError: If ``audio_output_provider`` is specified but not</span>
 <span class="sd">            found or doesn't support the file format (when KIVY_PROVIDER_STRICT=1).</span>
+<span class="sd">        :raises SoundLoadError: If no provider could open the source (when</span>
+<span class="sd">            KIVY_PROVIDER_STRICT=1).</span>
 
 <span class="sd">        .. versionchanged:: 3.0.0</span>
 <span class="sd">            `filename` may be a :class:`os.PathLike` (e.g. :class:`pathlib.Path`)</span>
 <span class="sd">            in addition to a ``str``.</span>
 
 <span class="sd">        .. versionchanged:: 3.0.0</span>
-<span class="sd">            A ``content://`` source is routed to the ``android`` provider by</span>
-<span class="sd">            scheme instead of being matched against the provider extensions.</span>
+<span class="sd">            If a provider fails to load the file, the next provider that</span>
+<span class="sd">            claims its extension is tried. URLs go to the provider that opens</span>
+<span class="sd">            their scheme (``content://`` to ``android``), without checking</span>
+<span class="sd">            the extension. ``file://`` URLs are converted to local paths.</span>
 <span class="sd">        '''</span>
         <span class="c1"># Coerce os.PathLike -&gt; str so extension parsing below is safe even</span>
         <span class="c1"># when resource_find does not resolve the file.</span>
         <span class="n">filename</span> <span class="o">=</span> <span class="n">path_to_str</span><span class="p">(</span><span class="n">filename</span><span class="p">)</span>
 
-        <span class="c1"># A content:// source is resolved by the Android ContentResolver</span>
-        <span class="n">is_content_uri</span> <span class="o">=</span> <span class="n">filename</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"content://"</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">is_content_uri</span><span class="p">:</span>
-            <span class="c1"># Content URIs have no reliable extension; the scheme stands in</span>
-            <span class="c1"># for it in provider-selection messages.</span>
-            <span class="n">ext</span> <span class="o">=</span> <span class="s2">"content://"</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">rfn</span> <span class="o">=</span> <span class="n">resource_find</span><span class="p">(</span><span class="n">filename</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">rfn</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="n">filename</span> <span class="o">=</span> <span class="n">rfn</span>
-            <span class="n">ext</span> <span class="o">=</span> <span class="n">filename</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">'.'</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
-            <span class="k">if</span> <span class="s1">'?'</span> <span class="ow">in</span> <span class="n">ext</span><span class="p">:</span>
-                <span class="n">ext</span> <span class="o">=</span> <span class="n">ext</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">'?'</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="n">match</span> <span class="o">=</span> <span class="n">_URL_RE</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">filename</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">match</span><span class="p">:</span>
+            <span class="n">scheme</span> <span class="o">=</span> <span class="n">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">scheme</span> <span class="o">!=</span> <span class="s1">'file'</span><span class="p">:</span>
+                <span class="k">return</span> <span class="n">SoundLoader</span><span class="o">.</span><span class="n">_load_url</span><span class="p">(</span>
+                    <span class="n">filename</span><span class="p">,</span> <span class="n">scheme</span><span class="p">,</span> <span class="n">audio_output_provider</span><span class="p">)</span>
+            <span class="n">path</span> <span class="o">=</span> <span class="n">_file_url_to_path</span><span class="p">(</span><span class="n">filename</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">path</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">return</span> <span class="n">_give_up</span><span class="p">(</span><span class="s1">'Audio: Unsupported file URL host </span><span class="si">%r</span><span class="s1"> (</span><span class="si">%s</span><span class="s1">)'</span> <span class="o">%</span> <span class="p">(</span>
+                    <span class="n">urlsplit</span><span class="p">(</span><span class="n">filename</span><span class="p">)</span><span class="o">.</span><span class="n">netloc</span><span class="p">,</span> <span class="n">filename</span><span class="p">))</span>
+            <span class="n">filename</span> <span class="o">=</span> <span class="n">path</span>
+
+        <span class="n">rfn</span> <span class="o">=</span> <span class="n">resource_find</span><span class="p">(</span><span class="n">filename</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">rfn</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">filename</span> <span class="o">=</span> <span class="n">rfn</span>
+        <span class="n">ext</span> <span class="o">=</span> <span class="n">filename</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">'.'</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+        <span class="k">if</span> <span class="s1">'?'</span> <span class="ow">in</span> <span class="n">ext</span><span class="p">:</span>
+            <span class="n">ext</span> <span class="o">=</span> <span class="n">ext</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">'?'</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+
+        <span class="n">failures</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">skip</span> <span class="o">=</span> <span class="n">audio_output_provider</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="k">if</span> <span class="n">audio_output_provider</span> <span class="k">else</span> <span class="kc">None</span>
 
         <span class="k">def</span><span class="w"> </span><span class="nf">check_compatibility</span><span class="p">(</span><span class="n">provider_class</span><span class="p">,</span> <span class="n">extension</span><span class="p">):</span>
 <span class="w">            </span><span class="sd">"""Check if provider supports the given extension."""</span>
-            <span class="k">if</span> <span class="n">is_content_uri</span><span class="p">:</span>
-                <span class="c1"># content:// URIs are resolved by Android's ContentResolver,</span>
-                <span class="c1"># so route them to the android provider by scheme rather than</span>
-                <span class="c1"># by extension. SDL3 can open them too, but its audio device</span>
-                <span class="c1"># pauses with the activity, which stops playback.</span>
-                <span class="k">return</span> <span class="n">provider_class</span><span class="o">.</span><span class="n">_provider_name</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="s1">'android'</span>
             <span class="k">return</span> <span class="n">extension</span> <span class="ow">in</span> <span class="n">provider_class</span><span class="o">.</span><span class="n">extensions</span><span class="p">()</span>
 
         <span class="k">def</span><span class="w"> </span><span class="nf">try_load</span><span class="p">(</span><span class="n">provider_class</span><span class="p">,</span> <span class="n">fname</span><span class="p">):</span>
 <span class="w">            </span><span class="sd">"""Try to load sound with the given provider."""</span>
-            <span class="k">try</span><span class="p">:</span>
-                <span class="k">return</span> <span class="n">provider_class</span><span class="p">(</span><span class="n">source</span><span class="o">=</span><span class="n">fname</span><span class="p">)</span>
-            <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
-                <span class="k">return</span> <span class="kc">None</span>
+            <span class="k">return</span> <span class="n">_try_construct</span><span class="p">(</span><span class="n">provider_class</span><span class="p">,</span> <span class="n">fname</span><span class="p">,</span> <span class="n">failures</span><span class="p">)</span>
 
         <span class="k">def</span><span class="w"> </span><span class="nf">fallback_load</span><span class="p">():</span>
-<span class="w">            </span><span class="sd">"""Load using default provider priority."""</span>
-            <span class="k">for</span> <span class="n">classobj</span> <span class="ow">in</span> <span class="n">SoundLoader</span><span class="o">.</span><span class="n">_classes</span><span class="p">:</span>
-                <span class="k">if</span> <span class="n">check_compatibility</span><span class="p">(</span><span class="n">classobj</span><span class="p">,</span> <span class="n">ext</span><span class="p">):</span>
-                    <span class="k">try</span><span class="p">:</span>
-                        <span class="k">return</span> <span class="n">classobj</span><span class="p">(</span><span class="n">source</span><span class="o">=</span><span class="n">filename</span><span class="p">)</span>
-                    <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
-                        <span class="k">continue</span>
-            <span class="n">Logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s1">'Audio: Unable to find a loader for &lt;</span><span class="si">%s</span><span class="s1">&gt;'</span> <span class="o">%</span> <span class="n">filename</span><span class="p">)</span>
-            <span class="k">return</span> <span class="kc">None</span>
+<span class="w">            </span><span class="sd">"""Load using default provider priority, skipping the provider</span>
+<span class="sd">            already tried as the preference."""</span>
+            <span class="n">candidates</span> <span class="o">=</span> <span class="p">[</span>
+                <span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">SoundLoader</span><span class="o">.</span><span class="n">_classes</span>
+                <span class="k">if</span> <span class="n">check_compatibility</span><span class="p">(</span><span class="n">c</span><span class="p">,</span> <span class="n">ext</span><span class="p">)</span>
+                <span class="ow">and</span> <span class="n">c</span><span class="o">.</span><span class="n">_provider_name</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">!=</span> <span class="n">skip</span><span class="p">]</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">candidates</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">failures</span><span class="p">:</span>
+                <span class="k">return</span> <span class="n">_give_up</span><span class="p">(</span><span class="s1">'Audio: No provider plays </span><span class="si">%r</span><span class="s1"> files (</span><span class="si">%s</span><span class="s1">)'</span> <span class="o">%</span> <span class="p">(</span>
+                    <span class="n">ext</span><span class="p">,</span> <span class="n">filename</span><span class="p">))</span>
+            <span class="k">for</span> <span class="n">classobj</span> <span class="ow">in</span> <span class="n">candidates</span><span class="p">:</span>
+                <span class="n">sound</span> <span class="o">=</span> <span class="n">_try_construct</span><span class="p">(</span><span class="n">classobj</span><span class="p">,</span> <span class="n">filename</span><span class="p">,</span> <span class="n">failures</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">sound</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">message</span> <span class="ow">in</span> <span class="n">failures</span><span class="p">:</span>
+                        <span class="n">Logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s1">'Audio: </span><span class="si">%s</span><span class="s1"> could not load </span><span class="si">%s</span><span class="s1">: </span><span class="si">%s</span><span class="s1">'</span> <span class="o">%</span> <span class="p">(</span>
+                            <span class="n">name</span><span class="p">,</span> <span class="n">filename</span><span class="p">,</span> <span class="n">message</span><span class="p">))</span>
+                    <span class="k">return</span> <span class="n">sound</span>
+            <span class="k">return</span> <span class="n">_give_up</span><span class="p">(</span><span class="s1">'Audio: Unable to load </span><span class="si">%s</span><span class="s1">: </span><span class="si">%s</span><span class="s1">'</span> <span class="o">%</span> <span class="p">(</span>
+                <span class="n">filename</span><span class="p">,</span>
+                <span class="s1">'; '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="s1">'</span><span class="si">%s</span><span class="s1">: </span><span class="si">%s</span><span class="s1">'</span> <span class="o">%</span> <span class="n">failure</span> <span class="k">for</span> <span class="n">failure</span> <span class="ow">in</span> <span class="n">failures</span><span class="p">)))</span>
 
         <span class="k">return</span> <span class="n">load_with_provider_selection</span><span class="p">(</span>
             <span class="n">filename</span><span class="o">=</span><span class="n">filename</span><span class="p">,</span>
@@ -628,9 +784,47 @@
             <span class="n">category_name</span><span class="o">=</span><span class="s1">'Audio'</span><span class="p">,</span>
             <span class="n">check_compatibility</span><span class="o">=</span><span class="n">check_compatibility</span><span class="p">,</span>
             <span class="n">try_load</span><span class="o">=</span><span class="n">try_load</span><span class="p">,</span>
-            <span class="n">fallback_load</span><span class="o">=</span><span class="n">fallback_load</span>
+            <span class="n">fallback_load</span><span class="o">=</span><span class="n">fallback_load</span><span class="p">,</span>
+            <span class="n">failure_detail</span><span class="o">=</span><span class="k">lambda</span><span class="p">:</span> <span class="n">failures</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">failures</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+            <span class="n">load_error</span><span class="o">=</span><span class="n">SoundLoadError</span><span class="p">,</span>
         <span class="p">)</span></div>
-</div>
+
+
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_load_url</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">scheme</span><span class="p">,</span> <span class="n">audio_output_provider</span><span class="p">):</span>
+        <span class="c1"># A URL has one owner: the requested provider if it declares the</span>
+        <span class="c1"># scheme, otherwise the first provider in priority order that does.</span>
+        <span class="c1"># Only the owner is tried.</span>
+        <span class="n">owner</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">audio_output_provider</span><span class="p">:</span>
+            <span class="n">requested</span> <span class="o">=</span> <span class="n">SoundLoader</span><span class="o">.</span><span class="n">_loaders_by_name</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+                <span class="n">audio_output_provider</span><span class="o">.</span><span class="n">lower</span><span class="p">())</span>
+            <span class="k">if</span> <span class="n">requested</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">message</span> <span class="o">=</span> <span class="s1">'Audio: Provider </span><span class="si">%r</span><span class="s1"> not found. Available: </span><span class="si">%s</span><span class="s1">'</span> <span class="o">%</span> <span class="p">(</span>
+                    <span class="n">audio_output_provider</span><span class="p">,</span> <span class="n">SoundLoader</span><span class="o">.</span><span class="n">available_providers</span><span class="p">())</span>
+            <span class="k">elif</span> <span class="n">scheme</span> <span class="ow">in</span> <span class="n">requested</span><span class="o">.</span><span class="n">schemes</span><span class="p">():</span>
+                <span class="n">owner</span> <span class="o">=</span> <span class="n">requested</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">message</span> <span class="o">=</span> <span class="s1">'Audio: Provider </span><span class="si">%r</span><span class="s1"> does not open </span><span class="si">%r</span><span class="s1"> URLs.'</span> <span class="o">%</span> <span class="p">(</span>
+                    <span class="n">audio_output_provider</span><span class="p">,</span> <span class="n">scheme</span> <span class="o">+</span> <span class="s1">'://'</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">owner</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">_is_strict_mode</span><span class="p">():</span>
+                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
+                <span class="n">Logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="n">message</span> <span class="o">+</span> <span class="s1">' Using the default provider.'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">owner</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">classobj</span> <span class="ow">in</span> <span class="n">SoundLoader</span><span class="o">.</span><span class="n">_classes</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">scheme</span> <span class="ow">in</span> <span class="n">classobj</span><span class="o">.</span><span class="n">schemes</span><span class="p">():</span>
+                    <span class="n">owner</span> <span class="o">=</span> <span class="n">classobj</span>
+                    <span class="k">break</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">return</span> <span class="n">_give_up</span><span class="p">(</span><span class="s1">'Audio: No provider opens </span><span class="si">%r</span><span class="s1"> URLs (</span><span class="si">%s</span><span class="s1">)'</span> <span class="o">%</span> <span class="p">(</span>
+                    <span class="n">scheme</span><span class="p">,</span> <span class="n">source</span><span class="p">))</span>
+        <span class="n">failures</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">sound</span> <span class="o">=</span> <span class="n">_try_construct</span><span class="p">(</span><span class="n">owner</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">failures</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">sound</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">_give_up</span><span class="p">(</span><span class="s1">'Audio: Unable to load </span><span class="si">%s</span><span class="s1">: </span><span class="si">%s</span><span class="s1">: </span><span class="si">%s</span><span class="s1">'</span> <span class="o">%</span> <span class="p">(</span>
+                <span class="n">source</span><span class="p">,</span> <span class="n">failures</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">0</span><span class="p">],</span> <span class="n">failures</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">1</span><span class="p">]))</span>
+        <span class="k">return</span> <span class="n">sound</span></div>
 
 
 
@@ -646,7 +840,42 @@
 <span class="sd">        `on_play`: None</span>
 <span class="sd">            Fired when the sound is played.</span>
 <span class="sd">        `on_stop`: None</span>
-<span class="sd">            Fired when the sound is stopped.</span>
+<span class="sd">            Fired when the sound is stopped, and after `on_eos` when it</span>
+<span class="sd">            reaches its end.</span>
+<span class="sd">        `on_eos`: None</span>
+<span class="sd">            Fired when the sound reaches its end and isn't looping, just</span>
+<span class="sd">            before `on_stop`.</span>
+
+<span class="sd">            .. versionadded:: 3.0.0</span>
+<span class="sd">        `on_error`: str</span>
+<span class="sd">            Fired when a loaded sound can't be played. The argument is a</span>
+<span class="sd">            message. :attr:`state` is already ``'stop'``, and `on_stop` is</span>
+<span class="sd">            not fired.</span>
+
+<span class="sd">            .. versionadded:: 3.0.0</span>
+
+<span class="sd">    .. rubric:: Implementing a provider</span>
+
+<span class="sd">    A provider subclasses :class:`Sound`, sets ``_provider_name`` and</span>
+<span class="sd">    implements :meth:`extensions`, :meth:`load` and the playback methods.</span>
+<span class="sd">    The rules every provider follows:</span>
+
+<span class="sd">    - :meth:`load` raises :class:`SoundLoadError` when the source can't be</span>
+<span class="sd">      opened, so :class:`SoundLoader` can try the next provider.</span>
+<span class="sd">    - :meth:`play` calls :meth:`stop` first when :attr:`state` is ``'play'``</span>
+<span class="sd">      or ``'pause'``, starts natively from position 0, then calls</span>
+<span class="sd">      ``super().play()``. :meth:`stop`, :meth:`pause` and :meth:`resume` act</span>
+<span class="sd">      natively, then call ``super()``.</span>
+<span class="sd">    - At the end of the sound with :attr:`loop` off, call :meth:`_do_eos`</span>
+<span class="sd">      (see :meth:`_ended_early` for a provider that restarts a looping</span>
+<span class="sd">      sound itself); when playback fails, stop natively and call</span>
+<span class="sd">      :meth:`_do_error`. After a seek, call :meth:`_mark_start`.</span>
+<span class="sd">    - :meth:`unload` stops natively (calling ``Sound.stop()`` if it was</span>
+<span class="sd">      playing), cancels its Clock events, detaches native callbacks,</span>
+<span class="sd">      releases native objects, then calls ``super().unload()``. Set every</span>
+<span class="sd">      attribute it uses before calling ``super().__init__()``, since it</span>
+<span class="sd">      also runs when :meth:`load` fails during construction.</span>
+<span class="sd">    - Deliver callbacks that arrive on other threads through :meth:`_post`.</span>
 <span class="sd">    '''</span>
 
     <span class="n">_provider_name</span> <span class="o">=</span> <span class="kc">None</span>
@@ -680,19 +909,30 @@
 <span class="sd">    '''</span>
 
     <span class="n">pitch</span> <span class="o">=</span> <span class="n">BoundedNumericProperty</span><span class="p">(</span><span class="mf">1.</span><span class="p">,</span> <span class="nb">min</span><span class="o">=</span><span class="n">float_info</span><span class="o">.</span><span class="n">epsilon</span><span class="p">)</span>
-<span class="w">    </span><span class="sd">'''Pitch of a sound. 2 is an octave higher, .5 one below. This is only</span>
-<span class="sd">    implemented for SDL3 audio provider yet.</span>
+<span class="w">    </span><span class="sd">'''Playback speed factor: 2 plays twice as fast, .5 half as fast.</span>
+
+<span class="sd">    Whether the pitch changes with the speed depends on the provider:</span>
+<span class="sd">    ``sdl3`` and ``gstplayer`` change both together (2 is an octave</span>
+<span class="sd">    higher); ``avplayer``, ``mediafoundation`` and ``android`` change the</span>
+<span class="sd">    speed and keep the pitch. Providers clamp values outside their range</span>
+<span class="sd">    (``avplayer``: 0.5 to 2).</span>
 
 <span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    .. versionchanged:: 3.0.0</span>
+<span class="sd">        Supported by every provider, not only SDL3.</span>
 
 <span class="sd">    :attr:`pitch` is a :class:`~kivy.properties.NumericProperty` and defaults</span>
 <span class="sd">    to 1.</span>
 <span class="sd">    '''</span>
 
-    <span class="n">state</span> <span class="o">=</span> <span class="n">OptionProperty</span><span class="p">(</span><span class="s1">'stop'</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="p">(</span><span class="s1">'stop'</span><span class="p">,</span> <span class="s1">'play'</span><span class="p">))</span>
-<span class="w">    </span><span class="sd">'''State of the sound, one of 'stop' or 'play'.</span>
+    <span class="n">state</span> <span class="o">=</span> <span class="n">OptionProperty</span><span class="p">(</span><span class="s1">'stop'</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="p">(</span><span class="s1">'stop'</span><span class="p">,</span> <span class="s1">'play'</span><span class="p">,</span> <span class="s1">'pause'</span><span class="p">))</span>
+<span class="w">    </span><span class="sd">'''State of the sound, one of 'stop', 'play' or 'pause'.</span>
 
 <span class="sd">    .. versionadded:: 1.3.0</span>
+
+<span class="sd">    .. versionchanged:: 3.0.0</span>
+<span class="sd">        Added 'pause'.</span>
 
 <span class="sd">    :attr:`state` is a read-only :class:`~kivy.properties.OptionProperty`.'''</span>
 
@@ -704,13 +944,61 @@
 <span class="sd">    :attr:`loop` is a :class:`~kivy.properties.BooleanProperty` and defaults to</span>
 <span class="sd">    False.'''</span>
 
-    <span class="n">__events__</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'on_play'</span><span class="p">,</span> <span class="s1">'on_stop'</span><span class="p">)</span>
+    <span class="n">__events__</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'on_play'</span><span class="p">,</span> <span class="s1">'on_stop'</span><span class="p">,</span> <span class="s1">'on_eos'</span><span class="p">,</span> <span class="s1">'on_error'</span><span class="p">)</span>
+
+    <span class="n">_no_pause_warned</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_generation</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_constructed</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="c1"># (time.monotonic(), position) when playback last started or moved;</span>
+        <span class="c1"># see _ended_early().</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_start_mark</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_constructed</span> <span class="o">=</span> <span class="kc">True</span>
+
+<div class="viewcode-block" id="Sound.extensions">
+<a class="viewcode-back" href="../../../api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.extensions">[docs]</a>
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">extensions</span><span class="p">():</span>
+<span class="w">        </span><span class="sd">'''File extensions (lower case, without the dot) this provider</span>
+<span class="sd">        opens.'''</span>
+        <span class="k">return</span> <span class="p">()</span></div>
+
+
+<div class="viewcode-block" id="Sound.schemes">
+<a class="viewcode-back" href="../../../api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.schemes">[docs]</a>
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">schemes</span><span class="p">():</span>
+<span class="w">        </span><span class="sd">'''URL schemes this provider opens, besides local files, for</span>
+<span class="sd">        example ``('http', 'https')``. :class:`SoundLoader` gives a URL to</span>
+<span class="sd">        the first provider in priority order whose schemes contain the URL's</span>
+<span class="sd">        scheme.</span>
+
+<span class="sd">        .. versionadded:: 3.0.0</span>
+<span class="sd">        '''</span>
+        <span class="k">return</span> <span class="p">()</span></div>
+
 
     <span class="k">def</span><span class="w"> </span><span class="nf">on_source</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">instance</span><span class="p">,</span> <span class="n">filename</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">unload</span><span class="p">()</span>
         <span class="k">if</span> <span class="n">filename</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">load</span><span class="p">()</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">load</span><span class="p">()</span>
+        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">unload</span><span class="p">()</span>
+            <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+                <span class="n">Logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s1">'Audio: unload() failed after a failed load:</span><span class="se">\n</span><span class="s1">'</span>
+                             <span class="o">+</span> <span class="n">traceback</span><span class="o">.</span><span class="n">format_exc</span><span class="p">())</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_constructed</span><span class="p">:</span>
+                <span class="c1"># SoundLoader catches it and tries the next provider.</span>
+                <span class="k">raise</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">e</span><span class="p">,</span> <span class="n">SoundLoadError</span><span class="p">):</span>
+                <span class="n">Logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s1">'Audio: </span><span class="si">%s</span><span class="s1"> raised while loading &lt;</span><span class="si">%s</span><span class="s1">&gt;:</span><span class="se">\n</span><span class="si">%s</span><span class="s1">'</span> <span class="o">%</span> <span class="p">(</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">_provider_name</span><span class="p">,</span> <span class="n">filename</span><span class="p">,</span> <span class="n">traceback</span><span class="o">.</span><span class="n">format_exc</span><span class="p">()))</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_do_error</span><span class="p">(</span><span class="n">_failure_message</span><span class="p">(</span><span class="n">e</span><span class="p">))</span>
 
 <div class="viewcode-block" id="Sound.get_pos">
 <a class="viewcode-back" href="../../../api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.get_pos">[docs]</a>
@@ -733,31 +1021,98 @@
 <div class="viewcode-block" id="Sound.load">
 <a class="viewcode-back" href="../../../api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.load">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">load</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">'''Load the file into memory.'''</span>
+<span class="w">        </span><span class="sd">'''Load the file into memory.</span>
+
+<span class="sd">        .. versionchanged:: 3.0.0</span>
+<span class="sd">            Providers raise :class:`SoundLoadError` when the source can't be</span>
+<span class="sd">            opened.</span>
+<span class="sd">        '''</span>
         <span class="k">pass</span></div>
 
 
 <div class="viewcode-block" id="Sound.unload">
 <a class="viewcode-back" href="../../../api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.unload">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">unload</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">'''Unload the file from memory.'''</span>
-        <span class="k">pass</span></div>
+<span class="w">        </span><span class="sd">'''Unload the file from memory.</span>
+
+<span class="sd">        A playing or paused sound is stopped first, with one `on_stop`.</span>
+<span class="sd">        After that, no event is dispatched for the unloaded source.</span>
+
+<span class="sd">        .. versionchanged:: 3.0.0</span>
+<span class="sd">            Stops a playing sound with `on_stop`, and nothing else on a</span>
+<span class="sd">            stopped one.</span>
+<span class="sd">        '''</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">state</span> <span class="o">!=</span> <span class="s1">'stop'</span><span class="p">:</span>
+            <span class="n">Sound</span><span class="o">.</span><span class="n">stop</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_start_mark</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_generation</span> <span class="o">+=</span> <span class="mi">1</span></div>
 
 
 <div class="viewcode-block" id="Sound.play">
 <a class="viewcode-back" href="../../../api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.play">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">play</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">'''Play the file.'''</span>
+<span class="w">        </span><span class="sd">'''Play the file from the beginning.</span>
+
+<span class="sd">        .. versionchanged:: 3.0.0</span>
+<span class="sd">            On a playing or paused sound, restarts from the beginning</span>
+<span class="sd">            (`on_stop`, then `on_play`). Use :meth:`resume` to continue a</span>
+<span class="sd">            paused sound.</span>
+<span class="sd">        '''</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">state</span> <span class="o">=</span> <span class="s1">'play'</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_mark_start</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">dispatch</span><span class="p">(</span><span class="s1">'on_play'</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="Sound.stop">
 <a class="viewcode-back" href="../../../api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.stop">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">stop</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">'''Stop playback.'''</span>
+<span class="w">        </span><span class="sd">'''Stop playback.</span>
+
+<span class="sd">        .. versionchanged:: 3.0.0</span>
+<span class="sd">            Does nothing, and dispatches nothing, on a stopped sound.</span>
+<span class="sd">        '''</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">state</span> <span class="o">==</span> <span class="s1">'stop'</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_start_mark</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">state</span> <span class="o">=</span> <span class="s1">'stop'</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">dispatch</span><span class="p">(</span><span class="s1">'on_stop'</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="Sound.pause">
+<a class="viewcode-back" href="../../../api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.pause">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">pause</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">'''Pause a playing sound, keeping its position. Does nothing unless</span>
+<span class="sd">        :attr:`state` is ``'play'``.</span>
+
+<span class="sd">        .. versionadded:: 3.0.0</span>
+<span class="sd">        '''</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">state</span> <span class="o">!=</span> <span class="s1">'play'</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="n">pause</span> <span class="ow">is</span> <span class="n">Sound</span><span class="o">.</span><span class="n">pause</span><span class="p">:</span>
+            <span class="c1"># The provider doesn't pause natively; changing state alone</span>
+            <span class="c1"># would report 'pause' while the sound keeps playing.</span>
+            <span class="n">name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_provider_name</span>
+            <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">Sound</span><span class="o">.</span><span class="n">_no_pause_warned</span><span class="p">:</span>
+                <span class="n">Sound</span><span class="o">.</span><span class="n">_no_pause_warned</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+                <span class="n">Logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+                    <span class="s1">'Audio: the </span><span class="si">%s</span><span class="s1"> provider does not support pause() yet'</span>
+                    <span class="o">%</span> <span class="n">name</span><span class="p">)</span>
+            <span class="k">return</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">state</span> <span class="o">=</span> <span class="s1">'pause'</span></div>
+
+
+<div class="viewcode-block" id="Sound.resume">
+<a class="viewcode-back" href="../../../api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.resume">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">resume</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">'''Continue a paused sound from where it was paused. Does nothing</span>
+<span class="sd">        unless :attr:`state` is ``'pause'``.</span>
+
+<span class="sd">        .. versionadded:: 3.0.0</span>
+<span class="sd">        '''</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">state</span> <span class="o">!=</span> <span class="s1">'pause'</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">state</span> <span class="o">=</span> <span class="s1">'play'</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_mark_start</span><span class="p">()</span></div>
 
 
 <div class="viewcode-block" id="Sound.seek">
@@ -776,7 +1131,111 @@
         <span class="k">pass</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">on_stop</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="k">pass</span></div>
+        <span class="k">pass</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">on_eos</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">pass</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">on_error</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">error</span><span class="p">):</span>
+        <span class="k">pass</span>
+
+    <span class="c1"># Provider helpers</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_do_eos</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">'''For providers: call when playback reached the end with</span>
+<span class="sd">        :attr:`loop` off. Sets :attr:`state` to ``'stop'``, dispatches</span>
+<span class="sd">        `on_eos`, then `on_stop`.</span>
+
+<span class="sd">        If the sound ended almost as soon as it started (see</span>
+<span class="sd">        :meth:`_ended_early`), its data is probably damaged: dispatches</span>
+<span class="sd">        `on_error` instead. Does nothing unless :attr:`state` is ``'play'``,</span>
+<span class="sd">        so a provider that reports an end twice dispatches the events once.</span>
+
+<span class="sd">        .. versionadded:: 3.0.0</span>
+<span class="sd">        '''</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">state</span> <span class="o">!=</span> <span class="s1">'play'</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="c1"># A damaged file can end at once also with loop on, so this doesn't</span>
+        <span class="c1"># check loop.</span>
+        <span class="n">early</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ended_early</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">early</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">played</span><span class="p">,</span> <span class="n">expected</span> <span class="o">=</span> <span class="n">early</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_do_error</span><span class="p">(</span>
+                <span class="s1">'Playback ended after </span><span class="si">%.2f</span><span class="s1"> s of </span><span class="si">%.2f</span><span class="s1"> s; the audio data may '</span>
+                <span class="s1">'be damaged'</span> <span class="o">%</span> <span class="p">(</span><span class="n">played</span><span class="p">,</span> <span class="n">expected</span><span class="p">))</span>
+            <span class="k">return</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_start_mark</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">state</span> <span class="o">=</span> <span class="s1">'stop'</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">dispatch</span><span class="p">(</span><span class="s1">'on_eos'</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">dispatch</span><span class="p">(</span><span class="s1">'on_stop'</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_do_error</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">error</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">'''For providers: stop native playback first, then call this.</span>
+<span class="sd">        Logs `error` once at error level, sets :attr:`state` to ``'stop'``</span>
+<span class="sd">        without dispatching `on_stop`, then dispatches `on_error`.</span>
+
+<span class="sd">        .. versionadded:: 3.0.0</span>
+<span class="sd">        '''</span>
+        <span class="n">error</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">error</span><span class="p">)</span>
+        <span class="n">Logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s1">'Audio: </span><span class="si">%s</span><span class="s1">: </span><span class="si">%s</span><span class="s1"> (</span><span class="si">%s</span><span class="s1">)'</span> <span class="o">%</span> <span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_provider_name</span><span class="p">,</span> <span class="n">error</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_start_mark</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">state</span> <span class="o">=</span> <span class="s1">'stop'</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">dispatch</span><span class="p">(</span><span class="s1">'on_error'</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_mark_start</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">position</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">'''For providers: call after a seek, with the target position if</span>
+<span class="sd">        :meth:`get_pos` doesn't report it yet. :meth:`play` and</span>
+<span class="sd">        :meth:`resume` call it already.</span>
+
+<span class="sd">        .. versionadded:: 3.0.0</span>
+<span class="sd">        '''</span>
+        <span class="k">if</span> <span class="n">position</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">position</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_pos</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_start_mark</span> <span class="o">=</span> <span class="p">(</span><span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">(),</span> <span class="n">position</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_ended_early</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">'''For providers: returns ``(played, expected)`` in seconds if</span>
+<span class="sd">        playback, having just reached the end, took under 10 % of the time</span>
+<span class="sd">        it should have (``(length - position at the mark) / pitch``), else</span>
+<span class="sd">        ``None``. A provider that restarts a looping sound itself checks it</span>
+<span class="sd">        first: restart (and call :meth:`_mark_start`) only if it returns</span>
+<span class="sd">        ``None``, otherwise call :meth:`_do_eos`, which reports the error.</span>
+
+<span class="sd">        Wall time is the measure, since some frameworks move</span>
+<span class="sd">        :meth:`get_pos` to the end on such an end. It counts the time</span>
+<span class="sd">        playback takes to start, so a provider whose start or restart is</span>
+<span class="sd">        slow compared with the sound's length may not catch a damaged</span>
+<span class="sd">        sound. With an unknown :attr:`length` (0) the rule doesn't apply: a</span>
+<span class="sd">        sound shorter than any threshold would be reported as damaged.</span>
+
+<span class="sd">        .. versionadded:: 3.0.0</span>
+<span class="sd">        '''</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_start_mark</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="n">length</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">length</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">length</span> <span class="ow">or</span> <span class="n">length</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="n">started</span><span class="p">,</span> <span class="n">position</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_start_mark</span>
+        <span class="n">expected</span> <span class="o">=</span> <span class="p">(</span><span class="n">length</span> <span class="o">-</span> <span class="n">position</span><span class="p">)</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">pitch</span>
+        <span class="n">played</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">()</span> <span class="o">-</span> <span class="n">started</span>
+        <span class="k">if</span> <span class="n">expected</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">played</span> <span class="o">&lt;</span> <span class="mf">0.1</span> <span class="o">*</span> <span class="n">expected</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">played</span><span class="p">,</span> <span class="n">expected</span>
+        <span class="k">return</span> <span class="kc">None</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_post</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">callback</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">'''For providers: run ``callback(*args)`` on Kivy's thread, unless</span>
+<span class="sd">        :meth:`unload` (or a new :attr:`source`) has run in the meantime.</span>
+<span class="sd">        Safe to call from any thread.</span>
+
+<span class="sd">        .. versionadded:: 3.0.0</span>
+<span class="sd">        '''</span>
+        <span class="n">generation</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_generation</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="n">dt</span><span class="p">):</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_generation</span> <span class="o">==</span> <span class="n">generation</span><span class="p">:</span>
+                <span class="n">callback</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">)</span>
+        <span class="n">Clock</span><span class="o">.</span><span class="n">schedule_once</span><span class="p">(</span><span class="n">run</span><span class="p">)</span></div>
 
 
 

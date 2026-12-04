@@ -587,7 +587,9 @@
         <span class="n">category_name</span><span class="p">,</span>
         <span class="n">check_compatibility</span><span class="p">,</span>
         <span class="n">try_load</span><span class="p">,</span>
-        <span class="n">fallback_load</span>
+        <span class="n">fallback_load</span><span class="p">,</span>
+        <span class="n">failure_detail</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">load_error</span><span class="o">=</span><span class="ne">Exception</span><span class="p">,</span>
 <span class="p">):</span>
     <span class="c1">#</span>
     <span class="c1"># Generic provider selection and loading logic.</span>
@@ -607,11 +609,15 @@
     <span class="c1">#     Function to attempt loading with the given provider</span>
     <span class="c1"># :param fallback_load: Callable() -&gt; result or None</span>
     <span class="c1">#     Function to load using default provider priority</span>
+    <span class="c1"># :param failure_detail: Optional callable() -&gt; str or None giving the</span>
+    <span class="c1">#     reason the requested provider failed, appended to the message</span>
+    <span class="c1"># :param load_error: Exception class raised when the requested provider</span>
+    <span class="c1">#     fails in strict mode</span>
 
     <span class="c1"># :returns: Loaded resource or None if loading fails</span>
 
     <span class="c1"># :raises ValueError: If provider not found or incompatible (strict mode only)</span>
-    <span class="c1"># :raises Exception: If provider fails to load (strict mode only)</span>
+    <span class="c1"># :raises load_error: If provider fails to load (strict mode only)</span>
 
     <span class="c1"># .. versionadded:: 3.0.0</span>
     <span class="c1">#</span>
@@ -656,8 +662,11 @@
             <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">category_name</span><span class="si">}</span><span class="s2">: Provider </span><span class="si">{</span><span class="n">provider_name</span><span class="si">!r}</span><span class="s2"> failed to load "</span>
             <span class="sa">f</span><span class="s2">"&lt;</span><span class="si">{</span><span class="n">filename</span><span class="si">}</span><span class="s2">&gt;"</span>
         <span class="p">)</span>
+        <span class="n">detail</span> <span class="o">=</span> <span class="n">failure_detail</span><span class="p">()</span> <span class="k">if</span> <span class="n">failure_detail</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">detail</span><span class="p">:</span>
+            <span class="n">msg</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">": </span><span class="si">{</span><span class="n">detail</span><span class="si">}</span><span class="s2">."</span>
         <span class="k">if</span> <span class="n">strict_mode</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">Exception</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="n">load_error</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">Logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="n">msg</span> <span class="o">+</span> <span class="s2">" Falling back to default priority."</span><span class="p">)</span>
             <span class="k">return</span> <span class="n">fallback_load</span><span class="p">()</span>
