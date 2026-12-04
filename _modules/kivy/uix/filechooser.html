@@ -463,6 +463,7 @@
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">weakref</span><span class="w"> </span><span class="kn">import</span> <span class="n">ref</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">time</span><span class="w"> </span><span class="kn">import</span> <span class="n">time</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">partial</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.core.text</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEFAULT_FONT</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.factory</span><span class="w"> </span><span class="kn">import</span> <span class="n">Factory</span>
@@ -1363,13 +1364,8 @@
         <span class="n">total</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">files</span><span class="p">)</span>
         <span class="n">wself</span> <span class="o">=</span> <span class="n">ref</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">index</span><span class="p">,</span> <span class="n">fn</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">files</span><span class="p">):</span>
-
-            <span class="k">def</span><span class="w"> </span><span class="nf">get_nice_size</span><span class="p">():</span>
-                <span class="c1"># Use a closure for lazy-loading here</span>
-                <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_nice_size</span><span class="p">(</span><span class="n">fn</span><span class="p">)</span>
-
             <span class="n">entry_kwargs</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'name'</span><span class="p">:</span> <span class="n">basename</span><span class="p">(</span><span class="n">fn</span><span class="p">),</span>
-                            <span class="s1">'get_nice_size'</span><span class="p">:</span> <span class="n">get_nice_size</span><span class="p">,</span>
+                            <span class="s1">'get_nice_size'</span><span class="p">:</span> <span class="n">partial</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">get_nice_size</span><span class="p">,</span> <span class="n">fn</span><span class="p">),</span>
                             <span class="s1">'path'</span><span class="p">:</span> <span class="n">fn</span><span class="p">,</span>
                             <span class="s1">'controller'</span><span class="p">:</span> <span class="n">wself</span><span class="p">,</span>
                             <span class="s1">'isdir'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">file_system</span><span class="o">.</span><span class="n">is_dir</span><span class="p">(</span><span class="n">fn</span><span class="p">),</span>
@@ -1635,7 +1631,7 @@
 <!--
 <div class="footer">
     &copy; Copyright 2010-2026, Kivy Team and other contributors.
-    Last updated on Dec 02, 2026.
+    Last updated on Dec 04, 2026.
     Created using Sphinx 9.1.0.
 </div>
 -->
