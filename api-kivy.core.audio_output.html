@@ -372,6 +372,7 @@
 <li><a class="reference internal" href="#">Audio Output</a><ul>
 <li><a class="reference internal" href="#event-dispatching-and-state-changes">Event dispatching and state changes</a></li>
 <li><a class="reference internal" href="#provider-selection">Provider selection</a><ul>
+<li><a class="reference internal" href="#provider-order">Provider order</a></li>
 <li><a class="reference internal" href="#querying-available-providers">Querying available providers</a></li>
 <li><a class="reference internal" href="#using-audio-output-provider-parameter">Using <code class="docutils literal notranslate"><span class="pre">audio_output_provider</span></code> parameter</a></li>
 <li><a class="reference internal" href="#strict-mode">Strict mode</a></li>
@@ -450,6 +451,32 @@ this functionality, please refer to the
 </div>
 <p>By default, Kivy automatically selects an audio provider based on platform
 defaults and file type. You can override this to use a specific provider.</p>
+<section id="provider-order">
+<h3>Provider order<a class="headerlink" href="#provider-order" title="Link to this heading">¶</a></h3>
+<p>A file goes to the first provider, in this order, that claims its extension:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">sdl3</span></code>, on every platform. It plays wav, ogg, flac and mp3 everywhere,
+plus the formats its SDL3_mixer build adds (see
+<code class="xref py py-class docutils literal notranslate"><span class="pre">SoundSDL3</span></code>).</p></li>
+<li><p>The platform’s own provider, for what SDL3 doesn’t play: <code class="docutils literal notranslate"><span class="pre">avplayer</span></code> on
+macOS and iOS (m4a, aac, caf, aiff), <code class="docutils literal notranslate"><span class="pre">android</span></code> on Android (m4a, aac,
+opus, MIDI, <code class="docutils literal notranslate"><span class="pre">content://</span></code> URIs).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">gstplayer</span></code>, where GStreamer is installed (Windows, Linux, Raspberry Pi).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">ffpyplayer</span></code>, where it’s installed.</p></li>
+</ul>
+<p>To change the order, set <code class="docutils literal notranslate"><span class="pre">KIVY_AUDIO_OUTPUT</span></code> (see <a class="reference internal" href="guide/environment.html#environment"><span class="std std-ref">Controlling the environment</span></a>) or
+pass <code class="docutils literal notranslate"><span class="pre">audio_output_provider</span></code> to <a class="reference internal" href="#kivy.core.audio_output.SoundLoader.load" title="kivy.core.audio_output.SoundLoader.load"><code class="xref py py-meth docutils literal notranslate"><span class="pre">SoundLoader.load()</span></code></a>.</p>
+<p>On Android, <code class="docutils literal notranslate"><span class="pre">sdl3</span></code> sounds pause when the app goes to the background and
+resume when it returns. Android only lets an app keep playing in the
+background from a foreground service, which Kivy doesn’t provide. On iOS,
+sounds keep playing in the background only if the app’s <code class="docutils literal notranslate"><span class="pre">Info.plist</span></code>
+lists <code class="docutils literal notranslate"><span class="pre">audio</span></code> in <code class="docutils literal notranslate"><span class="pre">UIBackgroundModes</span></code> and the audio session category
+allows it. <code class="docutils literal notranslate"><span class="pre">sdl3</span></code>’s default category, <code class="docutils literal notranslate"><span class="pre">playback</span></code>, does; <code class="docutils literal notranslate"><span class="pre">ambient</span></code> and
+<code class="docutils literal notranslate"><span class="pre">soloambient</span></code> (see <code class="docutils literal notranslate"><span class="pre">KIVY_AUDIO_CATEGORY</span></code> in <a class="reference internal" href="guide/environment.html#environment"><span class="std std-ref">Controlling the environment</span></a>) don’t.</p>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 3.0.0: </span><code class="docutils literal notranslate"><span class="pre">sdl3</span></code> is tried first on every platform.</p>
+</div>
+</section>
 <section id="querying-available-providers">
 <h3>Querying available providers<a class="headerlink" href="#querying-available-providers" title="Link to this heading">¶</a></h3>
 <p>To see which providers are available on your system:</p>
