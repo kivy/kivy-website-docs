@@ -2048,6 +2048,28 @@ importing Kivy:</p>
 <span class="kn">import</span><span class="w"> </span><span class="nn">kivy</span>
 </pre></div>
 </div>
+<p><em>Looping, pause and errors with the gstplayer audio provider</em></p>
+<p><strong>Behavior Changes</strong></p>
+<ul class="simple">
+<li><p>Looping sounds (<code class="docutils literal notranslate"><span class="pre">loop</span> <span class="pre">=</span> <span class="pre">True</span></code>) wrap inside GStreamer, with no gap for
+WAV, Ogg (Vorbis and Opus) and FLAC files. MP3 and AAC (<code class="docutils literal notranslate"><span class="pre">.m4a</span></code>,
+<code class="docutils literal notranslate"><span class="pre">.aac</span></code>) files replay their encoder delay and padding at each wrap,
+about 30 ms of silence for MP3 and 45 ms for AAC. In Kivy 2.x.x, the
+provider restarted the sound after it ended, which left a gap. As with
+<code class="docutils literal notranslate"><span class="pre">sdl3</span></code>, <code class="docutils literal notranslate"><span class="pre">on_play</span></code> is dispatched once, and <code class="docutils literal notranslate"><span class="pre">on_stop</span></code> only when the
+sound is stopped or <code class="docutils literal notranslate"><span class="pre">loop</span></code> is turned off and the sound reaches its end.</p></li>
+<li><p><a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.pitch" title="kivy.core.audio_output.Sound.pitch"><code class="xref py py-attr docutils literal notranslate"><span class="pre">pitch</span></code></a> works, and changes the speed
+and the pitch together.</p></li>
+<li><p>Loading a file GStreamer can’t open or decode fails while loading, so
+<a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.SoundLoader.load" title="kivy.core.audio_output.SoundLoader.load"><code class="xref py py-meth docutils literal notranslate"><span class="pre">load()</span></code></a> tries the next provider.
+In Kivy 2.x.x the sound loaded, and the error was only logged once it
+played.</p></li>
+<li><p><a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.seek" title="kivy.core.audio_output.Sound.seek"><code class="xref py py-meth docutils literal notranslate"><span class="pre">seek()</span></code></a> is ignored on a stopped sound.</p></li>
+</ul>
+<p><strong>Migration Impact</strong></p>
+<p>Code that counted <code class="docutils literal notranslate"><span class="pre">on_stop</span></code> or <code class="docutils literal notranslate"><span class="pre">on_play</span></code> events to track loop passes
+needs another approach. Apps that loop MP3 or AAC files and need seamless
+loops should use WAV, Ogg or FLAC files.</p>
 </section>
 </section>
 </section>
