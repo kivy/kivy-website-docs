@@ -2070,6 +2070,35 @@ played.</p></li>
 <p>Code that counted <code class="docutils literal notranslate"><span class="pre">on_stop</span></code> or <code class="docutils literal notranslate"><span class="pre">on_play</span></code> events to track loop passes
 needs another approach. Apps that loop MP3 or AAC files and need seamless
 loops should use WAV, Ogg or FLAC files.</p>
+<p><em>Pause, looping and errors with the android audio provider</em></p>
+<p><strong>Behavior Changes</strong></p>
+<ul class="simple">
+<li><p><a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.stop" title="kivy.core.audio_output.Sound.stop"><code class="xref py py-meth docutils literal notranslate"><span class="pre">stop()</span></code></a> dispatches <code class="docutils literal notranslate"><span class="pre">on_stop</span></code> and sets
+<code class="docutils literal notranslate"><span class="pre">state</span></code> to <code class="docutils literal notranslate"><span class="pre">'stop'</span></code>, and the end of a sound dispatches <code class="docutils literal notranslate"><span class="pre">on_eos</span></code> then
+<code class="docutils literal notranslate"><span class="pre">on_stop</span></code> on Kivy’s thread. In Kivy 2.x.x, <code class="docutils literal notranslate"><span class="pre">stop()</span></code> dispatched nothing
+and left <code class="docutils literal notranslate"><span class="pre">state</span></code> at <code class="docutils literal notranslate"><span class="pre">'play'</span></code>, and the end dispatched <code class="docutils literal notranslate"><span class="pre">on_stop</span></code> from
+Android’s main thread.</p></li>
+<li><p><a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.play" title="kivy.core.audio_output.Sound.play"><code class="xref py py-meth docutils literal notranslate"><span class="pre">play()</span></code></a> starts the sound from the
+beginning; in Kivy 2.x.x it continued from the current position.
+<a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.pause" title="kivy.core.audio_output.Sound.pause"><code class="xref py py-meth docutils literal notranslate"><span class="pre">pause()</span></code></a> and
+<a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.resume" title="kivy.core.audio_output.Sound.resume"><code class="xref py py-meth docutils literal notranslate"><span class="pre">resume()</span></code></a> work.</p></li>
+<li><p>Looping sounds (<code class="docutils literal notranslate"><span class="pre">loop</span> <span class="pre">=</span> <span class="pre">True</span></code>) use a second <code class="docutils literal notranslate"><span class="pre">MediaPlayer</span></code> that follows
+the first, with no gap for WAV, FLAC, MP3, Ogg and <code class="docutils literal notranslate"><span class="pre">.m4a</span></code> files, about
+3 ms for Opus and 40 ms for raw <code class="docutils literal notranslate"><span class="pre">.aac</span></code>. In Kivy 2.x.x,
+<code class="docutils literal notranslate"><span class="pre">MediaPlayer.setLooping()</span></code> left 0.2 to 0.3 s of silence at each wrap on a
+Pixel 8a.</p></li>
+<li><p><a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.pitch" title="kivy.core.audio_output.Sound.pitch"><code class="xref py py-attr docutils literal notranslate"><span class="pre">pitch</span></code></a> works on Android 6 and later,
+and changes the speed but keeps the pitch.</p></li>
+<li><p>Loading a file Android can’t open, or whose duration it can’t tell, raises
+<a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.SoundLoadError" title="kivy.core.audio_output.SoundLoadError"><code class="xref py py-class docutils literal notranslate"><span class="pre">SoundLoadError</span></code></a>, so
+<a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.SoundLoader.load" title="kivy.core.audio_output.SoundLoader.load"><code class="xref py py-meth docutils literal notranslate"><span class="pre">load()</span></code></a> returns <code class="docutils literal notranslate"><span class="pre">None</span></code>. In Kivy
+2.x.x the <code class="docutils literal notranslate"><span class="pre">JavaException</span></code> from <code class="docutils literal notranslate"><span class="pre">MediaPlayer.prepare()</span></code> reached the
+caller. Errors while a sound plays dispatch <code class="docutils literal notranslate"><span class="pre">on_error</span></code>.</p></li>
+</ul>
+<p><strong>Migration Impact</strong></p>
+<p>Code that called <code class="docutils literal notranslate"><span class="pre">play()</span></code> to continue after <code class="docutils literal notranslate"><span class="pre">stop()</span></code> should use
+<code class="docutils literal notranslate"><span class="pre">pause()</span></code> and <code class="docutils literal notranslate"><span class="pre">resume()</span></code>. Code that caught <code class="docutils literal notranslate"><span class="pre">JavaException</span></code> from
+<a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.SoundLoader.load" title="kivy.core.audio_output.SoundLoader.load"><code class="xref py py-meth docutils literal notranslate"><span class="pre">load()</span></code></a> should check for <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
 </section>
 </section>
 </section>
