@@ -1826,8 +1826,9 @@ that can’t play.</p>
 <p>In Kivy 2.x.x the default audio order was <code class="docutils literal notranslate"><span class="pre">gstplayer</span></code>, <code class="docutils literal notranslate"><span class="pre">ffpyplayer</span></code>,
 <code class="docutils literal notranslate"><span class="pre">sdl2</span></code>, <code class="docutils literal notranslate"><span class="pre">avplayer</span></code>, and the <code class="docutils literal notranslate"><span class="pre">android</span></code> provider was only used if the app
 selected it. Kivy 3.x.x tries <code class="docutils literal notranslate"><span class="pre">sdl3</span></code> first on every platform, then the
-platform’s own provider (<code class="docutils literal notranslate"><span class="pre">avplayer</span></code> on macOS and iOS, <code class="docutils literal notranslate"><span class="pre">android</span></code> on
-Android), then <code class="docutils literal notranslate"><span class="pre">gstplayer</span></code>, then <code class="docutils literal notranslate"><span class="pre">ffpyplayer</span></code>. A file goes to the first
+platform’s own provider (<code class="docutils literal notranslate"><span class="pre">avplayer</span></code> on macOS and iOS, <code class="docutils literal notranslate"><span class="pre">mediafoundation</span></code>
+on Windows, <code class="docutils literal notranslate"><span class="pre">android</span></code> on Android), then <code class="docutils literal notranslate"><span class="pre">gstplayer</span></code>, then
+<code class="docutils literal notranslate"><span class="pre">ffpyplayer</span></code>. A file goes to the first
 of these that claims its extension.</p>
 <p><strong>Behavior Changes</strong></p>
 <ul class="simple">
@@ -2015,6 +2016,38 @@ playing (2.3.1 set <code class="docutils literal notranslate"><span class="pre">
 <p>Apps that relied on <code class="docutils literal notranslate"><span class="pre">on_stop</span></code> from <code class="docutils literal notranslate"><span class="pre">unload()</span></code> or from a <code class="docutils literal notranslate"><span class="pre">source</span></code> change
 on a stopped sound, or that reset their UI on <code class="docutils literal notranslate"><span class="pre">on_stop</span></code> when swapping
 sources, should check <code class="docutils literal notranslate"><span class="pre">state</span></code> or bind <code class="docutils literal notranslate"><span class="pre">on_eos</span></code> instead.</p>
+<p><em>New audio provider on Windows: Media Foundation</em></p>
+<p>Kivy 3.x.x adds a <code class="docutils literal notranslate"><span class="pre">mediafoundation</span></code> audio provider, built on Windows’ own
+Media Foundation framework. In Kivy 2.x.x, m4a and aac files played on Windows
+only with GStreamer (<code class="docutils literal notranslate"><span class="pre">kivy_deps.gstreamer</span></code>) or ffpyplayer installed.</p>
+<p><strong>Behavior Changes</strong></p>
+<ul class="simple">
+<li><p>m4a and aac play on Windows without GStreamer, with a plain
+<code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">kivy</span></code>. So do wma files and the audio of mp4, 3gp and 3g2
+files.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sdl3</span></code> still plays the formats it supports. <code class="docutils literal notranslate"><span class="pre">mediafoundation</span></code> is tried
+after it and before <code class="docutils literal notranslate"><span class="pre">gstplayer</span></code> and ffpyplayer.</p></li>
+<li><p><a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.pitch" title="kivy.core.audio_output.Sound.pitch"><code class="xref py py-attr docutils literal notranslate"><span class="pre">pitch</span></code></a> changes the speed and keeps the
+pitch, except for flac files. Changing it while a sound plays pauses the
+sound for about 60 ms.</p></li>
+<li><p>With <a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.loop" title="kivy.core.audio_output.Sound.loop"><code class="xref py py-attr docutils literal notranslate"><span class="pre">loop</span></code></a> on, compressed files pause
+briefly at each restart (about 45 ms for AAC, 32 ms for mp3); wav and flac
+loop without a gap.</p></li>
+<li><p>Windows “N” and “KN” editions ship without Media Foundation unless the
+Media Feature Pack is installed. There, Kivy skips this provider.</p></li>
+</ul>
+<p><strong>Migration Impact</strong></p>
+<p>Most apps need no changes. Apps that installed GStreamer or ffpyplayer only to
+play m4a or aac files on Windows can remove them. To keep using the previous
+provider, pass <code class="docutils literal notranslate"><span class="pre">audio_output_provider='gstplayer'</span></code> to
+<a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.SoundLoader.load" title="kivy.core.audio_output.SoundLoader.load"><code class="xref py py-meth docutils literal notranslate"><span class="pre">load()</span></code></a>, or select it before
+importing Kivy:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s1">'KIVY_AUDIO_OUTPUT'</span><span class="p">]</span> <span class="o">=</span> <span class="s1">'gstplayer'</span>  <span class="c1"># or 'ffpyplayer'</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">kivy</span>
+</pre></div>
+</div>
 </section>
 </section>
 </section>
@@ -2041,7 +2074,7 @@ sources, should check <code class="docutils literal notranslate"><span class="pr
 <!--
 <div class="footer">
     &copy; Copyright 2010-2026, Kivy Team and other contributors.
-    Last updated on Dec 04, 2026.
+    Last updated on Dec 05, 2026.
     Created using Sphinx 9.1.0.
 </div>
 -->
