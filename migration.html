@@ -2099,6 +2099,24 @@ caller. Errors while a sound plays dispatch <code class="docutils literal notran
 <p>Code that called <code class="docutils literal notranslate"><span class="pre">play()</span></code> to continue after <code class="docutils literal notranslate"><span class="pre">stop()</span></code> should use
 <code class="docutils literal notranslate"><span class="pre">pause()</span></code> and <code class="docutils literal notranslate"><span class="pre">resume()</span></code>. Code that caught <code class="docutils literal notranslate"><span class="pre">JavaException</span></code> from
 <a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.SoundLoader.load" title="kivy.core.audio_output.SoundLoader.load"><code class="xref py py-meth docutils literal notranslate"><span class="pre">load()</span></code></a> should check for <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
+<p><em>Network audio streams on Windows play through Media Foundation</em></p>
+<p>In Kivy 2.x.x an <code class="docutils literal notranslate"><span class="pre">http</span></code> or <code class="docutils literal notranslate"><span class="pre">https</span></code> URL played on Windows only with
+GStreamer or ffpyplayer installed, and
+<a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.SoundLoader.load" title="kivy.core.audio_output.SoundLoader.load"><code class="xref py py-meth docutils literal notranslate"><span class="pre">load()</span></code></a> waited for it to open.</p>
+<p><strong>Behavior Changes</strong></p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">http</span></code> and <code class="docutils literal notranslate"><span class="pre">https</span></code> URLs play through <code class="docutils literal notranslate"><span class="pre">mediafoundation</span></code> with a plain
+<code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">kivy</span></code>: audio files on a web server and internet radio.</p></li>
+<li><p><a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.SoundLoader.load" title="kivy.core.audio_output.SoundLoader.load"><code class="xref py py-meth docutils literal notranslate"><span class="pre">load()</span></code></a> returns at once. A URL
+that can’t be opened dispatches <code class="docutils literal notranslate"><span class="pre">on_error</span></code> instead of making <code class="docutils literal notranslate"><span class="pre">load()</span></code>
+return <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></li>
+<li><p>HLS (<code class="docutils literal notranslate"><span class="pre">.m3u8</span></code>) and DASH (<code class="docutils literal notranslate"><span class="pre">.mpd</span></code>) streams don’t play through
+<code class="docutils literal notranslate"><span class="pre">mediafoundation</span></code>; <code class="docutils literal notranslate"><span class="pre">on_error</span></code> says so.</p></li>
+</ul>
+<p><strong>Migration Impact</strong></p>
+<p>Apps that check <code class="docutils literal notranslate"><span class="pre">SoundLoader.load()</span></code> for <code class="docutils literal notranslate"><span class="pre">None</span></code> to detect a bad URL
+should bind <code class="docutils literal notranslate"><span class="pre">on_error</span></code>. Apps that play HLS or DASH on Windows install
+GStreamer and pass <code class="docutils literal notranslate"><span class="pre">audio_output_provider='gstplayer'</span></code>.</p>
 </section>
 </section>
 </section>
@@ -2125,7 +2143,7 @@ caller. Errors while a sound plays dispatch <code class="docutils literal notran
 <!--
 <div class="footer">
     &copy; Copyright 2010-2026, Kivy Team and other contributors.
-    Last updated on Dec 05, 2026.
+    Last updated on Dec 06, 2026.
     Created using Sphinx 9.1.0.
 </div>
 -->
