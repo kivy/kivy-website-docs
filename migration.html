@@ -2117,6 +2117,25 @@ return <code class="docutils literal notranslate"><span class="pre">None</span><
 <p>Apps that check <code class="docutils literal notranslate"><span class="pre">SoundLoader.load()</span></code> for <code class="docutils literal notranslate"><span class="pre">None</span></code> to detect a bad URL
 should bind <code class="docutils literal notranslate"><span class="pre">on_error</span></code>. Apps that play HLS or DASH on Windows install
 GStreamer and pass <code class="docutils literal notranslate"><span class="pre">audio_output_provider='gstplayer'</span></code>.</p>
+<p><em>Network audio streams with the gstplayer audio provider</em></p>
+<p>In Kivy 2.x.x a URL played only if its file name had an audio extension,
+and a stream that failed was only logged.</p>
+<p><strong>Behavior Changes</strong></p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">gstplayer</span></code> opens any <code class="docutils literal notranslate"><span class="pre">http</span></code>, <code class="docutils literal notranslate"><span class="pre">https</span></code>, <code class="docutils literal notranslate"><span class="pre">rtsp</span></code> or <code class="docutils literal notranslate"><span class="pre">rtspt</span></code> URL,
+whatever its extension, including HLS (<code class="docutils literal notranslate"><span class="pre">.m3u8</span></code>) and DASH (<code class="docutils literal notranslate"><span class="pre">.mpd</span></code>)
+streams.</p></li>
+<li><p>A URL that can’t be opened, a live stream that fails or that the server
+closes, and 30 s of playing without progress dispatch <code class="docutils literal notranslate"><span class="pre">on_error</span></code>.</p></li>
+<li><p>A live stream (internet radio, live HLS, RTSP) has
+<a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.length" title="kivy.core.audio_output.Sound.length"><code class="xref py py-attr docutils literal notranslate"><span class="pre">length</span></code></a> 0 and ignores
+<a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.seek" title="kivy.core.audio_output.Sound.seek"><code class="xref py py-meth docutils literal notranslate"><span class="pre">seek()</span></code></a>. After a stop,
+<a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.play" title="kivy.core.audio_output.Sound.play"><code class="xref py py-meth docutils literal notranslate"><span class="pre">play()</span></code></a> joins the stream where it is
+now.</p></li>
+</ul>
+<p><strong>Migration Impact</strong></p>
+<p>Apps that watched the log or <code class="docutils literal notranslate"><span class="pre">on_stop</span></code> to detect a failed stream should
+bind <code class="docutils literal notranslate"><span class="pre">on_error</span></code>.</p>
 </section>
 </section>
 </section>
