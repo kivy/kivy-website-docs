@@ -2136,6 +2136,25 @@ now.</p></li>
 <p><strong>Migration Impact</strong></p>
 <p>Apps that watched the log or <code class="docutils literal notranslate"><span class="pre">on_stop</span></code> to detect a failed stream should
 bind <code class="docutils literal notranslate"><span class="pre">on_error</span></code>.</p>
+<p><em>Network audio streams on Android play through Media3</em></p>
+<p><strong>Behavior Changes</strong></p>
+<ul class="simple">
+<li><p>The <code class="docutils literal notranslate"><span class="pre">android</span></code> audio provider plays <code class="docutils literal notranslate"><span class="pre">http://</span></code> and <code class="docutils literal notranslate"><span class="pre">https://</span></code> sources
+through androidx.media3 ExoPlayer, when the app includes it. In Kivy 2.x.x
+it passed them to <code class="docutils literal notranslate"><span class="pre">MediaPlayer</span></code>, whose <code class="docutils literal notranslate"><span class="pre">prepare()</span></code> blocked Kivy’s thread
+until the stream opened.</p></li>
+<li><p><a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.SoundLoader.load" title="kivy.core.audio_output.SoundLoader.load"><code class="xref py py-meth docutils literal notranslate"><span class="pre">load()</span></code></a> returns at once for a
+stream; <a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.length" title="kivy.core.audio_output.Sound.length"><code class="xref py py-attr docutils literal notranslate"><span class="pre">length</span></code></a> is 0 until the
+stream’s duration is known, and a stream that can’t be opened dispatches
+<code class="docutils literal notranslate"><span class="pre">on_error</span></code>. HLS and DASH play with Media3’s <code class="docutils literal notranslate"><span class="pre">-hls</span></code> and <code class="docutils literal notranslate"><span class="pre">-dash</span></code>
+modules.</p></li>
+<li><p>Without Media3, <a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.SoundLoader.load" title="kivy.core.audio_output.SoundLoader.load"><code class="xref py py-meth docutils literal notranslate"><span class="pre">load()</span></code></a> returns
+<code class="docutils literal notranslate"><span class="pre">None</span></code> for these URLs.</p></li>
+</ul>
+<p><strong>Migration Impact</strong></p>
+<p>Apps that play audio streams on Android add Media3 to the build, as for video:
+see <a class="reference internal" href="guide/packaging-android.html#packaging-android-audio"><span class="std std-ref">Playing audio</span></a>. Code that waited for <code class="docutils literal notranslate"><span class="pre">load()</span></code> to report
+a bad URL should bind <code class="docutils literal notranslate"><span class="pre">on_error</span></code>.</p>
 </section>
 </section>
 </section>
@@ -2162,7 +2181,7 @@ bind <code class="docutils literal notranslate"><span class="pre">on_error</span
 <!--
 <div class="footer">
     &copy; Copyright 2010-2026, Kivy Team and other contributors.
-    Last updated on Dec 06, 2026.
+    Last updated on Dec 07, 2026.
     Created using Sphinx 9.1.0.
 </div>
 -->

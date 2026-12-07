@@ -377,6 +377,7 @@
 </ul>
 </li>
 <li><a class="reference internal" href="#playing-video">Playing video</a></li>
+<li><a class="reference internal" href="#playing-audio">Playing audio</a></li>
 <li><a class="reference internal" href="#release-on-the-market">Release on the market</a></li>
 <li><a class="reference internal" href="#targeting-android">Targeting Android</a></li>
 </ul>
@@ -554,6 +555,26 @@ Media3 with this rule:</p>
 </li>
 </ul>
 </section>
+<section id="playing-audio">
+<span id="packaging-android-audio"></span><h2>Playing audio<a class="headerlink" href="#playing-audio" title="Link to this heading">¶</a></h2>
+<p>Kivy’s <code class="docutils literal notranslate"><span class="pre">android</span></code> audio provider,
+<code class="xref py py-class docutils literal notranslate"><span class="pre">SoundAndroidPlayer</span></code>, plays local
+files and <code class="docutils literal notranslate"><span class="pre">content://</span></code> URIs through Android’s <code class="docutils literal notranslate"><span class="pre">MediaPlayer</span></code>, with no extra
+dependency.</p>
+<p>It plays <code class="docutils literal notranslate"><span class="pre">http://</span></code> and <code class="docutils literal notranslate"><span class="pre">https://</span></code> sources through androidx.media3
+ExoPlayer, which the app adds the same way as for video: the
+<code class="docutils literal notranslate"><span class="pre">androidx.media3:media3-exoplayer</span></code> dependency, Android API 36, the
+<code class="docutils literal notranslate"><span class="pre">INTERNET</span></code> permission, <code class="docutils literal notranslate"><span class="pre">android:usesCleartextTraffic</span></code> for unencrypted
+HTTP, and the keep rule for release builds with R8 (see
+<a class="reference internal" href="#packaging-android-video"><span class="std std-ref">Playing video</span></a>). HLS (<code class="docutils literal notranslate"><span class="pre">.m3u8</span></code>) and DASH (<code class="docutils literal notranslate"><span class="pre">.mpd</span></code>) streams
+also need <code class="docutils literal notranslate"><span class="pre">androidx.media3:media3-exoplayer-hls</span></code> or
+<code class="docutils literal notranslate"><span class="pre">androidx.media3:media3-exoplayer-dash</span></code>. <code class="docutils literal notranslate"><span class="pre">rtsp://</span></code> isn’t played as audio.</p>
+<p>Without Media3, <a class="reference internal" href="../api-kivy.core.audio_output.html#kivy.core.audio_output.SoundLoader.load" title="kivy.core.audio_output.SoundLoader.load"><code class="xref py py-meth docutils literal notranslate"><span class="pre">load()</span></code></a> returns
+<code class="docutils literal notranslate"><span class="pre">None</span></code> for an <code class="docutils literal notranslate"><span class="pre">http://</span></code> or <code class="docutils literal notranslate"><span class="pre">https://</span></code> URL and logs that no provider opens
+it; the <code class="docutils literal notranslate"><span class="pre">android</span></code> provider logs once which dependency to add. Kivy 2 played
+MP3 URLs through <code class="docutils literal notranslate"><span class="pre">MediaPlayer</span></code>; an app that streams audio needs Media3 in
+Kivy 3.</p>
+</section>
 <section id="release-on-the-market">
 <span id="id2"></span><h2>Release on the market<a class="headerlink" href="#release-on-the-market" title="Link to this heading">¶</a></h2>
 <p>If you have built your own APK with Buildozer or with
@@ -602,7 +623,7 @@ of the <a class="reference internal" href="android.html"><span class="doc">Kivy 
 <!--
 <div class="footer">
     &copy; Copyright 2010-2026, Kivy Team and other contributors.
-    Last updated on Dec 06, 2026.
+    Last updated on Dec 07, 2026.
     Created using Sphinx 9.1.0.
 </div>
 -->
