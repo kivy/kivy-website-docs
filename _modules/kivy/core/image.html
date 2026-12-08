@@ -690,6 +690,8 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">platform</span><span class="p">,</span> <span class="n">path_to_str</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.setupconfig</span><span class="w"> </span><span class="kn">import</span> <span class="n">USE_SDL3</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">zipfile</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Sequence</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">partial</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">io</span><span class="w"> </span><span class="kn">import</span> <span class="n">BytesIO</span>
 
 <span class="c1"># late binding</span>
@@ -871,6 +873,32 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">save</span><span class="p">(</span><span class="o">*</span><span class="n">largs</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
         <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">()</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_get_texture</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">count</span><span class="p">,</span> <span class="n">imagedata_provider</span><span class="p">):</span>
+        <span class="n">fname</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">filename</span>
+        <span class="n">uid</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">fname</span><span class="si">}</span><span class="s1">|</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_mipmap</span><span class="si">:</span><span class="s1">d</span><span class="si">}</span><span class="s1">|</span><span class="si">{</span><span class="n">count</span><span class="si">:</span><span class="s1">d</span><span class="si">}</span><span class="s1">'</span>
+        <span class="n">texture</span> <span class="o">=</span> <span class="n">Cache</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'kv.texture'</span><span class="p">,</span> <span class="n">uid</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">texture</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">imagedata</span> <span class="o">=</span> <span class="n">imagedata_provider</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">imagedata</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">return</span> <span class="kc">None</span>
+            <span class="n">source</span> <span class="o">=</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'zip|'</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">fname</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s1">'.zip'</span><span class="p">)</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">''</span><span class="si">}</span><span class="s2">"</span>
+                      <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_nocache</span><span class="si">}</span><span class="s2">|"</span><span class="p">)</span>
+            <span class="n">imagedata</span><span class="o">.</span><span class="n">source</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">source</span><span class="si">}{</span><span class="n">uid</span><span class="si">}</span><span class="s1">'</span>
+            <span class="n">texture</span> <span class="o">=</span> <span class="n">Texture</span><span class="o">.</span><span class="n">create_from_data</span><span class="p">(</span>
+                <span class="n">imagedata</span><span class="p">,</span> <span class="n">mipmap</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_mipmap</span><span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_nocache</span><span class="p">:</span>
+                <span class="n">Cache</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s1">'kv.texture'</span><span class="p">,</span> <span class="n">uid</span><span class="p">,</span> <span class="n">texture</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">imagedata</span><span class="o">.</span><span class="n">flip_vertical</span><span class="p">:</span>
+                <span class="n">texture</span><span class="o">.</span><span class="n">flip_vertical</span><span class="p">()</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">keep_data</span><span class="p">:</span>
+                <span class="n">imagedata</span><span class="o">.</span><span class="n">release_data</span><span class="p">()</span>
+        <span class="k">elif</span> <span class="p">(</span><span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">keep_data</span> <span class="ow">and</span> <span class="n">count</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">)</span> <span class="ow">and</span>
+              <span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">[</span><span class="n">count</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">[</span><span class="n">count</span><span class="p">]</span><span class="o">.</span><span class="n">release_data</span><span class="p">()</span>
+
+        <span class="k">return</span> <span class="n">texture</span>
+
     <span class="k">def</span><span class="w"> </span><span class="nf">populate</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_textures</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="n">fname</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">filename</span>
@@ -879,31 +907,9 @@
                          <span class="p">(</span><span class="n">fname</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">)))</span>
 
         <span class="k">for</span> <span class="n">count</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">)):</span>
-
-            <span class="c1"># first, check if a texture with the same name already exist in the</span>
-            <span class="c1"># cache</span>
-            <span class="n">uid</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">fname</span><span class="si">}</span><span class="s1">|</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_mipmap</span><span class="si">:</span><span class="s1">d</span><span class="si">}</span><span class="s1">|</span><span class="si">{</span><span class="n">count</span><span class="si">:</span><span class="s1">d</span><span class="si">}</span><span class="s1">'</span>
-            <span class="n">texture</span> <span class="o">=</span> <span class="n">Cache</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'kv.texture'</span><span class="p">,</span> <span class="n">uid</span><span class="p">)</span>
-
-            <span class="c1"># if not create it and append to the cache</span>
-            <span class="k">if</span> <span class="n">texture</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="n">imagedata</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">[</span><span class="n">count</span><span class="p">]</span>
-                <span class="n">source</span> <span class="o">=</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'zip|'</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">fname</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s1">'.zip'</span><span class="p">)</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">''</span><span class="si">}</span><span class="s2">"</span>
-                          <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_nocache</span><span class="si">}</span><span class="s2">|"</span><span class="p">)</span>
-                <span class="n">imagedata</span><span class="o">.</span><span class="n">source</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">source</span><span class="si">}{</span><span class="n">uid</span><span class="si">}</span><span class="s1">'</span>
-                <span class="n">texture</span> <span class="o">=</span> <span class="n">Texture</span><span class="o">.</span><span class="n">create_from_data</span><span class="p">(</span>
-                    <span class="n">imagedata</span><span class="p">,</span> <span class="n">mipmap</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_mipmap</span><span class="p">)</span>
-                <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_nocache</span><span class="p">:</span>
-                    <span class="n">Cache</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s1">'kv.texture'</span><span class="p">,</span> <span class="n">uid</span><span class="p">,</span> <span class="n">texture</span><span class="p">)</span>
-                <span class="k">if</span> <span class="n">imagedata</span><span class="o">.</span><span class="n">flip_vertical</span><span class="p">:</span>
-                    <span class="n">texture</span><span class="o">.</span><span class="n">flip_vertical</span><span class="p">()</span>
-
-            <span class="c1"># set as our current texture</span>
+            <span class="n">texture</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_texture</span><span class="p">(</span>
+                <span class="n">count</span><span class="p">,</span> <span class="n">partial</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="o">.</span><span class="fm">__getitem__</span><span class="p">,</span> <span class="n">count</span><span class="p">))</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_textures</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">texture</span><span class="p">)</span>
-
-            <span class="c1"># release data if ask</span>
-            <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">keep_data</span><span class="p">:</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">[</span><span class="n">count</span><span class="p">]</span><span class="o">.</span><span class="n">release_data</span><span class="p">()</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">width</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
@@ -938,6 +944,11 @@
 <span class="w">        </span><span class="sd">'''Get the textures list (for mipmapped image or animated image)</span>
 
 <span class="sd">        .. versionadded:: 1.0.8</span>
+
+<span class="sd">        .. versionchanged:: 3.0.0</span>
+<span class="sd">            For zip image sequences, this returns a read-only</span>
+<span class="sd">            :class:`collections.abc.Sequence` that decodes and uploads</span>
+<span class="sd">            frames lazily on first access.</span>
 <span class="sd">        '''</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_textures</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">populate</span><span class="p">()</span>
@@ -952,62 +963,234 @@
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_nocache</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_is_ignored_zip_entry</span><span class="p">(</span><span class="n">zfilename</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">zfilename</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s1">'/'</span><span class="p">)</span> <span class="ow">or</span> <span class="n">zfilename</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'__MACOSX/'</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">True</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="n">zfilename</span><span class="o">.</span><span class="n">rsplit</span><span class="p">(</span><span class="s1">'/'</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+    <span class="k">return</span> <span class="ow">not</span> <span class="n">name</span> <span class="ow">or</span> <span class="n">name</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'.'</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_copy_imagedata</span><span class="p">(</span><span class="n">src</span><span class="p">):</span>
+    <span class="n">w</span><span class="p">,</span> <span class="n">h</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">rowlength</span> <span class="o">=</span> <span class="n">src</span><span class="o">.</span><span class="n">mipmaps</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">copy</span> <span class="o">=</span> <span class="n">ImageData</span><span class="p">(</span>
+        <span class="n">w</span><span class="p">,</span> <span class="n">h</span><span class="p">,</span> <span class="n">src</span><span class="o">.</span><span class="n">fmt</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span>
+        <span class="n">source</span><span class="o">=</span><span class="n">src</span><span class="o">.</span><span class="n">source</span><span class="p">,</span>
+        <span class="n">flip_vertical</span><span class="o">=</span><span class="n">src</span><span class="o">.</span><span class="n">flip_vertical</span><span class="p">,</span>
+        <span class="n">source_image</span><span class="o">=</span><span class="n">src</span><span class="o">.</span><span class="n">source_image</span><span class="p">,</span>
+        <span class="n">rowlength</span><span class="o">=</span><span class="n">rowlength</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="k">for</span> <span class="n">level</span><span class="p">,</span> <span class="p">(</span><span class="n">mw</span><span class="p">,</span> <span class="n">mh</span><span class="p">,</span> <span class="n">mdata</span><span class="p">,</span> <span class="n">mrowlen</span><span class="p">)</span> <span class="ow">in</span> <span class="n">src</span><span class="o">.</span><span class="n">mipmaps</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="k">if</span> <span class="n">level</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">copy</span><span class="o">.</span><span class="n">add_mipmap</span><span class="p">(</span><span class="n">level</span><span class="p">,</span> <span class="n">mw</span><span class="p">,</span> <span class="n">mh</span><span class="p">,</span> <span class="n">mdata</span><span class="p">,</span> <span class="n">mrowlen</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">copy</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_decode_zip_entry</span><span class="p">(</span><span class="n">zfile</span><span class="p">,</span> <span class="n">zfilename</span><span class="p">,</span> <span class="n">archive_name</span><span class="p">,</span> <span class="n">image_provider</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                      <span class="n">raise_value_error</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">tmpfile</span> <span class="o">=</span> <span class="n">BytesIO</span><span class="p">(</span><span class="n">zfile</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">zfilename</span><span class="p">))</span>
+        <span class="n">ext</span> <span class="o">=</span> <span class="n">zfilename</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">'.'</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+        <span class="n">im</span> <span class="o">=</span> <span class="n">ImageLoader</span><span class="o">.</span><span class="n">_load_single</span><span class="p">(</span>
+            <span class="n">zfilename</span><span class="p">,</span> <span class="n">ext</span><span class="p">,</span>
+            <span class="n">image_provider</span><span class="o">=</span><span class="n">image_provider</span><span class="p">,</span>
+            <span class="n">rawdata</span><span class="o">=</span><span class="n">tmpfile</span><span class="p">,</span>
+            <span class="n">inline</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+            <span class="n">require_memory</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+            <span class="o">**</span><span class="n">kwargs</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="n">im</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">im</span>
+    <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">raise_value_error</span><span class="p">:</span>
+            <span class="k">raise</span>
+    <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+        <span class="k">pass</span>
+    <span class="n">Logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s1">'Image: Unable to load image'</span>
+                   <span class="s1">'&lt;</span><span class="si">%s</span><span class="s1">&gt; in zip &lt;</span><span class="si">%s</span><span class="s1">&gt; trying to continue...'</span>
+                   <span class="o">%</span> <span class="p">(</span><span class="n">zfilename</span><span class="p">,</span> <span class="n">archive_name</span><span class="p">))</span>
+    <span class="k">return</span> <span class="kc">None</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">_LazyZipTextures</span><span class="p">(</span><span class="n">Sequence</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">'''Sequence of textures loaded lazily from a zip archive.'''</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">loader</span><span class="p">,</span> <span class="n">zfile</span><span class="p">,</span> <span class="n">frame_names</span><span class="p">,</span> <span class="n">image_provider</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                 <span class="n">load_kwargs</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_loader</span> <span class="o">=</span> <span class="n">loader</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_zip</span> <span class="o">=</span> <span class="n">zfile</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_frame_names</span> <span class="o">=</span> <span class="n">frame_names</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_image_provider</span> <span class="o">=</span> <span class="n">image_provider</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_load_kwargs</span> <span class="o">=</span> <span class="n">load_kwargs</span> <span class="ow">or</span> <span class="p">{}</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_textures</span> <span class="o">=</span> <span class="p">[</span><span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">frame_names</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">frame_names</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="mi">1</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_zip</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_zip</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_zip</span> <span class="o">=</span> <span class="kc">None</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__len__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_frame_names</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_load_imagedata</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">idx</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">idx</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_loader</span><span class="o">.</span><span class="n">_data</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_zip</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="n">zfilename</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_frame_names</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span>
+        <span class="n">im</span> <span class="o">=</span> <span class="n">_decode_zip_entry</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_zip</span><span class="p">,</span> <span class="n">zfilename</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_loader</span><span class="o">.</span><span class="n">filename</span><span class="p">,</span>
+            <span class="n">image_provider</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_image_provider</span><span class="p">,</span>
+            <span class="n">raise_value_error</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+            <span class="o">**</span><span class="bp">self</span><span class="o">.</span><span class="n">_load_kwargs</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="n">im</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_loader</span><span class="o">.</span><span class="n">keep_data</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_loader</span><span class="o">.</span><span class="n">_data</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">im</span><span class="o">.</span><span class="n">_data</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="k">return</span> <span class="n">im</span><span class="o">.</span><span class="n">_data</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="k">return</span> <span class="kc">None</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__getitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">index</span><span class="p">):</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">index</span><span class="p">,</span> <span class="nb">slice</span><span class="p">):</span>
+            <span class="k">return</span> <span class="p">[</span><span class="bp">self</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="o">*</span><span class="n">index</span><span class="o">.</span><span class="n">indices</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="p">)))]</span>
+        <span class="k">if</span> <span class="n">index</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">index</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_frame_names</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">index</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">index</span> <span class="o">&gt;=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_frame_names</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">IndexError</span><span class="p">(</span><span class="s1">'texture index out of range'</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_textures</span><span class="p">[</span><span class="n">index</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_textures</span><span class="p">[</span><span class="n">index</span><span class="p">]</span>
+
+        <span class="n">texture</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_loader</span><span class="o">.</span><span class="n">_get_texture</span><span class="p">(</span>
+            <span class="n">index</span><span class="p">,</span> <span class="n">partial</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_load_imagedata</span><span class="p">,</span> <span class="n">index</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">texture</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">texture</span> <span class="o">=</span> <span class="bp">self</span><span class="p">[</span><span class="n">index</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span>
+        <span class="k">elif</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_loader</span><span class="o">.</span><span class="n">keep_data</span> <span class="ow">and</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_loader</span><span class="o">.</span><span class="n">_data</span><span class="p">[</span><span class="n">index</span><span class="p">]</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_load_imagedata</span><span class="p">(</span><span class="n">index</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_textures</span><span class="p">[</span><span class="n">index</span><span class="p">]</span> <span class="o">=</span> <span class="n">texture</span>
+
+        <span class="k">if</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_zip</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span>
+                <span class="nb">all</span><span class="p">(</span><span class="n">t</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_textures</span><span class="p">[</span><span class="mi">1</span><span class="p">:])):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_zip</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_zip</span> <span class="o">=</span> <span class="kc">None</span>
+
+        <span class="k">return</span> <span class="n">texture</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__del__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="n">z</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s1">'_zip'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">z</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">z</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_zip</span> <span class="o">=</span> <span class="kc">None</span>
+
+
 <span class="k">class</span><span class="w"> </span><span class="nc">ImageLoader</span><span class="p">(</span><span class="nb">object</span><span class="p">):</span>
     <span class="n">loaders</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="n">loaders_by_name</span> <span class="o">=</span> <span class="p">{}</span>
 
     <span class="nd">@staticmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">zip_loader</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">'''Read images from an zip file.</span>
+<span class="w">        </span><span class="sd">'''Read images from a zip file.</span>
 
 <span class="sd">        .. versionadded:: 1.0.8</span>
 
-<span class="sd">        Returns an Image with a list of type ImageData stored in Image._data</span>
+<span class="sd">        Returns an ImageLoaderBase with the first frame decoded in ``_data``</span>
+<span class="sd">        and remaining frames lazy-loaded on first access via ``textures``.</span>
 <span class="sd">        '''</span>
-        <span class="c1"># extract requested provider (if any)</span>
+        <span class="c1"># extract requested provider and internal _lazy flag (if any)</span>
         <span class="n">image_provider</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s1">'image_provider'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="n">lazy</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s1">'_lazy'</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
 
         <span class="c1"># read zip in memory for faster access</span>
-        <span class="n">_file</span> <span class="o">=</span> <span class="n">BytesIO</span><span class="p">(</span><span class="nb">open</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="s1">'rb'</span><span class="p">)</span><span class="o">.</span><span class="n">read</span><span class="p">())</span>
-        <span class="c1"># read all images inside the zip</span>
+        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="s1">'rb'</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+            <span class="n">_file</span> <span class="o">=</span> <span class="n">BytesIO</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">read</span><span class="p">())</span>
         <span class="n">z</span> <span class="o">=</span> <span class="n">zipfile</span><span class="o">.</span><span class="n">ZipFile</span><span class="p">(</span><span class="n">_file</span><span class="p">)</span>
-        <span class="n">image_data</span> <span class="o">=</span> <span class="p">[]</span>
-        <span class="c1"># sort filename list</span>
-        <span class="n">znamelist</span> <span class="o">=</span> <span class="n">z</span><span class="o">.</span><span class="n">namelist</span><span class="p">()</span>
-        <span class="n">znamelist</span><span class="o">.</span><span class="n">sort</span><span class="p">()</span>
+        <span class="n">znamelist</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">z</span><span class="o">.</span><span class="n">namelist</span><span class="p">())</span>
+
+        <span class="n">all_image_exts</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+        <span class="n">all_memory_exts</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">loader</span> <span class="ow">in</span> <span class="n">ImageLoader</span><span class="o">.</span><span class="n">loaders</span><span class="p">:</span>
+            <span class="n">exts</span> <span class="o">=</span> <span class="n">loader</span><span class="o">.</span><span class="n">extensions</span><span class="p">()</span>
+            <span class="n">all_image_exts</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">exts</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">loader</span><span class="o">.</span><span class="n">can_load_memory</span><span class="p">():</span>
+                <span class="n">all_memory_exts</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">exts</span><span class="p">)</span>
+
+        <span class="n">strict</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+            <span class="s1">'KIVY_PROVIDER_STRICT'</span><span class="p">,</span> <span class="s1">''</span>
+        <span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'1'</span><span class="p">,</span> <span class="s1">'true'</span><span class="p">,</span> <span class="s1">'yes'</span><span class="p">)</span>
+        <span class="n">provider_exts</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">image_provider</span> <span class="ow">and</span> <span class="n">strict</span><span class="p">:</span>
+            <span class="n">provider_cls</span> <span class="o">=</span> <span class="n">ImageLoader</span><span class="o">.</span><span class="n">loaders_by_name</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+                <span class="n">image_provider</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+            <span class="p">)</span>
+            <span class="k">if</span> <span class="n">provider_cls</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">provider_cls</span><span class="o">.</span><span class="n">can_load_memory</span><span class="p">():</span>
+                <span class="n">provider_exts</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">provider_cls</span><span class="o">.</span><span class="n">extensions</span><span class="p">())</span>
+
         <span class="n">image</span> <span class="o">=</span> <span class="kc">None</span>
-        <span class="k">for</span> <span class="n">zfilename</span> <span class="ow">in</span> <span class="n">znamelist</span><span class="p">:</span>
+        <span class="n">first_zfilename</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="n">first_idx</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span>
+
+        <span class="k">for</span> <span class="n">idx</span><span class="p">,</span> <span class="n">zfilename</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">znamelist</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">_is_ignored_zip_entry</span><span class="p">(</span><span class="n">zfilename</span><span class="p">):</span>
+                <span class="k">continue</span>
             <span class="k">try</span><span class="p">:</span>
-                <span class="c1"># read file and store it in mem with fileIO struct around it</span>
-                <span class="n">tmpfile</span> <span class="o">=</span> <span class="n">BytesIO</span><span class="p">(</span><span class="n">z</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">zfilename</span><span class="p">))</span>
-                <span class="n">ext</span> <span class="o">=</span> <span class="n">zfilename</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">'.'</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
-                <span class="n">im</span> <span class="o">=</span> <span class="n">ImageLoader</span><span class="o">.</span><span class="n">_load_single</span><span class="p">(</span>
-                    <span class="n">zfilename</span><span class="p">,</span> <span class="n">ext</span><span class="p">,</span>
+                <span class="n">im</span> <span class="o">=</span> <span class="n">_decode_zip_entry</span><span class="p">(</span>
+                    <span class="n">z</span><span class="p">,</span> <span class="n">zfilename</span><span class="p">,</span> <span class="n">filename</span><span class="p">,</span>
                     <span class="n">image_provider</span><span class="o">=</span><span class="n">image_provider</span><span class="p">,</span>
-                    <span class="n">rawdata</span><span class="o">=</span><span class="n">tmpfile</span><span class="p">,</span>
-                    <span class="n">inline</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-                    <span class="n">require_memory</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                    <span class="n">raise_value_error</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
                     <span class="o">**</span><span class="n">kwargs</span>
                 <span class="p">)</span>
-                <span class="k">if</span> <span class="n">im</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                    <span class="c1"># append ImageData to local variable before its</span>
-                    <span class="c1"># overwritten</span>
-                    <span class="n">image_data</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">im</span><span class="o">.</span><span class="n">_data</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
-                    <span class="n">image</span> <span class="o">=</span> <span class="n">im</span>
-                <span class="c1"># else: if not image file skip to next</span>
             <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
                 <span class="c1"># Re-raise ValueError (from strict mode provider validation)</span>
+                <span class="n">z</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
                 <span class="k">raise</span>
-            <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
-                <span class="n">Logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s1">'Image: Unable to load image'</span>
-                               <span class="s1">'&lt;</span><span class="si">%s</span><span class="s1">&gt; in zip &lt;</span><span class="si">%s</span><span class="s1">&gt; trying to continue...'</span>
-                               <span class="o">%</span> <span class="p">(</span><span class="n">zfilename</span><span class="p">,</span> <span class="n">filename</span><span class="p">))</span>
-        <span class="n">z</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
-        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">image_data</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">im</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">image</span> <span class="o">=</span> <span class="n">im</span>
+                <span class="n">first_zfilename</span> <span class="o">=</span> <span class="n">zfilename</span>
+                <span class="n">first_idx</span> <span class="o">=</span> <span class="n">idx</span>
+                <span class="k">break</span>
+
+        <span class="k">if</span> <span class="n">image</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">z</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
             <span class="k">raise</span> <span class="ne">Exception</span><span class="p">(</span><span class="s1">'no images in zip &lt;</span><span class="si">%s</span><span class="s1">&gt;'</span> <span class="o">%</span> <span class="n">filename</span><span class="p">)</span>
-        <span class="c1"># replace Image.Data with the array of all the images in the zip</span>
-        <span class="n">image</span><span class="o">.</span><span class="n">_data</span> <span class="o">=</span> <span class="n">image_data</span>
+
+        <span class="n">frame_names</span> <span class="o">=</span> <span class="p">[</span><span class="n">first_zfilename</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">zfilename</span> <span class="ow">in</span> <span class="n">znamelist</span><span class="p">[</span><span class="n">first_idx</span> <span class="o">+</span> <span class="mi">1</span><span class="p">:]:</span>
+            <span class="k">if</span> <span class="n">_is_ignored_zip_entry</span><span class="p">(</span><span class="n">zfilename</span><span class="p">):</span>
+                <span class="k">continue</span>
+            <span class="n">ext</span> <span class="o">=</span> <span class="n">zfilename</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">'.'</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">provider_exts</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">ext</span> <span class="ow">in</span> <span class="n">all_image_exts</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">ext</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">provider_exts</span><span class="p">:</span>
+                    <span class="n">z</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                        <span class="sa">f</span><span class="s2">"Image provider '</span><span class="si">{</span><span class="n">image_provider</span><span class="si">}</span><span class="s2">' does not support "</span>
+                        <span class="sa">f</span><span class="s2">"'</span><span class="si">{</span><span class="n">ext</span><span class="si">}</span><span class="s2">' files (from '</span><span class="si">{</span><span class="n">zfilename</span><span class="si">}</span><span class="s2">')"</span>
+                    <span class="p">)</span>
+            <span class="k">if</span> <span class="n">ext</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">all_memory_exts</span><span class="p">:</span>
+                <span class="k">continue</span>
+            <span class="n">frame_names</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">zfilename</span><span class="p">)</span>
+
         <span class="n">image</span><span class="o">.</span><span class="n">filename</span> <span class="o">=</span> <span class="n">filename</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">lazy</span><span class="p">:</span>
+            <span class="n">image_data</span> <span class="o">=</span> <span class="p">[</span><span class="n">image</span><span class="o">.</span><span class="n">_data</span><span class="p">[</span><span class="mi">0</span><span class="p">]]</span>
+            <span class="k">for</span> <span class="n">zfilename</span> <span class="ow">in</span> <span class="n">frame_names</span><span class="p">[</span><span class="mi">1</span><span class="p">:]:</span>
+                <span class="n">im</span> <span class="o">=</span> <span class="n">_decode_zip_entry</span><span class="p">(</span>
+                    <span class="n">z</span><span class="p">,</span> <span class="n">zfilename</span><span class="p">,</span> <span class="n">filename</span><span class="p">,</span>
+                    <span class="n">image_provider</span><span class="o">=</span><span class="n">image_provider</span><span class="p">,</span>
+                    <span class="n">raise_value_error</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+                    <span class="o">**</span><span class="n">kwargs</span>
+                <span class="p">)</span>
+                <span class="n">image_data</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                    <span class="n">im</span><span class="o">.</span><span class="n">_data</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">im</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+                    <span class="k">else</span> <span class="n">_copy_imagedata</span><span class="p">(</span><span class="n">image_data</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+                <span class="p">)</span>
+            <span class="n">z</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+            <span class="n">image</span><span class="o">.</span><span class="n">_data</span> <span class="o">=</span> <span class="n">image_data</span>
+            <span class="k">return</span> <span class="n">image</span>
+
+        <span class="n">image</span><span class="o">.</span><span class="n">_data</span> <span class="o">=</span> <span class="p">[</span><span class="n">image</span><span class="o">.</span><span class="n">_data</span><span class="p">[</span><span class="mi">0</span><span class="p">]]</span> <span class="o">+</span> <span class="p">[</span><span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">frame_names</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+        <span class="n">image</span><span class="o">.</span><span class="n">_textures</span> <span class="o">=</span> <span class="n">_LazyZipTextures</span><span class="p">(</span>
+            <span class="n">image</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">frame_names</span><span class="p">,</span>
+            <span class="n">image_provider</span><span class="o">=</span><span class="n">image_provider</span><span class="p">,</span>
+            <span class="n">load_kwargs</span><span class="o">=</span><span class="n">kwargs</span>
+        <span class="p">)</span>
         <span class="k">return</span> <span class="n">image</span>
 
     <span class="nd">@staticmethod</span>
@@ -1148,6 +1331,7 @@
             <span class="k">return</span> <span class="n">result</span>
 
         <span class="n">image_provider</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s1">'image_provider'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="n">lazy</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s1">'_lazy'</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
 
         <span class="c1"># Handle @image_provider:providername[params](path) URI scheme.</span>
         <span class="c1"># Must be checked BEFORE resource_find so the URI is not passed to it.</span>
@@ -1181,7 +1365,7 @@
         <span class="c1"># sequence of images contained in the zip.</span>
         <span class="k">if</span> <span class="n">ext</span> <span class="o">==</span> <span class="s1">'zip'</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">ImageLoader</span><span class="o">.</span><span class="n">zip_loader</span><span class="p">(</span>
-                <span class="n">filename</span><span class="p">,</span> <span class="n">image_provider</span><span class="o">=</span><span class="n">image_provider</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span>
+                <span class="n">filename</span><span class="p">,</span> <span class="n">image_provider</span><span class="o">=</span><span class="n">image_provider</span><span class="p">,</span> <span class="n">_lazy</span><span class="o">=</span><span class="n">lazy</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span>
             <span class="p">)</span>
 
         <span class="k">return</span> <span class="n">ImageLoader</span><span class="o">.</span><span class="n">_load_single</span><span class="p">(</span>
@@ -1320,13 +1504,20 @@
 <span class="sd">            # this time image will be re-loaded from disk</span>
 
 <span class="sd">        '''</span>
-        <span class="n">count</span> <span class="o">=</span> <span class="mi">0</span>
-        <span class="n">uid</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">filename</span><span class="si">}</span><span class="s1">|</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_mipmap</span><span class="si">:</span><span class="s1">d</span><span class="si">}</span><span class="s1">|</span><span class="si">{</span><span class="n">count</span><span class="si">:</span><span class="s1">d</span><span class="si">}</span><span class="s1">'</span>
+        <span class="n">uid</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">filename</span><span class="si">}</span><span class="s1">|</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_mipmap</span><span class="si">:</span><span class="s1">d</span><span class="si">}</span><span class="s1">|0'</span>
         <span class="n">Cache</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="s2">"kv.image"</span><span class="p">,</span> <span class="n">uid</span><span class="p">)</span>
-        <span class="k">while</span> <span class="n">Cache</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"kv.texture"</span><span class="p">,</span> <span class="n">uid</span><span class="p">):</span>
-            <span class="n">Cache</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="s2">"kv.texture"</span><span class="p">,</span> <span class="n">uid</span><span class="p">)</span>
-            <span class="n">count</span> <span class="o">+=</span> <span class="mi">1</span>
-            <span class="n">uid</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">filename</span><span class="si">}</span><span class="s1">|</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_mipmap</span><span class="si">:</span><span class="s1">d</span><span class="si">}</span><span class="s1">|</span><span class="si">{</span><span class="n">count</span><span class="si">:</span><span class="s1">d</span><span class="si">}</span><span class="s1">'</span></div>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_image</span> <span class="ow">and</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_image</span><span class="p">,</span> <span class="s1">'_textures'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">count</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_image</span><span class="o">.</span><span class="n">_textures</span><span class="p">)):</span>
+                <span class="n">Cache</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span>
+                    <span class="s2">"kv.texture"</span><span class="p">,</span>
+                    <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">filename</span><span class="si">}</span><span class="s1">|</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_mipmap</span><span class="si">:</span><span class="s1">d</span><span class="si">}</span><span class="s1">|</span><span class="si">{</span><span class="n">count</span><span class="si">:</span><span class="s1">d</span><span class="si">}</span><span class="s1">'</span>
+                <span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">count</span> <span class="o">=</span> <span class="mi">0</span>
+            <span class="k">while</span> <span class="n">Cache</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"kv.texture"</span><span class="p">,</span> <span class="n">uid</span><span class="p">):</span>
+                <span class="n">Cache</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="s2">"kv.texture"</span><span class="p">,</span> <span class="n">uid</span><span class="p">)</span>
+                <span class="n">count</span> <span class="o">+=</span> <span class="mi">1</span>
+                <span class="n">uid</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">filename</span><span class="si">}</span><span class="s1">|</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_mipmap</span><span class="si">:</span><span class="s1">d</span><span class="si">}</span><span class="s1">|</span><span class="si">{</span><span class="n">count</span><span class="si">:</span><span class="s1">d</span><span class="si">}</span><span class="s1">'</span></div>
 
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_anim</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">largs</span><span class="p">):</span>
