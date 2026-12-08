@@ -379,6 +379,7 @@
 <li><a class="reference internal" href="#mouse-input-provider">Mouse Input Provider</a></li>
 <li><a class="reference internal" href="#svg">SVG</a></li>
 <li><a class="reference internal" href="#application-storage-directories">Application Storage Directories</a></li>
+<li><a class="reference internal" href="#macos-and-ios-native-services">macOS and iOS native services</a></li>
 <li><a class="reference internal" href="#video">Video</a></li>
 <li><a class="reference internal" href="#audio">Audio</a></li>
 </ul>
@@ -1581,6 +1582,19 @@ follows the keyboard only while it is docked (<code class="docutils literal notr
 <p>This is <strong>not a breaking change</strong>, and no code changes are needed: apps that
 use <code class="docutils literal notranslate"><span class="pre">softinput_mode</span></code> handle the floating keyboard automatically. A floating
 keyboard can cover the focused widget; the user can drag it out of the way.</p>
+</section>
+<section id="macos-and-ios-native-services">
+<h3>macOS and iOS native services<a class="headerlink" href="#macos-and-ios-native-services" title="Link to this heading">¶</a></h3>
+<p><em>rubicon-objc replaces pyobjus and PyObjC</em></p>
+<p>Kivy 2.x.x reached Apple APIs through pyobjus (the <code class="docutils literal notranslate"><span class="pre">avplayer</span></code> audio and
+<code class="docutils literal notranslate"><span class="pre">nspaste</span></code> clipboard providers) and PyObjC (the <code class="docutils literal notranslate"><span class="pre">osxappkit</span></code> spelling
+provider). Neither was installed with Kivy, so on macOS those providers were
+usually skipped. Kivy 3.x.x uses
+<a class="reference external" href="https://github.com/beeware/rubicon-objc">rubicon-objc</a>, a pure-Python
+package installed with Kivy on macOS and iOS.</p>
+<p><strong>Migration Impact</strong></p>
+<p>Apps that installed pyobjus or PyObjC only for Kivy can remove them. Apps
+that use them directly can keep them; they don’t conflict with rubicon-objc.</p>
 <p>Graphics</p>
 <p><em>Chained Matrix transformations apply in call order</em></p>
 <p><strong>Behavior Changes</strong></p>
@@ -2181,7 +2195,7 @@ a bad URL should bind <code class="docutils literal notranslate"><span class="pr
 <!--
 <div class="footer">
     &copy; Copyright 2010-2026, Kivy Team and other contributors.
-    Last updated on Dec 07, 2026.
+    Last updated on Dec 08, 2026.
     Created using Sphinx 9.1.0.
 </div>
 -->
