@@ -2113,6 +2113,30 @@ caller. Errors while a sound plays dispatch <code class="docutils literal notran
 <p>Code that called <code class="docutils literal notranslate"><span class="pre">play()</span></code> to continue after <code class="docutils literal notranslate"><span class="pre">stop()</span></code> should use
 <code class="docutils literal notranslate"><span class="pre">pause()</span></code> and <code class="docutils literal notranslate"><span class="pre">resume()</span></code>. Code that caught <code class="docutils literal notranslate"><span class="pre">JavaException</span></code> from
 <a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.SoundLoader.load" title="kivy.core.audio_output.SoundLoader.load"><code class="xref py py-meth docutils literal notranslate"><span class="pre">load()</span></code></a> should check for <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
+<p><em>The avplayer audio provider on macOS and iOS uses rubicon-objc</em></p>
+<p>The <code class="docutils literal notranslate"><span class="pre">avplayer</span></code> provider plays sound with Apple’s AVFoundation. It plays
+the formats the <code class="docutils literal notranslate"><span class="pre">sdl3</span></code> provider can’t, such as m4a, aac and caf. In
+Kivy 3.x.x it uses <a class="reference external" href="https://github.com/beeware/rubicon-objc">rubicon-objc</a>,
+which is installed with Kivy on macOS and iOS, instead of pyobjus, which
+wasn’t.</p>
+<p><strong>Behavior Changes</strong></p>
+<ul class="simple">
+<li><p>On macOS, m4a, aac, caf and aiff files play with a plain
+<code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">kivy</span></code>. In Kivy 2.x.x they needed pyobjus, ffpyplayer or
+GStreamer. The <code class="docutils literal notranslate"><span class="pre">sdl3</span></code> provider still plays wav, mp3, flac and ogg.</p></li>
+<li><p><a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.loop" title="kivy.core.audio_output.Sound.loop"><code class="xref py py-attr docutils literal notranslate"><span class="pre">loop</span></code></a> and
+<a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.pitch" title="kivy.core.audio_output.Sound.pitch"><code class="xref py py-attr docutils literal notranslate"><span class="pre">pitch</span></code></a> work. <code class="docutils literal notranslate"><span class="pre">pitch</span></code> changes the
+speed but keeps the pitch, and is limited to 0.5-2.</p></li>
+<li><p><a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.stop" title="kivy.core.audio_output.Sound.stop"><code class="xref py py-meth docutils literal notranslate"><span class="pre">stop()</span></code></a> rewinds to the start. In
+Kivy 2.x.x the next <code class="docutils literal notranslate"><span class="pre">play()</span></code> continued from where the sound stopped.</p></li>
+<li><p>If AVFoundation can’t play a file (for example Ogg on iOS), <code class="docutils literal notranslate"><span class="pre">play()</span></code>
+logs a warning and the sound stays stopped.</p></li>
+</ul>
+<p><strong>Migration Impact</strong></p>
+<p>Most apps need no changes. Apps that relied on <code class="docutils literal notranslate"><span class="pre">play()</span></code> resuming after
+<code class="docutils literal notranslate"><span class="pre">stop()</span></code> should save <a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.get_pos" title="kivy.core.audio_output.Sound.get_pos"><code class="xref py py-meth docutils literal notranslate"><span class="pre">get_pos()</span></code></a> before
+stopping and <a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.seek" title="kivy.core.audio_output.Sound.seek"><code class="xref py py-meth docutils literal notranslate"><span class="pre">seek()</span></code></a> back to it after
+<code class="docutils literal notranslate"><span class="pre">play()</span></code>.</p>
 <p><em>Network audio streams on Windows play through Media Foundation</em></p>
 <p>In Kivy 2.x.x an <code class="docutils literal notranslate"><span class="pre">http</span></code> or <code class="docutils literal notranslate"><span class="pre">https</span></code> URL played on Windows only with
 GStreamer or ffpyplayer installed, and
