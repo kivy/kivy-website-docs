@@ -380,39 +380,38 @@
             
   <section id="module-kivy.graphics.cgl">
 <span id="cgl-standard-c-interface-for-opengl"></span><h1>CGL: standard C interface for OpenGL<a class="headerlink" href="#module-kivy.graphics.cgl" title="Link to this heading">¶</a></h1>
-<p>Kivy uses OpenGL and therefore requires a backend that provides it.
-The backend used is controlled through the <code class="docutils literal notranslate"><span class="pre">USE_OPENGL_MOCK</span></code> and <code class="docutils literal notranslate"><span class="pre">USE_SDL3</span></code>
-compile-time variables and through the <code class="docutils literal notranslate"><span class="pre">KIVY_GL_BACKEND</span></code> runtime
-environmental variable.</p>
-<p>Currently, OpenGL is used through direct linking (gl/glew), sdl3,
-or by mocking it. Setting <code class="docutils literal notranslate"><span class="pre">USE_OPENGL_MOCK</span></code> disables gl/glew.
-Similarly, setting <code class="docutils literal notranslate"><span class="pre">USE_SDL3</span></code> to <code class="docutils literal notranslate"><span class="pre">0</span></code> will disable sdl3. Mocking
-is always available.</p>
-<p>At runtime the following backends are available and can be set using
-<code class="docutils literal notranslate"><span class="pre">KIVY_GL_BACKEND</span></code>:</p>
+<p>Kivy uses OpenGL and therefore requires a backend that provides it. The
+backend is chosen at run time, from the ones the build includes, and can be
+set with the <code class="docutils literal notranslate"><span class="pre">KIVY_GL_BACKEND</span></code> environment variable.</p>
+<p>Backends:</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">gl</span></code> – Available on unix (the default backend). Unavailable when
-<code class="docutils literal notranslate"><span class="pre">USE_OPENGL_MOCK=0</span></code>. Requires gl be installed.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">glew</span></code> – Available on Windows (the default backend). Unavailable when
-<code class="docutils literal notranslate"><span class="pre">USE_OPENGL_MOCK=0</span></code>. Requires glew be installed.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">sdl3</span></code> – Available on Windows/unix (the default when gl/glew is disabled).
-Unavailable when <code class="docutils literal notranslate"><span class="pre">USE_SDL3=0</span></code>. Requires <code class="docutils literal notranslate"><span class="pre">kivy_deps.sdl3</span></code> be installed.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">angle_sdl3</span></code> – Available on Windows with Python 3.5+.
-Unavailable when <code class="docutils literal notranslate"><span class="pre">USE_SDL3=0</span></code>. Requires <code class="docutils literal notranslate"><span class="pre">kivy_deps.sdl3</span></code> and
-<code class="docutils literal notranslate"><span class="pre">kivy_deps.angle</span></code> be installed.</p></li>
-<li><dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">angle</span></code> – Available on macOS and iOS. Unavailable when <code class="docutils literal notranslate"><span class="pre">USE_SDL3=0</span></code>.</dt><dd><p>Requires <code class="docutils literal notranslate"><span class="pre">angle</span></code> libEGL and libGLESv2 libraries (and includes) during Kivy build.</p>
-</dd>
-</dl>
-</li>
-<li><p><code class="docutils literal notranslate"><span class="pre">mock</span></code> – Always available. Doesn’t actually do anything.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sdl3</span></code> – Loads OpenGL through SDL3. The default on Windows and Linux.
+Unavailable when Kivy is built with <code class="docutils literal notranslate"><span class="pre">USE_SDL3=0</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">angle_sdl3</span></code> – Windows only. Loads OpenGL ES 2 from ANGLE, which runs
+it on Direct3D 11, through SDL3. Use it where the OpenGL driver is missing
+or older than 2.0: virtual machines, Remote Desktop, CI runners. ANGLE is
+installed with Kivy, but this backend is never chosen automatically.
+Unavailable when Kivy is built with <code class="docutils literal notranslate"><span class="pre">USE_SDL3=0</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">angle</span></code> – macOS and iOS (the default there). Kivy is built against
+ANGLE’s <code class="docutils literal notranslate"><span class="pre">libEGL</span></code> and <code class="docutils literal notranslate"><span class="pre">libGLESv2</span></code>, which render with Metal.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">gl</span></code> – Linux and other Unix systems. Links the system’s OpenGL library
+directly. Used by the window providers that don’t use SDL3 (<code class="docutils literal notranslate"><span class="pre">x11</span></code>,
+<code class="docutils literal notranslate"><span class="pre">egl_rpi</span></code>). Unavailable when Kivy is built with
+<code class="docutils literal notranslate"><span class="pre">USE_OPENGL_MOCK=1</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">mock</span></code> – Always available. Doesn’t draw anything: for headless builds,
+tests and the documentation build.</p></li>
 </ul>
-<p>Additionally, the following environmental runtime variables control the graphics
-system:</p>
+<p>Without <code class="docutils literal notranslate"><span class="pre">KIVY_GL_BACKEND</span></code>, Kivy takes the first of <code class="docutils literal notranslate"><span class="pre">angle</span></code>, <code class="docutils literal notranslate"><span class="pre">sdl3</span></code>,
+<code class="docutils literal notranslate"><span class="pre">gl</span></code> and <code class="docutils literal notranslate"><span class="pre">mock</span></code> that the build supports and the window provider allows.</p>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 3.0.0: </span>The <code class="docutils literal notranslate"><span class="pre">glew</span></code> backend was removed, and <code class="docutils literal notranslate"><span class="pre">sdl3</span></code> is the default on Windows.
+<code class="docutils literal notranslate"><span class="pre">KIVY_GL_BACKEND=glew</span></code> logs a warning and uses the default backend.</p>
+</div>
+<p>The following environment variables also control the graphics system:</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">KIVY_GL_DEBUG</span></code> – Logs al gl calls when <code class="docutils literal notranslate"><span class="pre">1</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">KIVY_GRAPHICS</span></code> – Forces OpenGL ES2 when it is <code class="docutils literal notranslate"><span class="pre">gles</span></code>. OpenGL ES2 is always
-used on the android, ios, rpi, and mali OSs.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">KIVY_GL_DEBUG</span></code> – Logs all GL calls when <code class="docutils literal notranslate"><span class="pre">1</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">KIVY_GRAPHICS</span></code> – Forces OpenGL ES 2 when it is <code class="docutils literal notranslate"><span class="pre">gles</span></code>. OpenGL ES 2 is
+always used on Android, iOS, macOS, Raspberry Pi and Mali.</p></li>
 </ul>
 <dl class="py function">
 <dt class="sig sig-object py" id="kivy.graphics.cgl.cgl_get_backend_name">

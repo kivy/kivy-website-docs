@@ -380,6 +380,7 @@
 <li><a class="reference internal" href="#svg">SVG</a></li>
 <li><a class="reference internal" href="#application-storage-directories">Application Storage Directories</a></li>
 <li><a class="reference internal" href="#macos-and-ios-native-services">macOS and iOS native services</a></li>
+<li><a class="reference internal" href="#opengl-on-windows">OpenGL on Windows</a></li>
 <li><a class="reference internal" href="#video">Video</a></li>
 <li><a class="reference internal" href="#audio">Audio</a></li>
 </ul>
@@ -1616,6 +1617,34 @@ result, build each transformation from a new
 result of <code class="docutils literal notranslate"><span class="pre">Matrix().translate(x,</span> <span class="pre">y,</span> <span class="pre">0).rotate(angle,</span> <span class="pre">0,</span> <span class="pre">0,</span> <span class="pre">1)</span></code> is
 <code class="docutils literal notranslate"><span class="pre">Matrix().translate(x,</span> <span class="pre">y,</span> <span class="pre">0).multiply(Matrix().rotate(angle,</span> <span class="pre">0,</span> <span class="pre">0,</span> <span class="pre">1))</span></code>.</p>
 </section>
+<section id="opengl-on-windows">
+<h3>OpenGL on Windows<a class="headerlink" href="#opengl-on-windows" title="Link to this heading">¶</a></h3>
+<p><em>The glew GL backend is removed; sdl3 is the default</em></p>
+<p>Kivy 2.x.x drew on Windows through GLEW by default: the <code class="docutils literal notranslate"><span class="pre">glew</span></code> GL backend,
+from <code class="docutils literal notranslate"><span class="pre">kivy_deps.glew</span></code>. Kivy 3.x.x removes it. SDL3, which already runs the
+window, loads OpenGL instead, through the <code class="docutils literal notranslate"><span class="pre">sdl3</span></code> backend, now the default on
+Windows. <code class="docutils literal notranslate"><span class="pre">angle_sdl3</span></code> stays available for machines whose OpenGL driver is
+missing or older than 2.0.</p>
+<p><strong>Behavior Changes</strong></p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">sdl3</span></code> is the default GL backend on Windows. It uses the same graphics
+driver as <code class="docutils literal notranslate"><span class="pre">glew</span></code> did, and renders the same.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">KIVY_GL_BACKEND=glew</span></code> logs a warning and uses the default backend.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">kivy_deps.glew</span></code> and <code class="docutils literal notranslate"><span class="pre">kivy_deps.glew_dev</span></code> are no longer installed with
+Kivy or needed to build it, and the <code class="docutils literal notranslate"><span class="pre">glew</span></code> selector (<code class="docutils literal notranslate"><span class="pre">kivy[glew]</span></code>) is
+gone. If <code class="docutils literal notranslate"><span class="pre">kivy_deps.glew</span></code> is still installed, Kivy no longer imports it
+and logs a warning at startup.</p></li>
+</ul>
+<p><strong>Migration Impact</strong></p>
+<p>Most apps need no changes. Apps that set <code class="docutils literal notranslate"><span class="pre">KIVY_GL_BACKEND=glew</span></code> can remove
+it, or set it to <code class="docutils literal notranslate"><span class="pre">sdl3</span></code>. Remove the old packages with
+<code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span> <span class="pre">uninstall</span> <span class="pre">kivy_deps.glew</span> <span class="pre">kivy_deps.glew_dev</span></code>. In PyInstaller
+spec files, import only <code class="docutils literal notranslate"><span class="pre">sdl3</span></code> from <code class="docutils literal notranslate"><span class="pre">kivy_deps</span></code> and drop
+<code class="docutils literal notranslate"><span class="pre">glew.dep_bins</span></code> from the <code class="docutils literal notranslate"><span class="pre">Tree()</span></code> list (see <a class="reference internal" href="guide/packaging-windows.html#packaging-win"><span class="std std-ref">Create a package for Windows</span></a>).
+Cython extensions built against Kivy’s headers on Windows no longer need the
+GLEW headers.</p>
+<p>See <a class="reference internal" href="api-kivy.graphics.cgl.html#module-kivy.graphics.cgl" title="kivy.graphics.cgl"><code class="xref py py-mod docutils literal notranslate"><span class="pre">kivy.graphics.cgl</span></code></a> for the GL backends.</p>
+</section>
 <section id="video">
 <h3>Video<a class="headerlink" href="#video" title="Link to this heading">¶</a></h3>
 <p><em>New default video provider on macOS and iOS: AVFoundation</em></p>
@@ -1662,8 +1691,8 @@ installed by the <code class="docutils literal notranslate"><span class="pre">me
 <ul class="simple">
 <li><p>Video plays with a plain <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">kivy</span></code>. No extra package is needed.</p></li>
 <li><p>Decoded frames go straight from the GPU decoder into an OpenGL texture,
-with no copy through the CPU, on every Windows GL backend (<code class="docutils literal notranslate"><span class="pre">glew</span></code>,
-<code class="docutils literal notranslate"><span class="pre">sdl3</span></code> and <code class="docutils literal notranslate"><span class="pre">angle_sdl3</span></code>). If the graphics driver can’t share textures
+with no copy through the CPU, on both Windows GL backends (<code class="docutils literal notranslate"><span class="pre">sdl3</span></code>
+and <code class="docutils literal notranslate"><span class="pre">angle_sdl3</span></code>). If the graphics driver can’t share textures
 that way, the provider copies each frame through the CPU instead, and
 playback still works.</p></li>
 <li><p>Which formats play depends on the decoders installed in Windows, not on
