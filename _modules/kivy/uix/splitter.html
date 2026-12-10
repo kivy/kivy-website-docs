@@ -443,6 +443,32 @@
 <span class="sd">    .. versionchanged:: 1.6.0</span>
 <span class="sd">        Added `on_press` and `on_release` events.</span>
 
+<span class="sd">    .. note::</span>
+
+<span class="sd">        :attr:`min_size` and :attr:`max_size` limit how far the strip can be</span>
+<span class="sd">        dragged. They don't limit the size a parent layout gives the</span>
+<span class="sd">        Splitter. To control the Splitter's size, turn off ``size_hint`` on</span>
+<span class="sd">        the axis it resizes along and give it a starting size::</span>
+
+<span class="sd">            Splitter(sizable_from='right', size_hint_x=None, width=300,</span>
+<span class="sd">                     min_size=100, max_size=300)</span>
+
+<span class="sd">        or in kv:</span>
+
+<span class="sd">        .. code-block:: kv</span>
+
+<span class="sd">            Splitter:</span>
+<span class="sd">                sizable_from: 'bottom'</span>
+<span class="sd">                size_hint_y: None</span>
+<span class="sd">                height: 300</span>
+<span class="sd">                min_size: 100</span>
+<span class="sd">                max_size: 300</span>
+
+<span class="sd">        If ``size_hint`` is left on, the Splitter follows its parent layout,</span>
+<span class="sd">        whatever ``min_size`` and ``max_size`` are, until the strip is first</span>
+<span class="sd">        dragged. If its size is outside the range at that point, the first</span>
+<span class="sd">        drag snaps it to the nearest limit.</span>
+
 <span class="sd">    '''</span>
 
     <span class="n">border</span> <span class="o">=</span> <span class="n">ListProperty</span><span class="p">([</span><span class="mi">4</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">4</span><span class="p">])</span>
