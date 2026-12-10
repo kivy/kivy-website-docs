@@ -383,7 +383,7 @@
 <span class="sd">The :class:`Switch` widget is active or inactive, like a mechanical light</span>
 <span class="sd">switch. The user can swipe to the left/right to activate/deactivate it::</span>
 
-<span class="sd">    switch = Switch(active=True)</span>
+<span class="sd">    switch = Switch(activated=True)</span>
 
 <span class="sd">To attach a callback that listens to the activation state::</span>
 
@@ -391,7 +391,7 @@
 <span class="sd">        print('the switch', instance, 'is', value)</span>
 
 <span class="sd">    switch = Switch()</span>
-<span class="sd">    switch.bind(active=callback)</span>
+<span class="sd">    switch.bind(activated=callback)</span>
 
 <span class="sd">By default, the representation of the widget is static. The minimum size</span>
 <span class="sd">required is 83x32 pixels (defined by the background image). The image is</span>
@@ -413,7 +413,7 @@
 <span class="sd">        Switch:</span>
 <span class="sd">            id: switch</span>
 <span class="sd">        Label:</span>
-<span class="sd">            text: 'woooooooooooh' if switch.active else ''</span>
+<span class="sd">            text: 'woooooooooooh' if switch.activated else ''</span>
 <span class="sd">'''</span>
 
 
@@ -427,11 +427,17 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">Switch</span><span class="p">(</span><span class="n">Widget</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">'''Switch class. See module documentation for more information.</span>
 <span class="sd">    '''</span>
-    <span class="n">active</span> <span class="o">=</span> <span class="n">BooleanProperty</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
-<span class="w">    </span><span class="sd">'''Indicate whether the switch is active or inactive.</span>
+    <span class="n">activated</span> <span class="o">=</span> <span class="n">BooleanProperty</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+<span class="w">    </span><span class="sd">'''Indicate whether the switch is activated (on) or deactivated (off).</span>
 
-<span class="sd">    :attr:`active` is a :class:`~kivy.properties.BooleanProperty` and defaults</span>
-<span class="sd">    to False.</span>
+<span class="sd">    :attr:`activated` is a :class:`~kivy.properties.BooleanProperty` and</span>
+<span class="sd">    defaults to False.</span>
+
+<span class="sd">    .. versionchanged:: 3.0.0</span>
+<span class="sd">        Renamed from ``active`` (and ``on_active`` to ``on_activated``) to</span>
+<span class="sd">        match :class:`~kivy.uix.checkbox.CheckBox` and</span>
+<span class="sd">        :class:`~kivy.uix.behaviors.togglebutton.ToggleButtonBehavior`.</span>
+<span class="sd">        There is no deprecated alias.</span>
 <span class="sd">    '''</span>
 
     <span class="n">touch_control</span> <span class="o">=</span> <span class="n">ObjectProperty</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">allownone</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
@@ -457,6 +463,16 @@
 <span class="sd">    :attr:`active_norm_pos` is a :class:`~kivy.properties.NumericProperty`</span>
 <span class="sd">    and defaults to 0.</span>
 <span class="sd">    '''</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">fbind</span><span class="p">(</span><span class="s1">'activated'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_cancel_settle</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_cancel_settle</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">):</span>
+        <span class="c1"># The kv rule moves the knob when activated changes. Stop the settle</span>
+        <span class="c1"># animation of an earlier release, so it cannot move the knob back</span>
+        <span class="c1"># to the old state.</span>
+        <span class="n">Animation</span><span class="o">.</span><span class="n">cancel_all</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s1">'active_norm_pos'</span><span class="p">)</span>
 
 <div class="viewcode-block" id="Switch.on_touch_down">
 <a class="viewcode-back" href="../../../api-kivy.uix.switch.html#kivy.uix.switch.Switch.on_touch_down">[docs]</a>
@@ -488,10 +504,19 @@
         <span class="n">touch</span><span class="o">.</span><span class="n">ungrab</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
         <span class="c1"># depending of the distance, activate by norm pos or invert</span>
         <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">touch</span><span class="o">.</span><span class="n">ox</span> <span class="o">-</span> <span class="n">touch</span><span class="o">.</span><span class="n">x</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">5</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">active</span> <span class="o">=</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">active</span>
+            <span class="n">activated</span> <span class="o">=</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">activated</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">active</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">active_norm_pos</span> <span class="o">&gt;</span> <span class="mf">0.5</span>
-        <span class="n">Animation</span><span class="p">(</span><span class="n">active_norm_pos</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">active</span><span class="p">),</span> <span class="n">t</span><span class="o">=</span><span class="s1">'out_quad'</span><span class="p">,</span>
+            <span class="n">activated</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">active_norm_pos</span> <span class="o">&gt;</span> <span class="mf">0.5</span>
+        <span class="c1"># The kv rule computes active_norm_pos from activated and</span>
+        <span class="c1"># touch_distance. Reset the distance so later changes of activated</span>
+        <span class="c1"># move the knob fully, but keep the knob where it was released so</span>
+        <span class="c1"># the animation below settles it from there.</span>
+        <span class="n">norm_pos</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">active_norm_pos</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">touch_distance</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">activated</span> <span class="o">=</span> <span class="n">activated</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">active_norm_pos</span> <span class="o">=</span> <span class="n">norm_pos</span>
+        <span class="n">Animation</span><span class="o">.</span><span class="n">cancel_all</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s1">'active_norm_pos'</span><span class="p">)</span>
+        <span class="n">Animation</span><span class="p">(</span><span class="n">active_norm_pos</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">activated</span><span class="p">),</span> <span class="n">t</span><span class="o">=</span><span class="s1">'out_quad'</span><span class="p">,</span>
                   <span class="n">d</span><span class="o">=</span><span class="mf">.2</span><span class="p">)</span><span class="o">.</span><span class="n">start</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">touch_control</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="k">return</span> <span class="kc">True</span></div>
