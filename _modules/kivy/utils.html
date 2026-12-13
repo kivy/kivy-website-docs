@@ -463,8 +463,8 @@
 <span class="sd">    4. Replaces spaces and other problematic characters with underscores</span>
 <span class="sd">    5. Collapses consecutive underscores into a single underscore</span>
 <span class="sd">    6. Strips leading/trailing underscores, dots, and spaces</span>
-<span class="sd">    7. Limits length to 120 characters (leaving room for subdirectories)</span>
-<span class="sd">    8. Validates against Windows reserved names</span>
+<span class="sd">    7. Prefixes Windows reserved names, including those with extensions</span>
+<span class="sd">    8. Limits length to 120 characters (leaving room for subdirectories)</span>
 
 <span class="sd">    Args:</span>
 <span class="sd">        path_id (str): The path identifier to normalize</span>
@@ -509,19 +509,19 @@
     <span class="c1"># Strip leading/trailing underscores, dots, and spaces</span>
     <span class="n">safe_id</span> <span class="o">=</span> <span class="n">safe_id</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="s1">'_. '</span><span class="p">)</span>
 
-    <span class="c1"># Limit length to 120 characters to leave room for subdirectories</span>
-    <span class="c1"># and full paths while staying well under filesystem limits (255)</span>
-    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">safe_id</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">120</span><span class="p">:</span>
-        <span class="n">safe_id</span> <span class="o">=</span> <span class="n">safe_id</span><span class="p">[:</span><span class="mi">120</span><span class="p">]</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s1">'_. '</span><span class="p">)</span>
-
-    <span class="c1"># Check Windows reserved names</span>
+    <span class="c1"># Windows device names remain reserved with extensions.</span>
     <span class="n">reserved_names</span> <span class="o">=</span> <span class="p">{</span>
         <span class="s1">'CON'</span><span class="p">,</span> <span class="s1">'PRN'</span><span class="p">,</span> <span class="s1">'AUX'</span><span class="p">,</span> <span class="s1">'NUL'</span><span class="p">,</span>
         <span class="s1">'COM1'</span><span class="p">,</span> <span class="s1">'COM2'</span><span class="p">,</span> <span class="s1">'COM3'</span><span class="p">,</span> <span class="s1">'COM4'</span><span class="p">,</span> <span class="s1">'COM5'</span><span class="p">,</span> <span class="s1">'COM6'</span><span class="p">,</span> <span class="s1">'COM7'</span><span class="p">,</span> <span class="s1">'COM8'</span><span class="p">,</span> <span class="s1">'COM9'</span><span class="p">,</span>
         <span class="s1">'LPT1'</span><span class="p">,</span> <span class="s1">'LPT2'</span><span class="p">,</span> <span class="s1">'LPT3'</span><span class="p">,</span> <span class="s1">'LPT4'</span><span class="p">,</span> <span class="s1">'LPT5'</span><span class="p">,</span> <span class="s1">'LPT6'</span><span class="p">,</span> <span class="s1">'LPT7'</span><span class="p">,</span> <span class="s1">'LPT8'</span><span class="p">,</span> <span class="s1">'LPT9'</span><span class="p">,</span>
     <span class="p">}</span>
-    <span class="k">if</span> <span class="n">safe_id</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span> <span class="ow">in</span> <span class="n">reserved_names</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">safe_id</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s1">'.'</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span> <span class="ow">in</span> <span class="n">reserved_names</span><span class="p">:</span>
         <span class="n">safe_id</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'_</span><span class="si">{</span><span class="n">safe_id</span><span class="si">}</span><span class="s1">'</span>
+
+    <span class="c1"># Limit length to 120 characters to leave room for subdirectories</span>
+    <span class="c1"># and full paths while staying well under filesystem limits (255)</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">safe_id</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">120</span><span class="p">:</span>
+        <span class="n">safe_id</span> <span class="o">=</span> <span class="n">safe_id</span><span class="p">[:</span><span class="mi">120</span><span class="p">]</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s1">'_. '</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="ow">not</span> <span class="n">safe_id</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"path_id '</span><span class="si">{</span><span class="n">path_id</span><span class="si">}</span><span class="s2">' became empty after normalization"</span><span class="p">)</span>
