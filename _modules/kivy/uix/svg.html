@@ -629,6 +629,11 @@
 <span class="sd">    Absent keys fall back to SVG defaults.  Changing this property triggers</span>
 <span class="sd">    a re-render at the current raster size.</span>
 
+<span class="sd">    With the resvg provider, each render with overrides copies and serializes</span>
+<span class="sd">    the SVG tree, rasterizes the SVG to PNG, and decodes the PNG on the UI</span>
+<span class="sd">    thread. Frequent updates such as opacity animations can drop frames,</span>
+<span class="sd">    especially with large SVGs or textures.</span>
+
 <span class="sd">    Example::</span>
 
 <span class="sd">        svg.element_overrides = {</span>
@@ -644,6 +649,9 @@
 <span class="w">    </span><span class="sd">'''Intrinsic SVG dimensions from the ``viewBox`` or ``width``/``height``</span>
 <span class="sd">    attributes.  Set at load time, before rasterization; ``[0, 0]`` before</span>
 <span class="sd">    any source is loaded.</span>
+
+<span class="sd">    When resvg can measure only the aspect ratio, it reports proportional</span>
+<span class="sd">    dimensions with a shorter side equal to ``[svg] default_size``.</span>
 
 <span class="sd">    This is the correct property to use when you want the widget to display</span>
 <span class="sd">    at the SVG's natural pixel size.  Because ``viewbox_size`` is populated</span>
