@@ -574,7 +574,16 @@
 <a class="viewcode-back" href="../../../api-kivy.uix.bubble.html#kivy.uix.bubble.Bubble">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">Bubble</span><span class="p">(</span><span class="n">BoxLayout</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">'''Bubble class. See module documentation for more information.</span>
+
+<span class="sd">    :Events:</span>
+<span class="sd">        `on_dismiss`:</span>
+<span class="sd">            .. versionadded:: 3.0.0</span>
+
+<span class="sd">            Fired when the bubble is dismissed, either by :meth:`dismiss` or by</span>
+<span class="sd">            a touch outside the bubble when :attr:`auto_dismiss` is True.</span>
 <span class="sd">    '''</span>
+
+    <span class="n">__events__</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'on_dismiss'</span><span class="p">,)</span>
 
     <span class="n">content</span> <span class="o">=</span> <span class="n">ObjectProperty</span><span class="p">(</span><span class="n">allownone</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="w">    </span><span class="sd">'''This is the object where the main content of the bubble is held.</span>
@@ -727,6 +736,31 @@
 <span class="sd">    of (:attr:`content_width`, :attr:`content_height`) properties.</span>
 <span class="sd">    It is read only.</span>
 <span class="sd">    '''</span>
+
+    <span class="n">auto_dismiss</span> <span class="o">=</span> <span class="n">BooleanProperty</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+<span class="w">    </span><span class="sd">'''Determines if the bubble dismisses itself when the user touches</span>
+<span class="sd">    outside of its bounds.</span>
+
+<span class="sd">    The bubble is only dismissed on a touch outside of its bounds when this</span>
+<span class="sd">    property is True; use :meth:`dismiss` to close it from code. As with</span>
+<span class="sd">    :class:`~kivy.uix.dropdown.DropDown` and</span>
+<span class="sd">    :class:`~kivy.uix.modalview.ModalView`, this only works when the bubble</span>
+<span class="sd">    receives the touch, which is the case when it is added to the window.</span>
+<span class="sd">    Unlike :class:`~kivy.uix.modalview.ModalView`, Escape does not close the</span>
+<span class="sd">    bubble and the :meth:`on_dismiss` handler cannot cancel the dismissal.</span>
+
+<span class="sd">    While this property is True the bubble consumes every touch it receives,</span>
+<span class="sd">    including the touch outside its bounds that dismisses it, so that a single</span>
+<span class="sd">    touch closes the bubble and does nothing else. Scrolling the mouse wheel</span>
+<span class="sd">    outside the bubble dismisses it as well.</span>
+
+<span class="sd">    .. versionadded:: 3.0.0</span>
+
+<span class="sd">    :attr:`auto_dismiss` is a :class:`~kivy.properties.BooleanProperty`</span>
+<span class="sd">    and defaults to False.</span>
+<span class="sd">    '''</span>
+
+    <span class="n">_touch_started_inside</span> <span class="o">=</span> <span class="kc">None</span>
 
     <span class="c1"># Internal map that specifies the different parameters for fixed arrow</span>
     <span class="c1"># position layouts. The flex_arrow_pos uses these parameter sets</span>
@@ -957,7 +991,67 @@
         <span class="k">for</span> <span class="n">widget</span> <span class="ow">in</span> <span class="n">widgets_to_add</span><span class="p">[::</span><span class="n">widget_order</span><span class="p">]:</span>
             <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">add_widget</span><span class="p">(</span><span class="n">widget</span><span class="p">)</span>
 
-        <span class="bp">self</span><span class="o">.</span><span class="n">arrow_margin</span> <span class="o">=</span> <span class="p">(</span><span class="n">arrow_margin_x</span><span class="p">,</span> <span class="n">arrow_margin_y</span><span class="p">)</span></div>
+        <span class="bp">self</span><span class="o">.</span><span class="n">arrow_margin</span> <span class="o">=</span> <span class="p">(</span><span class="n">arrow_margin_x</span><span class="p">,</span> <span class="n">arrow_margin_y</span><span class="p">)</span>
+
+<div class="viewcode-block" id="Bubble.dismiss">
+<a class="viewcode-back" href="../../../api-kivy.uix.bubble.html#kivy.uix.bubble.Bubble.dismiss">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">dismiss</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">largs</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">'''Remove the bubble from its parent and dispatch the :meth:`on_dismiss`</span>
+<span class="sd">        event.</span>
+
+<span class="sd">        Dismissing a bubble that is not shown does nothing, so the</span>
+<span class="sd">        :meth:`on_dismiss` event is only dispatched for a bubble that was</span>
+<span class="sd">        actually removed.</span>
+
+<span class="sd">        .. versionadded:: 3.0.0</span>
+<span class="sd">        '''</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">parent</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">remove_widget</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">dispatch</span><span class="p">(</span><span class="s1">'on_dismiss'</span><span class="p">)</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">on_dismiss</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">pass</span>
+
+<div class="viewcode-block" id="Bubble.on_touch_down">
+<a class="viewcode-back" href="../../../api-kivy.uix.bubble.html#kivy.uix.bubble.Bubble.on_touch_down">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">on_touch_down</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">touch</span><span class="p">):</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">auto_dismiss</span><span class="p">:</span>
+            <span class="k">return</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">on_touch_down</span><span class="p">(</span><span class="n">touch</span><span class="p">)</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">_touch_started_inside</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">collide_point</span><span class="p">(</span><span class="o">*</span><span class="n">touch</span><span class="o">.</span><span class="n">pos</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_touch_started_inside</span><span class="p">:</span>
+            <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">on_touch_down</span><span class="p">(</span><span class="n">touch</span><span class="p">)</span>
+        <span class="k">return</span> <span class="kc">True</span></div>
+
+
+<div class="viewcode-block" id="Bubble.on_touch_move">
+<a class="viewcode-back" href="../../../api-kivy.uix.bubble.html#kivy.uix.bubble.Bubble.on_touch_move">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">on_touch_move</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">touch</span><span class="p">):</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">auto_dismiss</span><span class="p">:</span>
+            <span class="k">return</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">on_touch_move</span><span class="p">(</span><span class="n">touch</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_touch_started_inside</span><span class="p">:</span>
+            <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">on_touch_move</span><span class="p">(</span><span class="n">touch</span><span class="p">)</span>
+        <span class="k">return</span> <span class="kc">True</span></div>
+
+
+<div class="viewcode-block" id="Bubble.on_touch_up">
+<a class="viewcode-back" href="../../../api-kivy.uix.bubble.html#kivy.uix.bubble.Bubble.on_touch_up">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">on_touch_up</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">touch</span><span class="p">):</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">auto_dismiss</span><span class="p">:</span>
+            <span class="k">return</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">on_touch_up</span><span class="p">(</span><span class="n">touch</span><span class="p">)</span>
+
+        <span class="c1"># Explicitly test for False as None occurs when the bubble is shown</span>
+        <span class="c1"># by the same touch that is now released.</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_touch_started_inside</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">dismiss</span><span class="p">()</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">on_touch_up</span><span class="p">(</span><span class="n">touch</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_touch_started_inside</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">return</span> <span class="kc">True</span></div>
+</div>
 
 </pre></div>
 
