@@ -582,6 +582,33 @@
 
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_utf16_range_to_chars</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">start</span><span class="p">,</span> <span class="n">length</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Convert UTF-16 code-unit (start, length) to Python character counts."""</span>
+    <span class="k">if</span> <span class="n">start</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span><span class="p">,</span> <span class="mi">0</span>
+    <span class="n">encoded</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s1">'utf-16-le'</span><span class="p">)</span>
+    <span class="n">max_units</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">encoded</span><span class="p">)</span> <span class="o">//</span> <span class="mi">2</span>
+    <span class="n">u_start</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">max_units</span><span class="p">)</span>
+    <span class="n">u_end</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">u_start</span> <span class="o">+</span> <span class="nb">max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">length</span><span class="p">),</span> <span class="n">max_units</span><span class="p">)</span>
+    <span class="n">char_start</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">encoded</span><span class="p">[:</span><span class="n">u_start</span> <span class="o">*</span> <span class="mi">2</span><span class="p">]</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s1">'utf-16-le'</span><span class="p">,</span> <span class="s1">'ignore'</span><span class="p">))</span>
+    <span class="n">char_end</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">encoded</span><span class="p">[:</span><span class="n">u_end</span> <span class="o">*</span> <span class="mi">2</span><span class="p">]</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s1">'utf-16-le'</span><span class="p">,</span> <span class="s1">'ignore'</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">char_start</span><span class="p">,</span> <span class="n">char_end</span> <span class="o">-</span> <span class="n">char_start</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_textedit_range</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">start</span><span class="p">,</span> <span class="n">length</span><span class="p">,</span> <span class="n">platform</span><span class="p">,</span> <span class="n">sdl_version</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">'''Return the IME (start, length) in characters for an SDL text-editing</span>
+<span class="sd">    event, or (None, 0) when SDL gives no position.</span>
+
+<span class="sd">    SDL sends codepoint offsets everywhere except Windows before SDL 3.4.22,</span>
+<span class="sd">    which sends UTF-16 code units.</span>
+<span class="sd">    '''</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">text</span> <span class="ow">or</span> <span class="n">start</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span><span class="p">,</span> <span class="mi">0</span>
+    <span class="k">if</span> <span class="n">platform</span> <span class="o">==</span> <span class="s1">'win'</span> <span class="ow">and</span> <span class="n">sdl_version</span> <span class="o">&lt;</span> <span class="mi">3004022</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">_utf16_range_to_chars</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">start</span><span class="p">,</span> <span class="n">length</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">start</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">length</span><span class="p">)</span>
+
+
 <div class="viewcode-block" id="WindowBase">
 <a class="viewcode-back" href="../../../api-kivy.core.window.html#kivy.core.window.WindowBase">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">WindowBase</span><span class="p">(</span><span class="n">EventDispatcher</span><span class="p">):</span>
@@ -732,9 +759,14 @@
 <span class="sd">        `on_textedit(self, text)`:</span>
 <span class="sd">            Fired when inputting with IME.</span>
 <span class="sd">            The string inputting with IME is set as the parameter of</span>
-<span class="sd">            this event.</span>
+<span class="sd">            this event. :attr:`textedit_start` and :attr:`textedit_length`</span>
+<span class="sd">            provide the composition cursor position and selected clause</span>
+<span class="sd">            length within ``text`` during the dispatch.</span>
 
 <span class="sd">            .. versionadded:: 1.10.1</span>
+
+<span class="sd">            .. versionchanged:: 3.0.0</span>
+<span class="sd">                Added :attr:`textedit_start` and :attr:`textedit_length`.</span>
 <span class="sd">    '''</span>
 
     <span class="n">__instance</span> <span class="o">=</span> <span class="kc">None</span>
@@ -2873,12 +2905,36 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">on_textedit</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">text</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">'''Event called when inputting with IME.</span>
 <span class="sd">        The string inputting with IME is set as the parameter of</span>
-<span class="sd">        this event.</span>
+<span class="sd">        this event. :attr:`textedit_start` and :attr:`textedit_length`</span>
+<span class="sd">        provide the composition cursor position and selected clause length</span>
+<span class="sd">        within ``text``.</span>
 
 <span class="sd">        .. versionadded:: 1.10.1</span>
+
+<span class="sd">        .. versionchanged:: 3.0.0</span>
+<span class="sd">            Added :attr:`textedit_start` and :attr:`textedit_length`.</span>
 <span class="sd">        '''</span>
         <span class="k">pass</span></div>
 
+
+    <span class="n">textedit_start</span> <span class="o">=</span> <span class="n">NumericProperty</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">allownone</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="w">    </span><span class="sd">'''Start index (in characters) of the IME composition cursor/clause</span>
+<span class="sd">    within the text passed to :meth:`on_textedit`, or ``None`` if not</span>
+<span class="sd">    specified. Resets to ``None`` immediately after :meth:`on_textedit`</span>
+<span class="sd">    dispatch, so reading it later (e.g. from a Clock callback) returns</span>
+<span class="sd">    ``None``.</span>
+
+<span class="sd">    .. versionadded:: 3.0.0</span>
+<span class="sd">    '''</span>
+
+    <span class="n">textedit_length</span> <span class="o">=</span> <span class="n">NumericProperty</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="w">    </span><span class="sd">'''Length (in characters) of the selected/converting IME composition</span>
+<span class="sd">    clause starting at :attr:`textedit_start`. Resets to ``0`` immediately</span>
+<span class="sd">    after :meth:`on_textedit` dispatch, so reading it later (e.g. from a</span>
+<span class="sd">    Clock callback) returns ``0``.</span>
+
+<span class="sd">    .. versionadded:: 3.0.0</span>
+<span class="sd">    '''</span>
 
     <span class="n">dpi</span> <span class="o">=</span> <span class="n">NumericProperty</span><span class="p">(</span><span class="mf">96.</span><span class="p">)</span>
 <span class="w">    </span><span class="sd">'''Return the DPI of the screen as computed by the window. If the</span>

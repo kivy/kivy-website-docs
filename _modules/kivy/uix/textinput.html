@@ -1110,7 +1110,8 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_selection_to</span> <span class="o">=</span> <span class="n">boundary</span><span class="p">(</span><span class="n">end</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">text_length</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_selection_finished</span> <span class="o">=</span> <span class="kc">True</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_update_selection</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_update_graphics_selection</span><span class="p">()</span></div>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_update_graphics_selection</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_update_graphics_ime</span><span class="p">()</span></div>
 
 
 <div class="viewcode-block" id="TextInput.select_all">
@@ -1171,13 +1172,31 @@
         <span class="n">text</span> <span class="o">=</span> <span class="n">_lines</span><span class="p">[</span><span class="n">row</span><span class="p">]</span>
         <span class="n">len_str</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">substring</span><span class="p">)</span>
         <span class="n">new_text</span> <span class="o">=</span> <span class="n">text</span><span class="p">[:</span><span class="n">col</span><span class="p">]</span> <span class="o">+</span> <span class="n">substring</span> <span class="o">+</span> <span class="n">text</span><span class="p">[</span><span class="n">col</span><span class="p">:]</span>
+        <span class="n">check_text</span> <span class="o">=</span> <span class="n">new_text</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ime_composition</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ime_start_index</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">comp_start</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_ime_start_index</span><span class="p">)</span>
+            <span class="n">comp_end</span> <span class="o">=</span> <span class="n">comp_start</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_ime_composition</span><span class="p">)</span>
+            <span class="n">line_start</span> <span class="o">=</span> <span class="n">cindex</span> <span class="o">-</span> <span class="n">col</span>
+            <span class="k">if</span> <span class="n">line_start</span> <span class="o">&lt;=</span> <span class="n">comp_start</span> <span class="ow">and</span> <span class="n">comp_end</span> <span class="o">&lt;=</span> <span class="n">line_start</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">):</span>
+                <span class="n">s</span><span class="p">,</span> <span class="n">e</span> <span class="o">=</span> <span class="n">comp_start</span> <span class="o">-</span> <span class="n">line_start</span><span class="p">,</span> <span class="n">comp_end</span> <span class="o">-</span> <span class="n">line_start</span>
+                <span class="n">line</span> <span class="o">=</span> <span class="n">text</span><span class="p">[:</span><span class="n">s</span><span class="p">]</span> <span class="o">+</span> <span class="n">text</span><span class="p">[</span><span class="n">e</span><span class="p">:]</span>
+                <span class="n">c</span> <span class="o">=</span> <span class="n">col</span> <span class="k">if</span> <span class="n">col</span> <span class="o">&lt;=</span> <span class="n">s</span> <span class="k">else</span> <span class="nb">max</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">col</span> <span class="o">-</span> <span class="p">(</span><span class="n">e</span> <span class="o">-</span> <span class="n">s</span><span class="p">))</span>
+                <span class="n">check_text</span> <span class="o">=</span> <span class="n">line</span><span class="p">[:</span><span class="n">c</span><span class="p">]</span> <span class="o">+</span> <span class="n">substring</span> <span class="o">+</span> <span class="n">line</span><span class="p">[</span><span class="n">c</span><span class="p">:]</span>
         <span class="k">if</span> <span class="n">mode</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">if</span> <span class="n">mode</span> <span class="o">==</span> <span class="s1">'int'</span><span class="p">:</span>
-                <span class="k">if</span> <span class="ow">not</span> <span class="n">re</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_insert_int_pat</span><span class="p">,</span> <span class="n">new_text</span><span class="p">):</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">re</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_insert_int_pat</span><span class="p">,</span> <span class="n">check_text</span><span class="p">):</span>
                     <span class="k">return</span>
             <span class="k">elif</span> <span class="n">mode</span> <span class="o">==</span> <span class="s1">'float'</span><span class="p">:</span>
-                <span class="k">if</span> <span class="ow">not</span> <span class="n">re</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_insert_float_pat</span><span class="p">,</span> <span class="n">new_text</span><span class="p">):</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">re</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_insert_float_pat</span><span class="p">,</span> <span class="n">check_text</span><span class="p">):</span>
                     <span class="k">return</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ime_composition</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_remove_ime_composition</span><span class="p">()</span>
+            <span class="n">_lines</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lines</span>
+            <span class="n">_lines_flags</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lines_flags</span>
+            <span class="n">col</span><span class="p">,</span> <span class="n">row</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">cursor</span>
+            <span class="n">cindex</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">cursor_index</span><span class="p">()</span>
+            <span class="n">text</span> <span class="o">=</span> <span class="n">_lines</span><span class="p">[</span><span class="n">row</span><span class="p">]</span>
+            <span class="n">new_text</span> <span class="o">=</span> <span class="n">text</span><span class="p">[:</span><span class="n">col</span><span class="p">]</span> <span class="o">+</span> <span class="n">substring</span> <span class="o">+</span> <span class="n">text</span><span class="p">[</span><span class="n">col</span><span class="p">:]</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_set_line_text</span><span class="p">(</span><span class="n">row</span><span class="p">,</span> <span class="n">new_text</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="n">len_str</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="ow">or</span> <span class="n">substring</span> <span class="o">==</span> <span class="sa">u</span><span class="s1">'</span><span class="se">\n</span><span class="s1">'</span> <span class="ow">or</span>\
@@ -1268,6 +1287,7 @@
 <span class="sd">        do_undo/ctrl+z. This function is automatically called when</span>
 <span class="sd">        `ctrl+r` keys are pressed.</span>
 <span class="sd">        '''</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_remove_ime_composition</span><span class="p">()</span>
         <span class="k">try</span><span class="p">:</span>
             <span class="n">x_item</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_redo</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
             <span class="n">undo_type</span> <span class="o">=</span> <span class="n">x_item</span><span class="p">[</span><span class="s1">'undo_command'</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
@@ -1308,6 +1328,7 @@
 <span class="sd">        call to reset_undo().</span>
 <span class="sd">        This function is automatically called when `ctrl+z` keys are pressed.</span>
 <span class="sd">        '''</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_remove_ime_composition</span><span class="p">()</span>
         <span class="k">try</span><span class="p">:</span>
             <span class="n">x_item</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_undo</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
             <span class="n">undo_type</span> <span class="o">=</span> <span class="n">x_item</span><span class="p">[</span><span class="s1">'undo_command'</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
@@ -1873,6 +1894,8 @@
         <span class="n">cc</span><span class="p">,</span> <span class="n">cr</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">cursor</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_selection</span><span class="p">:</span>
             <span class="k">return</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ime_composition</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_remove_ime_composition</span><span class="p">()</span>
         <span class="n">text</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">text</span>
         <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">((</span><span class="bp">self</span><span class="o">.</span><span class="n">_selection_from</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_selection_to</span><span class="p">))</span>
 
@@ -1936,7 +1959,6 @@
             <span class="c1"># allows smoother scrolling, noticeably</span>
             <span class="c1"># faster when dealing with large text.</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_update_graphics_selection</span><span class="p">()</span>
-            <span class="c1"># self._trigger_update_graphics()</span>
 
     <span class="c1">#</span>
     <span class="c1"># Touch control</span>
@@ -2810,6 +2832,8 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">_visible_lines_range</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_update_graphics_selection</span><span class="p">()</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ime_selection</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_update_graphics_ime</span><span class="p">()</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_draw_line</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
@@ -2914,7 +2938,26 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">_update_graphics_selection</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_selection</span><span class="p">:</span>
             <span class="k">return</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_draw_selection_range</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_selection_from</span><span class="p">,</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_selection_to</span><span class="p">,</span>
+            <span class="s1">'selection'</span><span class="p">,</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">selection_color</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_position_handles</span><span class="p">(</span><span class="s1">'both'</span><span class="p">)</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_update_graphics_ime</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">canvas</span><span class="o">.</span><span class="n">remove_group</span><span class="p">(</span><span class="s1">'ime_selection'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ime_selection</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_draw_selection_range</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_ime_selection</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_ime_selection</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span>
+            <span class="s1">'ime_selection'</span><span class="p">,</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">ime_selection_color</span>
+        <span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_draw_selection_range</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">start_idx</span><span class="p">,</span> <span class="n">end_idx</span><span class="p">,</span> <span class="n">group</span><span class="p">,</span> <span class="n">color</span><span class="p">):</span>
         <span class="c1"># local references to avoid dot lookups later</span>
         <span class="n">padding_left</span><span class="p">,</span> <span class="n">padding_top</span><span class="p">,</span> <span class="n">padding_right</span><span class="p">,</span> <span class="n">padding_bottom</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">padding</span>
         <span class="n">rects</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lines_rects</span>
@@ -2926,22 +2969,19 @@
         <span class="n">get_cursor_from_index</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_cursor_from_index</span>
         <span class="n">draw_selection</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_draw_selection</span>
         <span class="n">canvas_add</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">canvas</span><span class="o">.</span><span class="n">add</span>
-        <span class="n">selection_color</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">selection_color</span>
 
         <span class="c1"># selection borders</span>
-        <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">((</span><span class="bp">self</span><span class="o">.</span><span class="n">_selection_from</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_selection_to</span><span class="p">))</span>
+        <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">((</span><span class="n">start_idx</span><span class="p">,</span> <span class="n">end_idx</span><span class="p">))</span>
         <span class="n">selection_start_col</span><span class="p">,</span> <span class="n">selection_start_row</span> <span class="o">=</span> <span class="n">get_cursor_from_index</span><span class="p">(</span><span class="n">a</span><span class="p">)</span>
         <span class="n">selection_end_col</span><span class="p">,</span> <span class="n">selection_end_row</span> <span class="o">=</span> <span class="n">get_cursor_from_index</span><span class="p">(</span><span class="n">b</span><span class="p">)</span>
 
         <span class="n">dy</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">line_height</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">line_spacing</span>
-        <span class="n">x</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">x</span>
-        <span class="n">y</span> <span class="o">=</span> <span class="n">top</span> <span class="o">-</span> <span class="n">padding_top</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">scroll_y</span> <span class="o">-</span> <span class="n">selection_start_row</span> <span class="o">*</span> <span class="n">dy</span>
         <span class="n">width</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">width</span>
 
         <span class="n">miny</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">y</span> <span class="o">+</span> <span class="n">padding_bottom</span>
         <span class="n">maxy</span> <span class="o">=</span> <span class="n">top</span> <span class="o">-</span> <span class="n">padding_top</span> <span class="o">+</span> <span class="n">dy</span>
 
-        <span class="bp">self</span><span class="o">.</span><span class="n">canvas</span><span class="o">.</span><span class="n">remove_group</span><span class="p">(</span><span class="s1">'selection'</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">canvas</span><span class="o">.</span><span class="n">remove_group</span><span class="p">(</span><span class="n">group</span><span class="p">)</span>
         <span class="n">first_visible_line</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">floor</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">scroll_y</span> <span class="o">/</span> <span class="n">dy</span><span class="p">)</span>
         <span class="n">last_visible_line</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">ceil</span><span class="p">((</span><span class="bp">self</span><span class="o">.</span><span class="n">scroll_y</span> <span class="o">+</span> <span class="n">maxy</span> <span class="o">-</span> <span class="n">miny</span><span class="p">)</span> <span class="o">/</span> <span class="n">dy</span><span class="p">)</span>
         <span class="n">width_minus_padding</span> <span class="o">=</span> <span class="n">width</span> <span class="o">-</span> <span class="p">(</span><span class="n">padding_right</span> <span class="o">+</span> <span class="n">padding_left</span><span class="p">)</span>
@@ -2967,11 +3007,11 @@
                 <span class="n">width_minus_padding</span><span class="p">,</span>
                 <span class="n">padding_left</span><span class="p">,</span>
                 <span class="n">padding_right</span><span class="p">,</span>
-                <span class="n">x</span><span class="p">,</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">x</span><span class="p">,</span>
                 <span class="n">canvas_add</span><span class="p">,</span>
-                <span class="n">selection_color</span>
+                <span class="n">color</span><span class="p">,</span>
+                <span class="n">group</span><span class="o">=</span><span class="n">group</span>
             <span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_position_handles</span><span class="p">(</span><span class="s1">'both'</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_draw_selection</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
@@ -2989,7 +3029,8 @@
         <span class="n">padding_right</span><span class="p">,</span>
         <span class="n">x</span><span class="p">,</span>
         <span class="n">canvas_add</span><span class="p">,</span>
-        <span class="n">selection_color</span>
+        <span class="n">selection_color</span><span class="p">,</span>
+        <span class="n">group</span><span class="o">=</span><span class="s1">'selection'</span>
     <span class="p">):</span>
         <span class="n">selection_start_col</span><span class="p">,</span> <span class="n">selection_start_row</span> <span class="o">=</span> <span class="n">selection_start</span>
         <span class="n">selection_end_col</span><span class="p">,</span> <span class="n">selection_end_row</span> <span class="o">=</span> <span class="n">selection_end</span>
@@ -3024,12 +3065,12 @@
         <span class="k">if</span> <span class="n">beg</span> <span class="o">==</span> <span class="n">end</span><span class="p">:</span>
             <span class="k">return</span>
 
-        <span class="n">canvas_add</span><span class="p">(</span><span class="n">Color</span><span class="p">(</span><span class="o">*</span><span class="n">selection_color</span><span class="p">,</span> <span class="n">group</span><span class="o">=</span><span class="s1">'selection'</span><span class="p">))</span>
+        <span class="n">canvas_add</span><span class="p">(</span><span class="n">Color</span><span class="p">(</span><span class="o">*</span><span class="n">selection_color</span><span class="p">,</span> <span class="n">group</span><span class="o">=</span><span class="n">group</span><span class="p">))</span>
         <span class="n">canvas_add</span><span class="p">(</span>
             <span class="n">Rectangle</span><span class="p">(</span>
                 <span class="n">pos</span><span class="o">=</span><span class="p">(</span><span class="n">beg</span><span class="p">,</span> <span class="n">y</span><span class="p">),</span>
                 <span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="n">end</span> <span class="o">-</span> <span class="n">beg</span><span class="p">,</span> <span class="n">h</span><span class="p">),</span>
-                <span class="n">group</span><span class="o">=</span><span class="s1">'selection'</span>
+                <span class="n">group</span><span class="o">=</span><span class="n">group</span>
             <span class="p">)</span>
         <span class="p">)</span>
 
@@ -3496,14 +3537,18 @@
 
 
     <span class="k">def</span><span class="w"> </span><span class="nf">keyboard_on_textinput</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">window</span><span class="p">,</span> <span class="n">text</span><span class="p">):</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ime_composition</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_remove_ime_composition</span><span class="p">()</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_selection</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">delete_selection</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">insert_text</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
 
     <span class="c1"># current IME composition in progress by the IME system, or '' if nothing</span>
     <span class="n">_ime_composition</span> <span class="o">=</span> <span class="n">StringProperty</span><span class="p">(</span><span class="s1">''</span><span class="p">)</span>
-    <span class="c1"># cursor position of last IME event</span>
-    <span class="n">_ime_cursor</span> <span class="o">=</span> <span class="n">ListProperty</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">allownone</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="c1"># character index in self.text where the active IME composition starts</span>
+    <span class="n">_ime_start_index</span> <span class="o">=</span> <span class="n">NumericProperty</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">allownone</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="c1"># character range [start, end] of the highlighted IME clause, or None</span>
+    <span class="n">_ime_selection</span> <span class="o">=</span> <span class="n">ListProperty</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">allownone</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_bind_keyboard</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">_bind_keyboard</span><span class="p">()</span>
@@ -3512,36 +3557,95 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">_unbind_keyboard</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">_unbind_keyboard</span><span class="p">()</span>
         <span class="n">Window</span><span class="o">.</span><span class="n">unbind</span><span class="p">(</span><span class="n">on_textedit</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">window_on_textedit</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_remove_ime_composition</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_remove_ime_composition</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_ime_selection</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">canvas</span><span class="o">.</span><span class="n">remove_group</span><span class="p">(</span><span class="s1">'ime_selection'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ime_composition</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ime_start_index</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_ime_composition</span> <span class="o">=</span> <span class="s1">''</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_ime_start_index</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="k">return</span>
+        <span class="n">len_ime</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_ime_composition</span><span class="p">)</span>
+        <span class="n">start_ci</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_ime_start_index</span><span class="p">)</span>
+        <span class="n">end_ci</span> <span class="o">=</span> <span class="n">start_ci</span> <span class="o">+</span> <span class="n">len_ime</span>
+        <span class="k">if</span> <span class="n">start_ci</span> <span class="o">&gt;=</span> <span class="mi">0</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">text</span><span class="p">[</span><span class="n">start_ci</span><span class="p">:</span><span class="n">end_ci</span><span class="p">]</span> <span class="o">==</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ime_composition</span><span class="p">:</span>
+            <span class="k">def</span><span class="w"> </span><span class="nf">_adjust_bound</span><span class="p">(</span><span class="n">pos</span><span class="p">):</span>
+                <span class="k">if</span> <span class="n">pos</span> <span class="o">&gt;=</span> <span class="n">end_ci</span><span class="p">:</span>
+                    <span class="k">return</span> <span class="n">pos</span> <span class="o">-</span> <span class="n">len_ime</span>
+                <span class="k">if</span> <span class="n">pos</span> <span class="o">&gt;</span> <span class="n">start_ci</span><span class="p">:</span>
+                    <span class="k">return</span> <span class="n">start_ci</span>
+                <span class="k">return</span> <span class="n">pos</span>
+
+            <span class="n">cursor_ci</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">cursor_index</span><span class="p">()</span>
+            <span class="n">start</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_cursor_from_index</span><span class="p">(</span><span class="n">start_ci</span><span class="p">)</span>
+            <span class="n">finish</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_cursor_from_index</span><span class="p">(</span><span class="n">end_ci</span><span class="p">)</span>
+            <span class="n">cur_line</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_lines</span><span class="p">[</span><span class="n">start</span><span class="p">[</span><span class="mi">1</span><span class="p">]][:</span><span class="n">start</span><span class="p">[</span><span class="mi">0</span><span class="p">]]</span> <span class="o">+</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_lines</span><span class="p">[</span><span class="n">finish</span><span class="p">[</span><span class="mi">1</span><span class="p">]][</span><span class="n">finish</span><span class="p">[</span><span class="mi">0</span><span class="p">]:]</span>
+            <span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_set_line_text</span><span class="p">(</span><span class="n">start</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">cur_line</span><span class="p">)</span>
+            <span class="n">start_del</span><span class="p">,</span> <span class="n">finish_del</span><span class="p">,</span> <span class="n">lines</span><span class="p">,</span> <span class="n">lines_flags</span><span class="p">,</span> <span class="n">len_lines</span> <span class="o">=</span> \
+                <span class="bp">self</span><span class="o">.</span><span class="n">_get_line_from_cursor</span><span class="p">(</span>
+                    <span class="n">start</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">cur_line</span><span class="p">,</span>
+                    <span class="n">lines</span><span class="o">=</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_lines</span><span class="p">[:</span><span class="n">start</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+</span>
+                           <span class="bp">self</span><span class="o">.</span><span class="n">_lines</span><span class="p">[</span><span class="n">finish</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">:]),</span>
+                    <span class="n">lines_flags</span><span class="o">=</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_lines_flags</span><span class="p">[:</span><span class="n">start</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+</span>
+                                 <span class="bp">self</span><span class="o">.</span><span class="n">_lines_flags</span><span class="p">[</span><span class="n">finish</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">:])</span>
+                <span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_refresh_text_from_property</span><span class="p">(</span>
+                <span class="s1">'del'</span><span class="p">,</span> <span class="n">start_del</span><span class="p">,</span>
+                <span class="n">finish_del</span> <span class="o">+</span> <span class="p">(</span><span class="n">finish</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">start</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span>
+                <span class="n">lines</span><span class="p">,</span> <span class="n">lines_flags</span><span class="p">,</span> <span class="n">len_lines</span>
+            <span class="p">)</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_selection</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_selection_from</span> <span class="o">=</span> <span class="n">_adjust_bound</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_selection_from</span><span class="p">)</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_selection_to</span> <span class="o">=</span> <span class="n">_adjust_bound</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_selection_to</span><span class="p">)</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_update_selection</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_selection_finished</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">cursor</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_cursor_from_index</span><span class="p">(</span><span class="n">_adjust_bound</span><span class="p">(</span><span class="n">cursor_ci</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_ime_composition</span> <span class="o">=</span> <span class="s1">''</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_ime_start_index</span> <span class="o">=</span> <span class="kc">None</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">window_on_textedit</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">window</span><span class="p">,</span> <span class="n">ime_input</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_remove_ime_composition</span><span class="p">()</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">readonly</span><span class="p">:</span>
+            <span class="k">return</span>
         <span class="n">text_lines</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lines</span> <span class="ow">or</span> <span class="p">[</span><span class="s1">''</span><span class="p">]</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ime_composition</span><span class="p">:</span>
-            <span class="n">pcc</span><span class="p">,</span> <span class="n">pcr</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ime_cursor</span>
-            <span class="n">text</span> <span class="o">=</span> <span class="n">text_lines</span><span class="p">[</span><span class="n">pcr</span><span class="p">]</span>
-            <span class="n">len_ime</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_ime_composition</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">text</span><span class="p">[</span><span class="n">pcc</span> <span class="o">-</span> <span class="n">len_ime</span><span class="p">:</span><span class="n">pcc</span><span class="p">]</span> <span class="o">==</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ime_composition</span><span class="p">:</span>  <span class="c1"># always?</span>
-                <span class="n">remove_old_ime_text</span> <span class="o">=</span> <span class="n">text</span><span class="p">[:</span><span class="n">pcc</span> <span class="o">-</span> <span class="n">len_ime</span><span class="p">]</span> <span class="o">+</span> <span class="n">text</span><span class="p">[</span><span class="n">pcc</span><span class="p">:]</span>
-                <span class="n">ci</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">cursor_index</span><span class="p">()</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">_refresh_text_from_property</span><span class="p">(</span>
-                    <span class="s2">"insert"</span><span class="p">,</span>
-                    <span class="o">*</span><span class="bp">self</span><span class="o">.</span><span class="n">_get_line_from_cursor</span><span class="p">(</span><span class="n">pcr</span><span class="p">,</span> <span class="n">remove_old_ime_text</span><span class="p">)</span>
-                <span class="p">)</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">cursor</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_cursor_from_index</span><span class="p">(</span><span class="n">ci</span> <span class="o">-</span> <span class="n">len_ime</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="n">ime_input</span><span class="p">:</span>
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_selection</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">delete_selection</span><span class="p">()</span>
             <span class="n">cc</span><span class="p">,</span> <span class="n">cr</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">cursor</span>
+            <span class="n">comp_start_ci</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">cursor_index</span><span class="p">()</span>
             <span class="n">text</span> <span class="o">=</span> <span class="n">text_lines</span><span class="p">[</span><span class="n">cr</span><span class="p">]</span>
             <span class="n">new_text</span> <span class="o">=</span> <span class="n">text</span><span class="p">[:</span><span class="n">cc</span><span class="p">]</span> <span class="o">+</span> <span class="n">ime_input</span> <span class="o">+</span> <span class="n">text</span><span class="p">[</span><span class="n">cc</span><span class="p">:]</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_refresh_text_from_property</span><span class="p">(</span>
                 <span class="s2">"insert"</span><span class="p">,</span> <span class="o">*</span><span class="bp">self</span><span class="o">.</span><span class="n">_get_line_from_cursor</span><span class="p">(</span><span class="n">cr</span><span class="p">,</span> <span class="n">new_text</span><span class="p">)</span>
             <span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">cursor</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_cursor_from_index</span><span class="p">(</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">cursor_index</span><span class="p">()</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">ime_input</span><span class="p">)</span>
+            <span class="n">comp_end_cursor</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_cursor_from_index</span><span class="p">(</span>
+                <span class="n">comp_start_ci</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">ime_input</span><span class="p">)</span>
             <span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_ime_composition</span> <span class="o">=</span> <span class="n">ime_input</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_ime_cursor</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">cursor</span>
+            <span class="n">start</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">window</span><span class="p">,</span> <span class="s1">'textedit_start'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="n">length</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">window</span><span class="p">,</span> <span class="s1">'textedit_length'</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">start</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">cursor</span> <span class="o">=</span> <span class="n">comp_end_cursor</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_ime_selection</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">start</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">min</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">start</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">ime_input</span><span class="p">)))</span>
+                <span class="n">length</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">min</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">length</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">ime_input</span><span class="p">)</span> <span class="o">-</span> <span class="n">start</span><span class="p">))</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">cursor</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_cursor_from_index</span><span class="p">(</span>
+                    <span class="n">comp_start_ci</span> <span class="o">+</span> <span class="n">start</span>
+                <span class="p">)</span>
+                <span class="k">if</span> <span class="n">length</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">_ime_selection</span> <span class="o">=</span> <span class="p">[</span>
+                        <span class="n">comp_start_ci</span> <span class="o">+</span> <span class="n">start</span><span class="p">,</span>
+                        <span class="n">comp_start_ci</span> <span class="o">+</span> <span class="n">start</span> <span class="o">+</span> <span class="n">length</span>
+                    <span class="p">]</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">_ime_selection</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_ime_composition</span> <span class="o">=</span> <span class="n">ime_input</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_ime_start_index</span> <span class="o">=</span> <span class="n">comp_start_ci</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_update_graphics_ime</span><span class="p">()</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">on__hint_text</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">instance</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_refresh_hint_text</span><span class="p">()</span>
@@ -3856,6 +3960,17 @@
 
 <span class="sd">    :attr:`scroll_y` is a :class:`~kivy.properties.NumericProperty` and</span>
 <span class="sd">    defaults to 0.</span>
+<span class="sd">    '''</span>
+
+    <span class="n">ime_selection_color</span> <span class="o">=</span> <span class="n">ColorProperty</span><span class="p">([</span><span class="mf">0.1843</span><span class="p">,</span> <span class="mf">0.6549</span><span class="p">,</span> <span class="mf">0.8313</span><span class="p">,</span> <span class="mf">.3</span><span class="p">])</span>
+<span class="w">    </span><span class="sd">'''Color of the highlighted IME composition clause, in (r, g, b, a)</span>
+<span class="sd">    format.</span>
+
+<span class="sd">    .. versionadded:: 3.0.0</span>
+
+<span class="sd">    :attr:`ime_selection_color` is a</span>
+<span class="sd">    :class:`~kivy.properties.ColorProperty` and defaults to</span>
+<span class="sd">    ``[0.1843, 0.6549, 0.8313, .3]``.</span>
 <span class="sd">    '''</span>
 
     <span class="n">selection_color</span> <span class="o">=</span> <span class="n">ColorProperty</span><span class="p">([</span><span class="mf">0.1843</span><span class="p">,</span> <span class="mf">0.6549</span><span class="p">,</span> <span class="mf">0.8313</span><span class="p">,</span> <span class="mf">.5</span><span class="p">])</span>
