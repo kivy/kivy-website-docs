@@ -752,12 +752,35 @@ via the ThorVG image provider (<code class="docutils literal notranslate"><span 
 <p>When an SVG file has no intrinsic width/height, it is rasterized at
 this size. When the native size is smaller than this value, the image
 is scaled up proportionally so that no dimension falls below
-<code class="docutils literal notranslate"><span class="pre">default_size</span></code>. This prevents blurry upscaling when an SVG icon is
-displayed larger than its declared size.</p>
+<code class="docutils literal notranslate"><span class="pre">default_size</span></code>, subject to <code class="docutils literal notranslate"><span class="pre">max_size</span></code>. This prevents blurry
+upscaling when an SVG icon is displayed larger than its declared
+size.</p>
 <p>To override for a specific image, use the URI syntax:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Image</span><span class="p">(</span><span class="n">source</span><span class="o">=</span><span class="s1">'@image_provider:thorvg_svg[size=256](icon.svg)'</span><span class="p">)</span>
 </pre></div>
 </div>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.0.0.</span></p>
+</div>
+</dd>
+<dt><cite>max_size</cite>: int, defaults to 4096</dt><dd><p>The maximum rasterization size (in pixels) along the longest axis when
+loading SVG files via the SVG image providers (<code class="docutils literal notranslate"><span class="pre">img_thorvg_svg</span></code> and
+<code class="docutils literal notranslate"><span class="pre">img_resvg_svg</span></code>).</p>
+<p>After applying the minimum floor (<code class="docutils literal notranslate"><span class="pre">default_size</span></code> or the URI
+<code class="docutils literal notranslate"><span class="pre">[size=N]</span></code> parameter), images whose longest dimension exceeds
+<code class="docutils literal notranslate"><span class="pre">max_size</span></code> are scaled down proportionally so that
+<code class="docutils literal notranslate"><span class="pre">max(width,</span> <span class="pre">height)</span> <span class="pre">&lt;=</span> <span class="pre">max_size</span></code>. This prevents unbounded memory
+allocations when loading SVGs with very large declared dimensions.</p>
+<p>The default is within the texture size limit of most GPUs. Lower
+<code class="docutils literal notranslate"><span class="pre">max_size</span></code> for devices with a smaller limit.</p>
+<p>Set <code class="docutils literal notranslate"><span class="pre">max_size</span></code> to <code class="docutils literal notranslate"><span class="pre">0</span></code> to disable the cap and rasterize at the full
+requested size.</p>
+<p>The cap bounds the texture, not the display. An
+<a class="reference internal" href="api-kivy.uix.image.html#kivy.uix.image.Image" title="kivy.uix.image.Image"><code class="xref py py-class docutils literal notranslate"><span class="pre">Image</span></code></a> keeps its default <code class="docutils literal notranslate"><span class="pre">fit_mode</span></code> of
+<code class="docutils literal notranslate"><span class="pre">&quot;scale-down&quot;</span></code>, so an SVG that asked for more than the cap is shown
+at the capped size rather than enlarged again.
+<a class="reference internal" href="api-kivy.uix.svg.html#kivy.uix.svg.SvgWidget" title="kivy.uix.svg.SvgWidget"><code class="xref py py-class docutils literal notranslate"><span class="pre">SvgWidget</span></code></a> rasterizes through its own path and
+is not affected by this setting.</p>
 <div class="versionadded">
 <p><span class="versionmodified added">Added in version 3.0.0.</span></p>
 </div>
@@ -776,7 +799,8 @@ arguments.</p>
 </dl>
 <div class="versionadded">
 <p><span class="versionmodified added">Added in version 3.0.0: </span><cite>alpha_size</cite> have been added to the <cite>graphics</cite> section.
-The <cite>svg</cite> section has been added with the <code class="docutils literal notranslate"><span class="pre">default_size</span></code> option.</p>
+The <cite>svg</cite> section has been added with the <code class="docutils literal notranslate"><span class="pre">default_size</span></code> and
+<code class="docutils literal notranslate"><span class="pre">max_size</span></code> options.</p>
 </div>
 <div class="versionadded">
 <p><span class="versionmodified added">Added in version 2.2.0: </span><cite>always_on_top</cite> have been added to the <cite>graphics</cite> section.
@@ -1038,7 +1062,7 @@ Overwrite any existing values if overwrite is True.</p>
 <!--
 <div class="footer">
     &copy; Copyright 2010-2026, Kivy Team and other contributors.
-    Last updated on Dec 16, 2026.
+    Last updated on Dec 17, 2026.
     Created using Sphinx 9.1.0.
 </div>
 -->

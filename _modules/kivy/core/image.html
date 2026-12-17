@@ -556,7 +556,13 @@
 
 <span class="sd">The ``size`` parameter sets the minimum rasterization size in pixels for</span>
 <span class="sd">``thorvg_svg`` and ``resvg_svg``, overriding the ``[svg] default_size``</span>
-<span class="sd">configuration setting::</span>
+<span class="sd">configuration setting. The result is still capped at ``[svg] max_size``</span>
+<span class="sd">(``4096`` by default), so a request that would exceed the cap, either</span>
+<span class="sd">because ``size`` is larger or because the aspect ratio pushes the longer</span>
+<span class="sd">side past it, is scaled down and a debug message reports the capped size.</span>
+<span class="sd">Set ``[svg] max_size`` to ``0`` to remove the cap.</span>
+
+<span class="sd">For example, to rasterize at a minimum of 256 pixels::</span>
 
 <span class="sd">    @image_provider:thorvg_svg[size=256](icons/house.svg)</span>
 <span class="sd">    @image_provider:resvg_svg[size=256](icons/house.svg)</span>
@@ -2011,15 +2017,28 @@
     <span class="k">return</span> <span class="n">Image</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">filename</span><span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_apply_min_raster_size</span><span class="p">(</span><span class="n">w</span><span class="p">,</span> <span class="n">h</span><span class="p">,</span> <span class="n">min_size</span><span class="o">=</span><span class="mi">512</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Scale up to the minimum raster size while preserving aspect ratio."""</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_apply_min_raster_size</span><span class="p">(</span><span class="n">w</span><span class="p">,</span> <span class="n">h</span><span class="p">,</span> <span class="n">min_size</span><span class="o">=</span><span class="mi">512</span><span class="p">,</span> <span class="n">max_size</span><span class="o">=</span><span class="mi">4096</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Clamp raster dimensions to ``[min_size, max_size]`` preserving aspect ratio.</span>
+
+<span class="sd">    Applies the ``min_size`` floor first (scaling up if either axis is smaller</span>
+<span class="sd">    than ``min_size``), then caps the longest axis at ``max_size`` when</span>
+<span class="sd">    ``max_size`` is positive, returning integer dimensions of at least 1.</span>
+<span class="sd">    """</span>
     <span class="k">if</span> <span class="n">w</span> <span class="o">&lt;=</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">h</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">min_size</span><span class="p">,</span> <span class="n">min_size</span>
-    <span class="k">if</span> <span class="n">w</span> <span class="o">&gt;=</span> <span class="n">min_size</span> <span class="ow">and</span> <span class="n">h</span> <span class="o">&gt;=</span> <span class="n">min_size</span><span class="p">:</span>
-        <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">w</span><span class="p">),</span> <span class="nb">int</span><span class="p">(</span><span class="n">h</span><span class="p">)</span>
-    <span class="n">scale</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">min_size</span> <span class="o">/</span> <span class="n">w</span><span class="p">,</span> <span class="n">min_size</span> <span class="o">/</span> <span class="n">h</span><span class="p">)</span>
-    <span class="c1"># round(), not int(): min_size / w * w can land just below min_size.</span>
-    <span class="k">return</span> <span class="nb">round</span><span class="p">(</span><span class="n">w</span> <span class="o">*</span> <span class="n">scale</span><span class="p">),</span> <span class="nb">round</span><span class="p">(</span><span class="n">h</span> <span class="o">*</span> <span class="n">scale</span><span class="p">)</span>
+        <span class="n">w</span><span class="p">,</span> <span class="n">h</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">min_size</span><span class="p">),</span> <span class="nb">int</span><span class="p">(</span><span class="n">min_size</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">w</span> <span class="o">&lt;</span> <span class="n">min_size</span> <span class="ow">or</span> <span class="n">h</span> <span class="o">&lt;</span> <span class="n">min_size</span><span class="p">:</span>
+        <span class="n">scale</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">min_size</span> <span class="o">/</span> <span class="n">w</span><span class="p">,</span> <span class="n">min_size</span> <span class="o">/</span> <span class="n">h</span><span class="p">)</span>
+        <span class="c1"># round(), not int(): min_size / w * w can land just below min_size.</span>
+        <span class="n">w</span><span class="p">,</span> <span class="n">h</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="n">w</span> <span class="o">*</span> <span class="n">scale</span><span class="p">),</span> <span class="nb">round</span><span class="p">(</span><span class="n">h</span> <span class="o">*</span> <span class="n">scale</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">w</span><span class="p">,</span> <span class="n">h</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">w</span><span class="p">),</span> <span class="nb">int</span><span class="p">(</span><span class="n">h</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">max_size</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">max_size</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="nb">max</span><span class="p">(</span><span class="n">w</span><span class="p">,</span> <span class="n">h</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">max_size</span><span class="p">:</span>
+        <span class="n">scale</span> <span class="o">=</span> <span class="n">max_size</span> <span class="o">/</span> <span class="nb">max</span><span class="p">(</span><span class="n">w</span><span class="p">,</span> <span class="n">h</span><span class="p">)</span>
+        <span class="n">w</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">min</span><span class="p">(</span><span class="n">max_size</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">w</span> <span class="o">*</span> <span class="n">scale</span><span class="p">)))</span>
+        <span class="n">h</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">min</span><span class="p">(</span><span class="n">max_size</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">h</span> <span class="o">*</span> <span class="n">scale</span><span class="p">)))</span>
+
+    <span class="k">return</span> <span class="n">w</span><span class="p">,</span> <span class="n">h</span>
 
 
 <span class="c1"># load image loaders</span>
@@ -2067,7 +2086,7 @@
 <!--
 <div class="footer">
     &copy; Copyright 2010-2026, Kivy Team and other contributors.
-    Last updated on Dec 16, 2026.
+    Last updated on Dec 17, 2026.
     Created using Sphinx 9.1.0.
 </div>
 -->

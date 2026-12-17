@@ -501,6 +501,15 @@ the <code class="docutils literal notranslate"><span class="pre">&#64;image_prov
 </div>
 <p>This is useful when you know the maximum display size and want to avoid
 rasterizing at the full 512-pixel default for small icons.</p>
+<p>Whatever the requested size, the texture is capped at <code class="docutils literal notranslate"><span class="pre">[svg]</span> <span class="pre">max_size</span></code>
+(<code class="docutils literal notranslate"><span class="pre">4096</span></code> pixels on the longest side by default), so an SVG with very large
+declared dimensions cannot allocate an unbounded buffer. The default is within
+the texture size limit of most GPUs; lower <code class="docutils literal notranslate"><span class="pre">max_size</span></code> for devices with a
+smaller limit. The cap bounds the texture, not the widget: with the default
+<code class="docutils literal notranslate"><span class="pre">fit_mode</span></code> of <code class="docutils literal notranslate"><span class="pre">&quot;scale-down&quot;</span></code> the image is shown at the capped size rather
+than enlarged again. Set <code class="docutils literal notranslate"><span class="pre">[svg]</span> <span class="pre">max_size</span></code> to <code class="docutils literal notranslate"><span class="pre">0</span></code> to disable the cap.
+<a class="reference internal" href="api-kivy.uix.svg.html#kivy.uix.svg.SvgWidget" title="kivy.uix.svg.SvgWidget"><code class="xref py py-class docutils literal notranslate"><span class="pre">SvgWidget</span></code></a> rasterizes through its own path and is not
+affected by this setting.</p>
 </section>
 </section>
 <dl class="py class">
@@ -811,7 +820,7 @@ up-to-date. Use self.texture.size instead.</p>
 <!--
 <div class="footer">
     &copy; Copyright 2010-2026, Kivy Team and other contributors.
-    Last updated on Dec 16, 2026.
+    Last updated on Dec 17, 2026.
     Created using Sphinx 9.1.0.
 </div>
 -->

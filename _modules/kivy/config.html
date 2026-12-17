@@ -735,12 +735,39 @@
 <span class="sd">        When an SVG file has no intrinsic width/height, it is rasterized at</span>
 <span class="sd">        this size. When the native size is smaller than this value, the image</span>
 <span class="sd">        is scaled up proportionally so that no dimension falls below</span>
-<span class="sd">        ``default_size``. This prevents blurry upscaling when an SVG icon is</span>
-<span class="sd">        displayed larger than its declared size.</span>
+<span class="sd">        ``default_size``, subject to ``max_size``. This prevents blurry</span>
+<span class="sd">        upscaling when an SVG icon is displayed larger than its declared</span>
+<span class="sd">        size.</span>
 
 <span class="sd">        To override for a specific image, use the URI syntax::</span>
 
 <span class="sd">            Image(source='@image_provider:thorvg_svg[size=256](icon.svg)')</span>
+
+<span class="sd">        .. versionadded:: 3.0.0</span>
+
+<span class="sd">    `max_size`: int, defaults to 4096</span>
+<span class="sd">        The maximum rasterization size (in pixels) along the longest axis when</span>
+<span class="sd">        loading SVG files via the SVG image providers (``img_thorvg_svg`` and</span>
+<span class="sd">        ``img_resvg_svg``).</span>
+
+<span class="sd">        After applying the minimum floor (``default_size`` or the URI</span>
+<span class="sd">        ``[size=N]`` parameter), images whose longest dimension exceeds</span>
+<span class="sd">        ``max_size`` are scaled down proportionally so that</span>
+<span class="sd">        ``max(width, height) &lt;= max_size``. This prevents unbounded memory</span>
+<span class="sd">        allocations when loading SVGs with very large declared dimensions.</span>
+
+<span class="sd">        The default is within the texture size limit of most GPUs. Lower</span>
+<span class="sd">        ``max_size`` for devices with a smaller limit.</span>
+
+<span class="sd">        Set ``max_size`` to ``0`` to disable the cap and rasterize at the full</span>
+<span class="sd">        requested size.</span>
+
+<span class="sd">        The cap bounds the texture, not the display. An</span>
+<span class="sd">        :class:`~kivy.uix.image.Image` keeps its default ``fit_mode`` of</span>
+<span class="sd">        ``"scale-down"``, so an SVG that asked for more than the cap is shown</span>
+<span class="sd">        at the capped size rather than enlarged again.</span>
+<span class="sd">        :class:`~kivy.uix.svg.SvgWidget` rasterizes through its own path and</span>
+<span class="sd">        is not affected by this setting.</span>
 
 <span class="sd">        .. versionadded:: 3.0.0</span>
 
@@ -756,7 +783,8 @@
 
 <span class="sd">.. versionadded:: 3.0.0</span>
 <span class="sd">    `alpha_size` have been added to the `graphics` section.</span>
-<span class="sd">    The `svg` section has been added with the ``default_size`` option.</span>
+<span class="sd">    The `svg` section has been added with the ``default_size`` and</span>
+<span class="sd">    ``max_size`` options.</span>
 
 <span class="sd">.. versionadded:: 2.2.0</span>
 <span class="sd">    `always_on_top` have been added to the `graphics` section.</span>
@@ -821,7 +849,7 @@
 <span class="n">_is_rpi</span> <span class="o">=</span> <span class="n">exists</span><span class="p">(</span><span class="s1">'/opt/vc/include/bcm_host.h'</span><span class="p">)</span>
 
 <span class="c1"># Version number of current configuration format</span>
-<span class="n">KIVY_CONFIG_VERSION</span> <span class="o">=</span> <span class="mi">29</span>
+<span class="n">KIVY_CONFIG_VERSION</span> <span class="o">=</span> <span class="mi">30</span>
 
 <span class="n">Config</span> <span class="o">=</span> <span class="kc">None</span>
 <span class="sd">'''The default Kivy configuration object. This is a :class:`ConfigParser`</span>
@@ -1418,6 +1446,9 @@
             <span class="p">)</span>
             <span class="n">Config</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s1">'svg'</span><span class="p">,</span> <span class="s1">'default_size'</span><span class="p">,</span> <span class="s1">'512'</span><span class="p">)</span>
 
+        <span class="k">elif</span> <span class="n">version</span> <span class="o">==</span> <span class="mi">29</span><span class="p">:</span>
+            <span class="n">Config</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s1">'svg'</span><span class="p">,</span> <span class="s1">'max_size'</span><span class="p">,</span> <span class="s1">'4096'</span><span class="p">)</span>
+
         <span class="c1"># WARNING: When adding a new version migration here,</span>
         <span class="c1"># don't forget to increment KIVY_CONFIG_VERSION !</span>
         <span class="k">else</span><span class="p">:</span>
@@ -1492,7 +1523,7 @@
 <!--
 <div class="footer">
     &copy; Copyright 2010-2026, Kivy Team and other contributors.
-    Last updated on Dec 16, 2026.
+    Last updated on Dec 17, 2026.
     Created using Sphinx 9.1.0.
 </div>
 -->

@@ -615,7 +615,12 @@ name and the path. Parameters are <code class="docutils literal notranslate"><sp
 </div>
 <p>The <code class="docutils literal notranslate"><span class="pre">size</span></code> parameter sets the minimum rasterization size in pixels for
 <code class="docutils literal notranslate"><span class="pre">thorvg_svg</span></code> and <code class="docutils literal notranslate"><span class="pre">resvg_svg</span></code>, overriding the <code class="docutils literal notranslate"><span class="pre">[svg]</span> <span class="pre">default_size</span></code>
-configuration setting:</p>
+configuration setting. The result is still capped at <code class="docutils literal notranslate"><span class="pre">[svg]</span> <span class="pre">max_size</span></code>
+(<code class="docutils literal notranslate"><span class="pre">4096</span></code> by default), so a request that would exceed the cap, either
+because <code class="docutils literal notranslate"><span class="pre">size</span></code> is larger or because the aspect ratio pushes the longer
+side past it, is scaled down and a debug message reports the capped size.
+Set <code class="docutils literal notranslate"><span class="pre">[svg]</span> <span class="pre">max_size</span></code> to <code class="docutils literal notranslate"><span class="pre">0</span></code> to remove the cap.</p>
+<p>For example, to rasterize at a minimum of 256 pixels:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="nd">@image_provider</span><span class="p">:</span><span class="n">thorvg_svg</span><span class="p">[</span><span class="n">size</span><span class="o">=</span><span class="mi">256</span><span class="p">](</span><span class="n">icons</span><span class="o">/</span><span class="n">house</span><span class="o">.</span><span class="n">svg</span><span class="p">)</span>
 <span class="nd">@image_provider</span><span class="p">:</span><span class="n">resvg_svg</span><span class="p">[</span><span class="n">size</span><span class="o">=</span><span class="mi">256</span><span class="p">](</span><span class="n">icons</span><span class="o">/</span><span class="n">house</span><span class="o">.</span><span class="n">svg</span><span class="p">)</span>
 </pre></div>
@@ -1113,7 +1118,7 @@ The container will always have at least the mipmap level 0.</p>
 <!--
 <div class="footer">
     &copy; Copyright 2010-2026, Kivy Team and other contributors.
-    Last updated on Dec 16, 2026.
+    Last updated on Dec 17, 2026.
     Created using Sphinx 9.1.0.
 </div>
 -->
