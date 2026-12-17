@@ -542,17 +542,39 @@ to the <a class="reference internal" href="../api-kivy.uix.widget.html#widget-ev
 </section>
 <section id="creating-custom-events">
 <h2>Creating custom events<a class="headerlink" href="#creating-custom-events" title="Link to this heading">¶</a></h2>
-<p>To create an event dispatcher with custom events, you need to register the name
-of the event in the class and then create a method of the same name.</p>
-<p>See the following example:</p>
+<p>To create custom events, declare their names on a class derived from
+<a class="reference internal" href="../api-kivy.event.html#kivy.event.EventDispatcher" title="kivy.event.EventDispatcher"><code class="xref py py-class docutils literal notranslate"><span class="pre">EventDispatcher</span></code></a> and define a method of the same name.
+The method is the default handler.</p>
+<p>Declare the names with the
+<a class="reference internal" href="../api-kivy.event.html#kivy.event.EventDispatcher.__events__" title="kivy.event.EventDispatcher.__events__"><code class="xref py py-attr docutils literal notranslate"><span class="pre">__events__</span></code></a> class attribute:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">MyEventDispatcher</span><span class="p">(</span><span class="n">EventDispatcher</span><span class="p">):</span>
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">register_event_type</span><span class="p">(</span><span class="s1">'on_test'</span><span class="p">)</span>
-        <span class="nb">super</span><span class="p">(</span><span class="n">MyEventDispatcher</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">__events__</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'on_test'</span><span class="p">,)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">do_something</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
         <span class="c1"># when do_something is called, the 'on_test' event will be</span>
         <span class="c1"># dispatched with the value</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">dispatch</span><span class="p">(</span><span class="s1">'on_test'</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">on_test</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">):</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"I am dispatched"</span><span class="p">,</span> <span class="n">args</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Each name in <code class="docutils literal notranslate"><span class="pre">__events__</span></code> must start with <code class="docutils literal notranslate"><span class="pre">on_</span></code>. When the first instance
+of a class is created, <a class="reference internal" href="../api-kivy.event.html#kivy.event.EventDispatcher" title="kivy.event.EventDispatcher"><code class="xref py py-class docutils literal notranslate"><span class="pre">EventDispatcher</span></code></a> collects
+<code class="docutils literal notranslate"><span class="pre">__events__</span></code> from that class and its bases, skips duplicate names, and
+registers the events on the instance. Every later instance of the class is
+registered for those same events. A subclass lists only the events it
+introduces.</p>
+<p>To register an event on one instance, call
+<a class="reference internal" href="../api-kivy.event.html#kivy.event.EventDispatcher.register_event_type" title="kivy.event.EventDispatcher.register_event_type"><code class="xref py py-meth docutils literal notranslate"><span class="pre">register_event_type()</span></code></a> from <code class="docutils literal notranslate"><span class="pre">__init__</span></code>.
+The name must start with <code class="docutils literal notranslate"><span class="pre">on_</span></code>, and the class must still define the
+default handler:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">MyEventDispatcher</span><span class="p">(</span><span class="n">EventDispatcher</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">register_event_type</span><span class="p">(</span><span class="s1">'on_test'</span><span class="p">)</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">do_something</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">dispatch</span><span class="p">(</span><span class="s1">'on_test'</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">on_test</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">):</span>
