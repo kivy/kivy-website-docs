@@ -934,7 +934,7 @@
             <span class="s1">'mode'</span><span class="p">:</span> <span class="s1">'unknown'</span><span class="p">,</span>
             <span class="s1">'time'</span><span class="p">:</span> <span class="n">touch</span><span class="o">.</span><span class="n">time_start</span><span class="p">}</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_change_touch_mode_ev</span> <span class="o">=</span> <span class="n">Clock</span><span class="o">.</span><span class="n">schedule_once</span><span class="p">(</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_change_touch_mode</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">scroll_timeout</span> <span class="o">/</span> <span class="mf">1000.</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_change_touch_mode_from_clock</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">scroll_timeout</span> <span class="o">/</span> <span class="mf">1000.</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">touch_mode_change</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="k">return</span> <span class="kc">True</span></div>
 
@@ -1018,6 +1018,22 @@
             <span class="n">touch</span><span class="o">.</span><span class="n">grab_current</span> <span class="o">=</span> <span class="n">x</span>
             <span class="nb">super</span><span class="p">(</span><span class="n">Carousel</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="n">on_touch_up</span><span class="p">(</span><span class="n">touch</span><span class="p">)</span>
         <span class="n">touch</span><span class="o">.</span><span class="n">grab_current</span> <span class="o">=</span> <span class="kc">None</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_change_touch_mode_from_clock</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">largs</span><span class="p">):</span>
+        <span class="c1"># The Clock runs outside the touch dispatch, when the touch is back in</span>
+        <span class="c1"># window coordinates, while on_touch_move calls _change_touch_mode with</span>
+        <span class="c1"># the touch already in our parent's coordinates. Only this path has to</span>
+        <span class="c1"># convert before the slides see the touch.</span>
+        <span class="n">touch</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_touch</span>
+        <span class="k">if</span> <span class="n">touch</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">parent</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_change_touch_mode</span><span class="p">()</span>
+            <span class="k">return</span>
+        <span class="n">touch</span><span class="o">.</span><span class="n">push</span><span class="p">()</span>
+        <span class="n">touch</span><span class="o">.</span><span class="n">apply_transform_2d</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">to_widget</span><span class="p">)</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_change_touch_mode</span><span class="p">()</span>
+        <span class="k">finally</span><span class="p">:</span>
+            <span class="n">touch</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_change_touch_mode</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">largs</span><span class="p">):</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_touch</span><span class="p">:</span>
@@ -1107,7 +1123,7 @@
 <!--
 <div class="footer">
     &copy; Copyright 2010-2026, Kivy Team and other contributors.
-    Last updated on Dec 17, 2026.
+    Last updated on Dec 18, 2026.
     Created using Sphinx 9.1.0.
 </div>
 -->

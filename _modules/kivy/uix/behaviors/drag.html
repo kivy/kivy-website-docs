@@ -533,7 +533,7 @@
             <span class="s1">'mode'</span><span class="p">:</span> <span class="s1">'unknown'</span><span class="p">,</span>
             <span class="s1">'dx'</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
             <span class="s1">'dy'</span><span class="p">:</span> <span class="mi">0</span><span class="p">}</span>
-        <span class="n">Clock</span><span class="o">.</span><span class="n">schedule_once</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_change_touch_mode</span><span class="p">,</span>
+        <span class="n">Clock</span><span class="o">.</span><span class="n">schedule_once</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_change_drag_touch_mode</span><span class="p">,</span>
                             <span class="bp">self</span><span class="o">.</span><span class="n">drag_timeout</span> <span class="o">/</span> <span class="mf">1000.</span><span class="p">)</span>
         <span class="k">return</span> <span class="kc">True</span>
 
@@ -570,26 +570,52 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">_drag_touch</span> <span class="o">=</span> <span class="kc">None</span>
             <span class="n">ud</span> <span class="o">=</span> <span class="n">touch</span><span class="o">.</span><span class="n">ud</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_get_uid</span><span class="p">()]</span>
             <span class="k">if</span> <span class="n">ud</span><span class="p">[</span><span class="s1">'mode'</span><span class="p">]</span> <span class="o">==</span> <span class="s1">'unknown'</span><span class="p">:</span>
+                <span class="c1"># Remember where the finger lifted, in our parent's</span>
+                <span class="c1"># coordinates, in case we have no parent by the time the</span>
+                <span class="c1"># delayed release runs. Everything the hit test reads comes</span>
+                <span class="c1"># along, or a tap looks like a drag of the parent's offset.</span>
+                <span class="n">parent_xy</span> <span class="o">=</span> <span class="p">{</span>
+                    <span class="n">name</span><span class="p">:</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">touch</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
+                    <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'x'</span><span class="p">,</span> <span class="s1">'y'</span><span class="p">,</span> <span class="s1">'pos'</span><span class="p">,</span> <span class="s1">'px'</span><span class="p">,</span> <span class="s1">'py'</span><span class="p">,</span> <span class="s1">'ox'</span><span class="p">,</span> <span class="s1">'oy'</span><span class="p">,</span>
+                                 <span class="s1">'dx'</span><span class="p">,</span> <span class="s1">'dy'</span><span class="p">)}</span>
                 <span class="nb">super</span><span class="p">(</span><span class="n">DragBehavior</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="n">on_touch_down</span><span class="p">(</span><span class="n">touch</span><span class="p">)</span>
-                <span class="n">Clock</span><span class="o">.</span><span class="n">schedule_once</span><span class="p">(</span><span class="n">partial</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_do_touch_up</span><span class="p">,</span> <span class="n">touch</span><span class="p">),</span> <span class="mf">.1</span><span class="p">)</span>
+                <span class="n">Clock</span><span class="o">.</span><span class="n">schedule_once</span><span class="p">(</span>
+                    <span class="n">partial</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_do_drag_touch_up</span><span class="p">,</span> <span class="n">touch</span><span class="p">,</span> <span class="n">parent_xy</span><span class="p">),</span> <span class="mf">.1</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_drag_touch</span> <span class="ow">is</span> <span class="ow">not</span> <span class="n">touch</span><span class="p">:</span>
                 <span class="nb">super</span><span class="p">(</span><span class="n">DragBehavior</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="n">on_touch_up</span><span class="p">(</span><span class="n">touch</span><span class="p">)</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_uid</span><span class="p">()</span> <span class="ow">in</span> <span class="n">touch</span><span class="o">.</span><span class="n">ud</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">_do_touch_up</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">touch</span><span class="p">,</span> <span class="o">*</span><span class="n">largs</span><span class="p">):</span>
-        <span class="nb">super</span><span class="p">(</span><span class="n">DragBehavior</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="n">on_touch_up</span><span class="p">(</span><span class="n">touch</span><span class="p">)</span>
-        <span class="c1"># don't forget about grab event!</span>
-        <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">touch</span><span class="o">.</span><span class="n">grab_list</span><span class="p">[:]:</span>
-            <span class="n">touch</span><span class="o">.</span><span class="n">grab_list</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
-            <span class="n">x</span> <span class="o">=</span> <span class="n">x</span><span class="p">()</span>
-            <span class="k">if</span> <span class="ow">not</span> <span class="n">x</span><span class="p">:</span>
-                <span class="k">continue</span>
-            <span class="n">touch</span><span class="o">.</span><span class="n">grab_current</span> <span class="o">=</span> <span class="n">x</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_do_drag_touch_up</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">touch</span><span class="p">,</span> <span class="n">parent_xy</span><span class="p">,</span> <span class="o">*</span><span class="n">largs</span><span class="p">):</span>
+        <span class="c1"># This runs from the Clock, when the touch is back in window</span>
+        <span class="c1"># coordinates. Convert it to our current parent, which may not be</span>
+        <span class="c1"># the one the finger lifted in. With no parent left, put back the</span>
+        <span class="c1"># position saved at the lift, all of it: leaving px, ox and pos in</span>
+        <span class="c1"># window coordinates makes a tap read as a drag of the parent's offset.</span>
+        <span class="n">touch</span><span class="o">.</span><span class="n">push</span><span class="p">()</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">parent</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">touch</span><span class="o">.</span><span class="n">apply_transform_2d</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">to_widget</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">parent_xy</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                <span class="nb">setattr</span><span class="p">(</span><span class="n">touch</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+        <span class="k">try</span><span class="p">:</span>
             <span class="nb">super</span><span class="p">(</span><span class="n">DragBehavior</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="n">on_touch_up</span><span class="p">(</span><span class="n">touch</span><span class="p">)</span>
-        <span class="n">touch</span><span class="o">.</span><span class="n">grab_current</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="c1"># don't forget about grab event!</span>
+            <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">touch</span><span class="o">.</span><span class="n">grab_list</span><span class="p">[:]:</span>
+                <span class="n">touch</span><span class="o">.</span><span class="n">grab_list</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+                <span class="n">x</span> <span class="o">=</span> <span class="n">x</span><span class="p">()</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">x</span><span class="p">:</span>
+                    <span class="k">continue</span>
+                <span class="n">touch</span><span class="o">.</span><span class="n">grab_current</span> <span class="o">=</span> <span class="n">x</span>
+                <span class="nb">super</span><span class="p">(</span><span class="n">DragBehavior</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="n">on_touch_up</span><span class="p">(</span><span class="n">touch</span><span class="p">)</span>
+        <span class="k">finally</span><span class="p">:</span>
+            <span class="n">touch</span><span class="o">.</span><span class="n">grab_current</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="n">touch</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">_change_touch_mode</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">largs</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_change_drag_touch_mode</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">largs</span><span class="p">):</span>
+        <span class="c1"># Not _change_touch_mode: Carousel and ScrollView schedule a method of</span>
+        <span class="c1"># that name for their own touch, and in a class mixed with either of</span>
+        <span class="c1"># them it must still reach theirs.</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_drag_touch</span><span class="p">:</span>
             <span class="k">return</span>
         <span class="n">uid</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_uid</span><span class="p">()</span>
@@ -619,7 +645,7 @@
 <!--
 <div class="footer">
     &copy; Copyright 2010-2026, Kivy Team and other contributors.
-    Last updated on Dec 17, 2026.
+    Last updated on Dec 18, 2026.
     Created using Sphinx 9.1.0.
 </div>
 -->
