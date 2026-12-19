@@ -791,7 +791,9 @@
 <span class="sd">        After this function call, the :attr:`texture` and :attr:`texture_size`</span>
 <span class="sd">        will be updated in this order.</span>
 <span class="sd">        '''</span>
-        <span class="n">mrkup</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_label</span><span class="o">.</span><span class="vm">__class__</span> <span class="ow">is</span> <span class="n">CoreMarkupLabel</span>
+        <span class="c1"># markup classes created for a text_provider do not inherit from</span>
+        <span class="c1"># CoreMarkupLabel, so look for the markup API instead of the class</span>
+        <span class="n">mrkup</span> <span class="o">=</span> <span class="nb">hasattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_label</span><span class="p">,</span> <span class="s1">'refs'</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">texture</span> <span class="o">=</span> <span class="kc">None</span>
 
         <span class="k">if</span> <span class="p">(</span><span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_label</span><span class="o">.</span><span class="n">text</span> <span class="ow">or</span>
