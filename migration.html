@@ -266,10 +266,6 @@
 <li class="toctree-l2"><a class="reference internal" href="api-kivy.parser.html">Parser utilities</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api-kivy.properties.html">Properties</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api-kivy.resources.html">Resources management</a></li>
-<li class="toctree-l2"><a class="reference internal" href="api-kivy.storage.html">Storage</a></li>
-<li class="toctree-l2"><a class="reference internal" href="api-kivy.storage.dictstore.html">Dictionary store</a></li>
-<li class="toctree-l2"><a class="reference internal" href="api-kivy.storage.jsonstore.html">JSON store</a></li>
-<li class="toctree-l2"><a class="reference internal" href="api-kivy.storage.redisstore.html">Redis Store</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api-kivy.support.html">Support</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api-kivy.tools.html">Tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api-kivy.tools.packaging.html">Packaging</a></li>
@@ -555,6 +551,33 @@ accepts <code class="docutils literal notranslate"><span class="pre">title</span
 <p class="admonition-title">See also</p>
 <p><a class="reference internal" href="api-kivy.uix.accordion.html#kivy.uix.accordion.AccordionItem.title_class" title="kivy.uix.accordion.AccordionItem.title_class"><code class="xref py py-attr docutils literal notranslate"><span class="pre">title_class</span></code></a> documentation.</p>
 </div>
+<p><em>Removal of the experimental kivy.storage module</em></p>
+<p>In Kivy 3.x.x, the <code class="docutils literal notranslate"><span class="pre">kivy.storage</span></code> module (<code class="docutils literal notranslate"><span class="pre">JsonStore</span></code>, <code class="docutils literal notranslate"><span class="pre">DictStore</span></code> and
+<code class="docutils literal notranslate"><span class="pre">RedisStore</span></code>) has been removed. It had been marked experimental since its
+introduction in 1.7.0. Use the Python standard library instead: <code class="docutils literal notranslate"><span class="pre">json</span></code> for
+simple data, or <code class="docutils literal notranslate"><span class="pre">sqlite3</span></code> for larger or queryable data.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Kivy 2.x.x</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">kivy.storage.jsonstore</span><span class="w"> </span><span class="kn">import</span> <span class="n">JsonStore</span>
+
+<span class="n">store</span> <span class="o">=</span> <span class="n">JsonStore</span><span class="p">(</span><span class="s1">'settings.json'</span><span class="p">)</span>
+<span class="n">store</span><span class="o">.</span><span class="n">put</span><span class="p">(</span><span class="s1">'player'</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'Ada'</span><span class="p">,</span> <span class="n">score</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
+<span class="n">score</span> <span class="o">=</span> <span class="n">store</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'player'</span><span class="p">)[</span><span class="s1">'score'</span><span class="p">]</span>
+
+<span class="c1"># Kivy 3.x.x</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">app</span><span class="o">.</span><span class="n">user_data_dir</span><span class="p">)</span> <span class="o">/</span> <span class="s1">'settings.json'</span>
+<span class="n">path</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">({</span><span class="s1">'player'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'name'</span><span class="p">:</span> <span class="s1">'Ada'</span><span class="p">,</span> <span class="s1">'score'</span><span class="p">:</span> <span class="mi">10</span><span class="p">}}))</span>
+<span class="n">score</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">read_text</span><span class="p">())[</span><span class="s1">'player'</span><span class="p">][</span><span class="s1">'score'</span><span class="p">]</span>
+</pre></div>
+</div>
+<p>Save files in <a class="reference internal" href="api-kivy.app.html#kivy.app.App.user_data_dir" title="kivy.app.App.user_data_dir"><code class="xref py py-attr docutils literal notranslate"><span class="pre">App.user_data_dir</span></code></a>, or on
+desktop use the <a class="reference external" href="https://github.com/tox-dev/platformdirs">platformdirs</a>
+package for other locations.</p>
+<p>Existing data files remain readable: <code class="docutils literal notranslate"><span class="pre">JsonStore</span></code> files are plain JSON, and
+<code class="docutils literal notranslate"><span class="pre">DictStore</span></code> files are a pickled <code class="docutils literal notranslate"><span class="pre">dict</span></code> (only unpickle files you trust). For
+<code class="docutils literal notranslate"><span class="pre">RedisStore</span></code>, use <a class="reference external" href="https://github.com/redis/redis-py">redis-py</a> directly.</p>
 <section id="buttonbehavior">
 <h3>ButtonBehavior<a class="headerlink" href="#buttonbehavior" title="Link to this heading">¶</a></h3>
 <p><em>Removal of `state`, `min_state_time`, `last_touch` Properties and `trigger_action()` Method</em></p>
@@ -2280,7 +2303,7 @@ a bad URL should bind <code class="docutils literal notranslate"><span class="pr
 <!--
 <div class="footer">
     &copy; Copyright 2010-2026, Kivy Team and other contributors.
-    Last updated on Dec 19, 2026.
+    Last updated on Dec 20, 2026.
     Created using Sphinx 9.1.0.
 </div>
 -->
