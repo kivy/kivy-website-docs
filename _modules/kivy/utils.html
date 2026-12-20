@@ -937,12 +937,17 @@
 <span class="sd">        &gt;&gt;&gt; format_bytes_to_human(646368746541)</span>
 <span class="sd">        '601.98 GB'</span>
 
+<span class="sd">    .. versionchanged:: 3.0.0</span>
+<span class="sd">        Sizes that round up to 1024 of the current unit now use the next unit,</span>
+<span class="sd">        so ``1024 ** 2 - 1`` is ``1.00 MB`` rather than ``1024.00 KB``.</span>
+
 <span class="sd">    '''</span>
     <span class="n">size</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">size</span><span class="p">)</span>
     <span class="n">fmt</span> <span class="o">=</span> <span class="s1">'</span><span class="si">%%</span><span class="s1">1.</span><span class="si">%d</span><span class="s1">f </span><span class="si">%%</span><span class="s1">s'</span> <span class="o">%</span> <span class="n">precision</span>
     <span class="n">units</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'B'</span><span class="p">,</span> <span class="s1">'KB'</span><span class="p">,</span> <span class="s1">'MB'</span><span class="p">,</span> <span class="s1">'GB'</span><span class="p">,</span> <span class="s1">'TB'</span><span class="p">,</span> <span class="s1">'PB'</span><span class="p">]</span>
     <span class="k">for</span> <span class="n">unit</span> <span class="ow">in</span> <span class="n">units</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]:</span>
-        <span class="k">if</span> <span class="n">size</span> <span class="o">&lt;</span> <span class="mf">1024.0</span><span class="p">:</span>
+        <span class="c1"># compare the rounded value, so 1023.996 KB is not shown as 1024.00 KB</span>
+        <span class="k">if</span> <span class="nb">round</span><span class="p">(</span><span class="n">size</span><span class="p">,</span> <span class="n">precision</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1024.0</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">fmt</span> <span class="o">%</span> <span class="p">(</span><span class="n">size</span><span class="p">,</span> <span class="n">unit</span><span class="p">)</span>
         <span class="n">size</span> <span class="o">/=</span> <span class="mf">1024.0</span>
     <span class="k">return</span> <span class="n">fmt</span> <span class="o">%</span> <span class="p">(</span><span class="n">size</span><span class="p">,</span> <span class="n">units</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span></div>
