@@ -1082,6 +1082,11 @@
     <span class="n">_kanimation</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">_softinput_offset</span> <span class="o">=</span> <span class="mi">0</span>
     <span class="n">_system_pans_softinput</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="n">_mobile_kheight</span> <span class="o">=</span> <span class="kc">None</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_on_mobile_keyboard_height</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">height</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_mobile_kheight</span> <span class="o">=</span> <span class="n">height</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">trigger_keyboard_height</span><span class="p">()</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_free_kanimation</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">largs</span><span class="p">):</span>
         <span class="n">WindowBase</span><span class="o">.</span><span class="n">_kanimation</span> <span class="o">=</span> <span class="kc">None</span>
@@ -1131,7 +1136,16 @@
         <span class="k">return</span> <span class="mi">0</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_get_kheight</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="k">if</span> <span class="n">platform</span> <span class="ow">in</span> <span class="p">{</span><span class="s1">'android'</span><span class="p">,</span> <span class="s1">'ios'</span><span class="p">}:</span>
+        <span class="k">if</span> <span class="n">platform</span> <span class="o">==</span> <span class="s1">'android'</span><span class="p">:</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_mobile_kheight</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_mobile_kheight</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_system_keyboard</span><span class="o">.</span><span class="n">target</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span>
+                <span class="n">kb</span><span class="o">.</span><span class="n">target</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">for</span> <span class="n">kb</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_keyboards</span><span class="o">.</span><span class="n">values</span><span class="p">()</span>
+            <span class="p">):</span>
+                <span class="k">return</span> <span class="mf">0.0</span>
+            <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.mobile</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_keyboard_height</span>
+            <span class="k">return</span> <span class="n">get_keyboard_height</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">platform</span> <span class="o">==</span> <span class="s1">'ios'</span><span class="p">:</span>
             <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.mobile</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_keyboard_height</span>
             <span class="k">return</span> <span class="n">get_keyboard_height</span><span class="p">()</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_kivy_vkheight</span><span class="p">()</span>
@@ -1636,14 +1650,9 @@
 
         <span class="k">if</span> <span class="n">platform</span> <span class="ow">in</span> <span class="p">{</span><span class="s1">'ios'</span><span class="p">,</span> <span class="s1">'android'</span><span class="p">}:</span>
             <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.mobile</span><span class="w"> </span><span class="kn">import</span> <span class="n">subscribe_keyboard_height</span>
-            <span class="c1"># subscribe_keyboard_height fires on every IME height change; route</span>
-            <span class="c1"># it through trigger_keyboard_height for parity with iOS. That is a</span>
-            <span class="c1"># 0.5s Clock trigger, so keyboard_height lags briefly but always</span>
-            <span class="c1"># re-reads the live value (a shorter/zero-delay trigger is a</span>
-            <span class="c1"># possible future refinement).</span>
-            <span class="n">subscribe_keyboard_height</span><span class="p">(</span>
-                <span class="k">lambda</span> <span class="n">h</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">trigger_keyboard_height</span><span class="p">()</span>
-            <span class="p">)</span>
+            <span class="n">subscribe_keyboard_height</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_mobile_keyboard_height</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">platform</span> <span class="o">==</span> <span class="s1">'android'</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_mobile_kheight</span> <span class="o">=</span> <span class="mf">0.0</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span><span class="n">show_cursor</span><span class="o">=</span><span class="k">lambda</span> <span class="o">*</span><span class="n">dt</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_set_cursor_state</span><span class="p">(</span><span class="n">dt</span><span class="p">[</span><span class="mi">1</span><span class="p">]))</span>
 
@@ -2190,8 +2199,10 @@
         <span class="k">if</span> <span class="n">smode</span> <span class="ow">in</span> <span class="p">{</span><span class="s1">'pan'</span><span class="p">,</span> <span class="s1">'below_target'</span><span class="p">}:</span>
             <span class="c1"># touches must follow the content as update_viewport drew it</span>
             <span class="n">kheight</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_softinput_offset</span>
-        <span class="k">else</span><span class="p">:</span>
+        <span class="k">elif</span> <span class="n">smode</span> <span class="o">==</span> <span class="s1">'scale'</span><span class="p">:</span>
             <span class="n">kheight</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">keyboard_height</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">kheight</span> <span class="o">=</span> <span class="mi">0</span>
         <span class="n">me</span><span class="o">.</span><span class="n">scale_for_screen</span><span class="p">(</span>
             <span class="n">width</span><span class="p">,</span> <span class="n">height</span><span class="p">,</span>
             <span class="n">rotation</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">rotation</span><span class="p">,</span>
@@ -3028,6 +3039,13 @@
                 <span class="n">keyboard</span><span class="o">.</span><span class="n">release</span><span class="p">()</span></div>
 
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_set_mobile_keyboard_polling</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">active</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">platform</span> <span class="o">==</span> <span class="s1">'android'</span><span class="p">:</span>
+            <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.mobile._platform.android</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+                <span class="n">set_keyboard_polling_active</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="n">set_keyboard_polling_active</span><span class="p">(</span><span class="n">active</span><span class="p">)</span>
+
 <div class="viewcode-block" id="WindowBase.request_keyboard">
 <a class="viewcode-back" href="../../../api-kivy.core.window.html#kivy.core.window.WindowBase.request_keyboard">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">request_keyboard</span><span class="p">(</span>
@@ -3141,6 +3159,8 @@
             <span class="n">keyboard</span><span class="o">.</span><span class="n">callback</span> <span class="o">=</span> <span class="n">callback</span>
             <span class="n">keyboard</span><span class="o">.</span><span class="n">target</span> <span class="o">=</span> <span class="n">target</span>
 
+        <span class="bp">self</span><span class="o">.</span><span class="n">_set_mobile_keyboard_polling</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+
         <span class="c1"># use system (hardware) keyboard according to flag</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">allow_vkeyboard</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">use_syskeyboard</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">unbind</span><span class="p">(</span>
@@ -3176,12 +3196,23 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">remove_widget</span><span class="p">(</span><span class="n">keyboard</span><span class="o">.</span><span class="n">widget</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">key</span> <span class="o">!=</span> <span class="s1">'single'</span> <span class="ow">and</span> <span class="n">key</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_keyboards</span><span class="p">:</span>
                 <span class="k">del</span> <span class="bp">self</span><span class="o">.</span><span class="n">_keyboards</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
-        <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">_system_keyboard</span><span class="o">.</span><span class="n">callback</span><span class="p">:</span>
-            <span class="c1"># this way will prevent possible recursion.</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="n">kb</span><span class="o">.</span><span class="n">target</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">for</span> <span class="n">kb</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_keyboards</span><span class="o">.</span><span class="n">values</span><span class="p">()):</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_set_mobile_keyboard_polling</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
             <span class="n">callback</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_system_keyboard</span><span class="o">.</span><span class="n">callback</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_system_keyboard</span><span class="o">.</span><span class="n">callback</span> <span class="o">=</span> <span class="kc">None</span>
-            <span class="n">callback</span><span class="p">()</span>
-            <span class="k">return</span> <span class="kc">True</span></div>
+            <span class="n">was_active</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="n">callback</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+                <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">_system_keyboard</span><span class="o">.</span><span class="n">target</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+            <span class="p">)</span>
+            <span class="k">if</span> <span class="n">callback</span><span class="p">:</span>
+                <span class="c1"># this way will prevent possible recursion.</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_system_keyboard</span><span class="o">.</span><span class="n">callback</span> <span class="o">=</span> <span class="kc">None</span>
+                <span class="n">callback</span><span class="p">()</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_system_keyboard</span><span class="o">.</span><span class="n">target</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="k">if</span> <span class="n">was_active</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_set_mobile_keyboard_polling</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">callback</span><span class="p">:</span>
+                <span class="k">return</span> <span class="kc">True</span></div>
 
 
 <div class="viewcode-block" id="WindowBase.grab_mouse">
