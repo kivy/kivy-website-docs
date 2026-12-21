@@ -819,7 +819,10 @@
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_view_adapter</span> <span class="o">=</span> <span class="n">value</span>
         <span class="n">value</span><span class="o">.</span><span class="n">attach_recycleview</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">refresh_from_layout</span><span class="p">()</span>
+        <span class="c1"># A new adapter is a data change: the views it still holds are only</span>
+        <span class="c1"># marked dirty by remove_views(), so a layout-only pass would count</span>
+        <span class="c1"># them as in sync and show their previous attributes.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">refresh_from_data</span><span class="p">()</span>
         <span class="k">return</span> <span class="kc">True</span>
 
     <span class="n">view_adapter</span> <span class="o">=</span> <span class="n">AliasProperty</span><span class="p">(</span><span class="n">_get_view_adapter</span><span class="p">,</span> <span class="n">_set_view_adapter</span><span class="p">)</span>
