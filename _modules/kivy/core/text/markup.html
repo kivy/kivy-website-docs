@@ -865,22 +865,27 @@
                     <span class="n">pph</span> <span class="o">=</span> <span class="n">wh</span>
                     <span class="n">psp</span> <span class="o">=</span> <span class="n">script_pos</span>
                 <span class="k">else</span><span class="p">:</span>
-                    <span class="n">script_pos</span> <span class="o">=</span> <span class="p">(</span><span class="n">lh</span> <span class="o">-</span> <span class="n">wh</span><span class="p">)</span> <span class="o">/</span> <span class="mf">1.25</span>
+                    <span class="c1"># A fractional line_height can make the word slightly taller</span>
+                    <span class="c1"># than the truncated line height, putting it above the line.</span>
+                    <span class="n">script_pos</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="p">(</span><span class="n">lh</span> <span class="o">-</span> <span class="n">wh</span><span class="p">)</span> <span class="o">/</span> <span class="mf">1.25</span><span class="p">)</span>
                     <span class="n">psp</span> <span class="o">=</span> <span class="n">pph</span> <span class="o">=</span> <span class="mi">0</span>
+                <span class="n">word_y</span> <span class="o">=</span> <span class="n">y</span> <span class="o">+</span> <span class="n">script_pos</span>
                 <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">word</span><span class="o">.</span><span class="n">text</span><span class="p">):</span>
-                    <span class="n">render_text</span><span class="p">(</span><span class="n">word</span><span class="o">.</span><span class="n">text</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span> <span class="o">+</span> <span class="n">script_pos</span><span class="p">)</span>
+                    <span class="n">render_text</span><span class="p">(</span><span class="n">word</span><span class="o">.</span><span class="n">text</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">word_y</span><span class="p">)</span>
 
                 <span class="c1"># should we record refs ?</span>
                 <span class="n">ref</span> <span class="o">=</span> <span class="n">options</span><span class="p">[</span><span class="s1">'_ref'</span><span class="p">]</span>
                 <span class="k">if</span> <span class="n">ref</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                     <span class="k">if</span> <span class="n">ref</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">refs</span><span class="p">:</span>
                         <span class="n">refs</span><span class="p">[</span><span class="n">ref</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-                    <span class="n">refs</span><span class="p">[</span><span class="n">ref</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">x</span> <span class="o">+</span> <span class="n">word</span><span class="o">.</span><span class="n">lw</span><span class="p">,</span> <span class="n">y</span> <span class="o">+</span> <span class="n">wh</span><span class="p">))</span>
+                    <span class="n">refs</span><span class="p">[</span><span class="n">ref</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">x</span><span class="p">,</span> <span class="n">word_y</span><span class="p">,</span> <span class="n">x</span> <span class="o">+</span> <span class="n">word</span><span class="o">.</span><span class="n">lw</span><span class="p">,</span> <span class="n">word_y</span> <span class="o">+</span> <span class="n">wh</span><span class="p">))</span>
 
                 <span class="c1"># Should we record anchors?</span>
                 <span class="n">anchor</span> <span class="o">=</span> <span class="n">options</span><span class="p">[</span><span class="s1">'_anchor'</span><span class="p">]</span>
                 <span class="k">if</span> <span class="n">anchor</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                     <span class="k">if</span> <span class="n">anchor</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">anchors</span><span class="p">:</span>
+                        <span class="c1"># An anchor is a position to scroll to, not a box around</span>
+                        <span class="c1"># a word, so it stays at the top of its line.</span>
                         <span class="n">anchors</span><span class="p">[</span><span class="n">anchor</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span>
                 <span class="n">x</span> <span class="o">+=</span> <span class="n">word</span><span class="o">.</span><span class="n">lw</span>
             <span class="n">y</span> <span class="o">+=</span> <span class="n">lh</span>
@@ -1350,7 +1355,7 @@
 <!--
 <div class="footer">
     &copy; Copyright 2010-2026, Kivy Team and other contributors.
-    Last updated on Dec 20, 2026.
+    Last updated on Dec 21, 2026.
     Created using Sphinx 9.1.0.
 </div>
 -->
