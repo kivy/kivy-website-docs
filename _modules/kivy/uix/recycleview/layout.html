@@ -462,7 +462,11 @@
 <a class="viewcode-back" href="../../../../api-kivy.uix.recycleview.layout.html#kivy.uix.recycleview.layout.LayoutSelectionBehavior.get_index_of_node">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_index_of_node</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">node</span><span class="p">,</span> <span class="n">selectable_nodes</span><span class="p">):</span>
         <span class="c1"># the indices of the data is used as the nodes, so node</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_nodes_map</span><span class="p">[</span><span class="n">node</span><span class="p">]</span></div>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_nodes_map</span><span class="p">[</span><span class="n">node</span><span class="p">]</span>
+        <span class="k">except</span> <span class="ne">KeyError</span><span class="p">:</span>
+            <span class="c1"># callers expect the same error as list.index</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">node</span><span class="si">}</span><span class="s1"> is not selectable'</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span></div>
 
 
 <div class="viewcode-block" id="LayoutSelectionBehavior.goto_node">
