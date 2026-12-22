@@ -808,6 +808,10 @@
 
 <span class="sd">    :attr:`annotations` is a :class:`~kivy.properties.StringProperty`</span>
 <span class="sd">    and defaults to ''.</span>
+
+<span class="sd">    .. versionchanged:: 3.0.0</span>
+<span class="sd">        The file is always read as UTF-8. Before, the encoding depended on the</span>
+<span class="sd">        system.</span>
 <span class="sd">    '''</span>
 
     <span class="n">fullscreen</span> <span class="o">=</span> <span class="n">BooleanProperty</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
@@ -919,7 +923,8 @@
             <span class="k">return</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_annotations_labels</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="k">if</span> <span class="n">annotations</span><span class="p">:</span>
-            <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">annotations</span><span class="p">,</span> <span class="s1">'r'</span><span class="p">)</span> <span class="k">as</span> <span class="n">fd</span><span class="p">:</span>
+            <span class="c1"># utf-8-sig also accepts a byte order mark, which some editors add</span>
+            <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">annotations</span><span class="p">,</span> <span class="s1">'r'</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s1">'utf-8-sig'</span><span class="p">)</span> <span class="k">as</span> <span class="n">fd</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_annotations</span> <span class="o">=</span> <span class="n">load</span><span class="p">(</span><span class="n">fd</span><span class="p">)</span>
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_annotations</span><span class="p">:</span>
                 <span class="k">for</span> <span class="n">ann</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_annotations</span><span class="p">:</span>
