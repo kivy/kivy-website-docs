@@ -726,13 +726,13 @@ codepoint, and will be removed completely in future versions.</p>
 codepoint, and will be removed completely in future versions.</p>
 </div>
 </dd>
-<dt><cite>on_drop_begin</cite>: x, y, <a href="#id1"><span class="problematic" id="id2">*</span></a>args</dt><dd><p>Fired when text(s) or file(s) drop on the application is about to
+<dt><cite>on_drop_begin</cite>: x, y, <code class="docutils literal notranslate"><span class="pre">*args</span></code></dt><dd><p>Fired when text(s) or file(s) drop on the application is about to
 begin.</p>
 <div class="versionadded">
 <p><span class="versionmodified added">Added in version 2.1.0.</span></p>
 </div>
 </dd>
-<dt><cite>on_drop_file</cite>: filename (bytes), x, y, <a href="#id3"><span class="problematic" id="id4">*</span></a>args</dt><dd><p>Fired when a file is dropped on the application.</p>
+<dt><cite>on_drop_file</cite>: filename (bytes), x, y, <code class="docutils literal notranslate"><span class="pre">*args</span></code></dt><dd><p>Fired when a file is dropped on the application.</p>
 <div class="versionadded">
 <p><span class="versionmodified added">Added in version 1.2.0.</span></p>
 </div>
@@ -740,12 +740,12 @@ begin.</p>
 <p><span class="versionmodified changed">Changed in version 2.1.0: </span>Renamed from <cite>on_dropfile</cite> to <cite>on_drop_file</cite>.</p>
 </div>
 </dd>
-<dt><cite>on_drop_text</cite>: text (bytes), x, y, <a href="#id5"><span class="problematic" id="id6">*</span></a>args</dt><dd><p>Fired when a text is dropped on the application.</p>
+<dt><cite>on_drop_text</cite>: text (bytes), x, y, <code class="docutils literal notranslate"><span class="pre">*args</span></code></dt><dd><p>Fired when a text is dropped on the application.</p>
 <div class="versionadded">
 <p><span class="versionmodified added">Added in version 2.1.0.</span></p>
 </div>
 </dd>
-<dt><cite>on_drop_end</cite>: x, y, <a href="#id7"><span class="problematic" id="id8">*</span></a>args</dt><dd><p>Fired when text(s) or file(s) drop on the application has ended.</p>
+<dt><cite>on_drop_end</cite>: x, y, <code class="docutils literal notranslate"><span class="pre">*args</span></code></dt><dd><p>Fired when text(s) or file(s) drop on the application has ended.</p>
 <div class="versionadded">
 <p><span class="versionmodified added">Added in version 2.1.0.</span></p>
 </div>
@@ -1018,6 +1018,34 @@ then also set <a class="reference internal" href="#kivy.core.window.WindowBase.b
 monitor that detects system theme changes and updates the interface in a
 thread-safe manner. It uses <cite>Clock.schedule_once</cite> to ensure that UI
 updates occur on the main application thread:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">start_system_theme_monitor</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">interval</span><span class="o">=</span><span class="mf">1.0</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">'''</span>
+<span class="sd">    Starts a background monitor that checks for system theme changes.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        interval (float): Time interval in seconds between theme checks.</span>
+<span class="sd">    '''</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">monitor</span><span class="p">():</span>
+        <span class="n">last_theme</span> <span class="o">=</span> <span class="n">Window</span><span class="o">.</span><span class="n">get_system_theme</span><span class="p">()</span>
+        <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+            <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="n">interval</span><span class="p">)</span>
+            <span class="n">current_theme</span> <span class="o">=</span> <span class="n">Window</span><span class="o">.</span><span class="n">get_system_theme</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">current_theme</span> <span class="o">!=</span> <span class="n">last_theme</span><span class="p">:</span>
+                <span class="n">last_theme</span> <span class="o">=</span> <span class="n">current_theme</span>
+                <span class="n">Clock</span><span class="o">.</span><span class="n">schedule_once</span><span class="p">(</span><span class="k">lambda</span> <span class="n">dt</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">on_system_theme_change</span><span class="p">(</span><span class="n">current_theme</span><span class="p">))</span>
+
+    <span class="n">threading</span><span class="o">.</span><span class="n">Thread</span><span class="p">(</span><span class="n">target</span><span class="o">=</span><span class="n">monitor</span><span class="p">,</span> <span class="n">daemon</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">start</span><span class="p">()</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">on_system_theme_change</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">new_theme</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">'''</span>
+<span class="sd">    Callback executed when the system theme changes.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        new_theme (str): The new system theme.</span>
+<span class="sd">    '''</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Current system theme is: </span><span class="si">{</span><span class="n">new_theme</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>This feature requires the SDL3 window provider.</p>
@@ -2438,7 +2466,7 @@ read-only <a class="reference internal" href="api-kivy.properties.html#kivy.prop
 <!--
 <div class="footer">
     &copy; Copyright 2010-2026, Kivy Team and other contributors.
-    Last updated on Dec 21, 2026.
+    Last updated on Dec 22, 2026.
     Created using Sphinx 9.1.0.
 </div>
 -->
