@@ -707,7 +707,25 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">fbind</span><span class="p">(</span><span class="s1">'on_entries_cleared'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">scroll_to_top</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">scroll_to_top</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">):</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">ids</span><span class="o">.</span><span class="n">scrollview</span><span class="o">.</span><span class="n">scroll_y</span> <span class="o">=</span> <span class="mf">1.0</span></div>
+        <span class="bp">self</span><span class="o">.</span><span class="n">ids</span><span class="o">.</span><span class="n">scrollview</span><span class="o">.</span><span class="n">scroll_y</span> <span class="o">=</span> <span class="mf">1.0</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">on_controller</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">instance</span><span class="p">,</span> <span class="n">controller</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">controller</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">controller</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span><span class="n">selection</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_update_selected_entries</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_update_selected_entries</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">controller</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">):</span>
+        <span class="c1"># The value passed to the callback is outdated, if on_selection of a</span>
+        <span class="c1"># subclass has changed the selection.</span>
+        <span class="n">selection</span> <span class="o">=</span> <span class="n">controller</span><span class="o">.</span><span class="n">selection</span>
+        <span class="n">treeview</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ids</span><span class="o">.</span><span class="n">treeview</span>
+        <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">treeview</span><span class="o">.</span><span class="n">iterate_all_nodes</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">entry</span> <span class="ow">is</span> <span class="n">treeview</span><span class="o">.</span><span class="n">root</span><span class="p">:</span>
+                <span class="k">continue</span>
+            <span class="c1"># The path of the ../ entry can be relative, while the controller</span>
+            <span class="c1"># selects its absolute path.</span>
+            <span class="n">entry</span><span class="o">.</span><span class="n">is_selected</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="n">entry</span><span class="o">.</span><span class="n">path</span> <span class="ow">in</span> <span class="n">selection</span>
+                <span class="ow">or</span> <span class="n">abspath</span><span class="p">(</span><span class="n">join</span><span class="p">(</span><span class="n">controller</span><span class="o">.</span><span class="n">path</span><span class="p">,</span> <span class="n">entry</span><span class="o">.</span><span class="n">path</span><span class="p">))</span> <span class="ow">in</span> <span class="n">selection</span><span class="p">)</span></div>
 
 
 
