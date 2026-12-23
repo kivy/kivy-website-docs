@@ -447,6 +447,11 @@
 <span class="sd">    &gt;&gt;&gt; v /= 2.</span>
 <span class="sd">    [7.5, 7.5]</span>
 
+<span class="sd">.. versionchanged:: 3.0.0</span>
+<span class="sd">    ``/=`` now modifies the vector in place, like the other in-place operators.</span>
+<span class="sd">    If the vector is stored in an :class:`~kivy.properties.ObjectProperty`, use</span>
+<span class="sd">    ``self.vel = self.vel / 2`` to dispatch a property change.</span>
+
 <span class="sd">'''</span>
 
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'Vector'</span><span class="p">,</span> <span class="p">)</span>
@@ -559,6 +564,13 @@
             <span class="k">return</span> <span class="n">Vector</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="k">lambda</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">:</span> <span class="n">x</span> <span class="o">/</span> <span class="n">y</span><span class="p">,</span> <span class="bp">self</span><span class="p">,</span> <span class="n">val</span><span class="p">)))</span>
         <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">Vector</span><span class="p">([</span><span class="n">x</span> <span class="o">/</span> <span class="n">val</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="bp">self</span><span class="p">])</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__itruediv__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">val</span><span class="p">):</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="bp">self</span> <span class="o">/</span> <span class="n">val</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">result</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Vector and operand must have the same length'</span><span class="p">)</span>
+        <span class="bp">self</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">result</span>
+        <span class="k">return</span> <span class="bp">self</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">__div__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">val</span><span class="p">):</span>
         <span class="k">try</span><span class="p">:</span>
@@ -829,7 +841,7 @@
 <!--
 <div class="footer">
     &copy; Copyright 2010-2026, Kivy Team and other contributors.
-    Last updated on Dec 22, 2026.
+    Last updated on Dec 23, 2026.
     Created using Sphinx 9.1.0.
 </div>
 -->
