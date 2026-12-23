@@ -3788,12 +3788,6 @@
         <span class="n">padding_right</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">padding</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span>
         <span class="n">viewport_width</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">width</span> <span class="o">-</span> <span class="n">padding_left</span> <span class="o">-</span> <span class="n">padding_right</span>
         <span class="n">sx</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">scroll_x</span>
-        <span class="n">base_dir</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">base_direction</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resolved_base_dir</span>
-        <span class="n">auto_halign_r</span> <span class="o">=</span> <span class="p">(</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">halign</span> <span class="o">==</span> <span class="s1">'auto'</span>
-            <span class="ow">and</span> <span class="n">base_dir</span>
-            <span class="ow">and</span> <span class="s1">'rtl'</span> <span class="ow">in</span> <span class="n">base_dir</span>
-        <span class="p">)</span>
 
         <span class="n">offset</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">cursor_offset</span><span class="p">()</span>
         <span class="n">row_width</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_row_width</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">cursor_row</span><span class="p">)</span>
@@ -3804,18 +3798,13 @@
         <span class="k">elif</span> <span class="n">offset</span> <span class="o">&lt;</span> <span class="n">sx</span> <span class="o">+</span> <span class="mi">1</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">scroll_x</span> <span class="o">=</span> <span class="n">offset</span>
 
-        <span class="c1"># Avoid right/center horizontal alignment issues if the viewport is at</span>
-        <span class="c1"># the end of the line, if not multiline.</span>
+        <span class="c1"># Avoid horizontal alignment/offset issues if the viewport is past the</span>
+        <span class="c1"># end of the line, if not multiline.</span>
         <span class="n">viewport_scroll_x</span> <span class="o">=</span> <span class="n">row_width</span> <span class="o">-</span> <span class="n">viewport_width</span>
         <span class="k">if</span> <span class="p">(</span>
             <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">multiline</span>
             <span class="ow">and</span> <span class="n">offset</span> <span class="o">&gt;=</span> <span class="n">viewport_scroll_x</span>
             <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">scroll_x</span> <span class="o">&gt;=</span> <span class="n">viewport_scroll_x</span>
-            <span class="ow">and</span> <span class="p">(</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">halign</span> <span class="o">==</span> <span class="s2">"center"</span>
-                <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">halign</span> <span class="o">==</span> <span class="s2">"right"</span>
-                <span class="ow">or</span> <span class="n">auto_halign_r</span>
-            <span class="p">)</span>
         <span class="p">):</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">scroll_x</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">viewport_scroll_x</span><span class="p">)</span>
 
