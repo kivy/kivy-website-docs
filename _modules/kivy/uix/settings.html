@@ -880,6 +880,16 @@
 
         <span class="bp">self</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">realpath</span><span class="p">(</span><span class="n">value</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_get_initial_path</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="c1"># If the path does not exist (anymore), start at its closest parent.</span>
+        <span class="c1"># The filechooser would be empty otherwise, and on Windows there is no</span>
+        <span class="c1"># way to leave a missing drive.</span>
+        <span class="n">path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">expanduser</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">value</span> <span class="ow">or</span> <span class="s1">''</span><span class="p">)</span>
+        <span class="k">while</span> <span class="n">path</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
+            <span class="n">parent</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+            <span class="n">path</span> <span class="o">=</span> <span class="n">parent</span> <span class="k">if</span> <span class="n">parent</span> <span class="o">!=</span> <span class="n">path</span> <span class="k">else</span> <span class="s1">''</span>
+        <span class="k">return</span> <span class="n">path</span> <span class="ow">or</span> <span class="n">os</span><span class="o">.</span><span class="n">getcwd</span><span class="p">()</span>
+
     <span class="k">def</span><span class="w"> </span><span class="nf">_create_popup</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">instance</span><span class="p">):</span>
         <span class="c1"># create popup layout</span>
         <span class="n">content</span> <span class="o">=</span> <span class="n">BoxLayout</span><span class="p">(</span><span class="n">orientation</span><span class="o">=</span><span class="s1">'vertical'</span><span class="p">,</span> <span class="n">spacing</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>
@@ -889,9 +899,8 @@
             <span class="n">width</span><span class="o">=</span><span class="n">popup_width</span><span class="p">)</span>
 
         <span class="c1"># create the filechooser</span>
-        <span class="n">initial_path</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">value</span> <span class="ow">or</span> <span class="n">os</span><span class="o">.</span><span class="n">getcwd</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">textinput</span> <span class="o">=</span> <span class="n">textinput</span> <span class="o">=</span> <span class="n">FileChooserListView</span><span class="p">(</span>
-            <span class="n">path</span><span class="o">=</span><span class="n">initial_path</span><span class="p">,</span> <span class="n">size_hint</span><span class="o">=</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span>
+            <span class="n">path</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_get_initial_path</span><span class="p">(),</span> <span class="n">size_hint</span><span class="o">=</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span>
             <span class="n">dirselect</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">dirselect</span><span class="p">,</span> <span class="n">show_hidden</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">show_hidden</span><span class="p">)</span>
         <span class="n">textinput</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span><span class="n">on_path</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_validate</span><span class="p">)</span>
 
