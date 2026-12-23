@@ -953,7 +953,7 @@
 <span class="sd">    :attr:`size` is an :class:`~kivy.properties.AliasProperty`.</span>
 <span class="sd">    '''</span>
 
-    <span class="n">clearcolor</span> <span class="o">=</span> <span class="n">ColorProperty</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span>
+    <span class="n">clearcolor</span> <span class="o">=</span> <span class="n">ColorProperty</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="n">allownone</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="w">    </span><span class="sd">'''Color used to clear the window.</span>
 
 <span class="sd">    ::</span>
@@ -2128,9 +2128,12 @@
 <a class="viewcode-back" href="../../../api-kivy.core.window.html#kivy.core.window.WindowBase.clear">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">clear</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">'''Clear the window with the background color'''</span>
+        <span class="n">cc</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">clearcolor</span>
+        <span class="k">if</span> <span class="n">cc</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span>
         <span class="c1"># XXX FIXME use late binding</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.graphics</span><span class="w"> </span><span class="kn">import</span> <span class="n">opengl</span> <span class="k">as</span> <span class="n">gl</span>
-        <span class="n">gl</span><span class="o">.</span><span class="n">glClearColor</span><span class="p">(</span><span class="o">*</span><span class="bp">self</span><span class="o">.</span><span class="n">clearcolor</span><span class="p">)</span>
+        <span class="n">gl</span><span class="o">.</span><span class="n">glClearColor</span><span class="p">(</span><span class="o">*</span><span class="n">cc</span><span class="p">)</span>
         <span class="n">gl</span><span class="o">.</span><span class="n">glClear</span><span class="p">(</span>
             <span class="n">gl</span><span class="o">.</span><span class="n">GL_COLOR_BUFFER_BIT</span>
             <span class="o">|</span> <span class="n">gl</span><span class="o">.</span><span class="n">GL_DEPTH_BUFFER_BIT</span>
