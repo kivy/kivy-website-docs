@@ -750,6 +750,10 @@
 
 <span class="sd">    :attr:`source` is a :class:`~kivy.properties.StringProperty` and</span>
 <span class="sd">    defaults to ''.</span>
+
+<span class="sd">    .. versionchanged:: 3.0.0</span>
+<span class="sd">        The file is always read as UTF-8. Before, the encoding depended on</span>
+<span class="sd">        the system.</span>
 <span class="sd">    '''</span>
 
     <span class="n">fbo</span> <span class="o">=</span> <span class="n">ObjectProperty</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">allownone</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
@@ -792,7 +796,8 @@
         <span class="k">if</span> <span class="n">filename</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">Logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s1">'Error reading file </span><span class="si">{filename}</span><span class="s1">'</span><span class="o">.</span>
                                 <span class="nb">format</span><span class="p">(</span><span class="n">filename</span><span class="o">=</span><span class="n">source</span><span class="p">))</span>
-        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">filename</span><span class="p">)</span> <span class="k">as</span> <span class="n">fileh</span><span class="p">:</span>
+        <span class="c1"># utf-8-sig also accepts a byte order mark, which some editors add</span>
+        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s1">'utf-8-sig'</span><span class="p">)</span> <span class="k">as</span> <span class="n">fileh</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">glsl</span> <span class="o">=</span> <span class="n">fileh</span><span class="o">.</span><span class="n">read</span><span class="p">()</span></div>
 
 
