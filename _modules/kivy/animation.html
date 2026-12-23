@@ -543,13 +543,19 @@
 <span class="sd">            # and later</span>
 <span class="sd">            Animation.stop_all(widget, 'x')</span>
 <span class="sd">        '''</span>
-        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">largs</span><span class="p">):</span>
-            <span class="k">for</span> <span class="n">animation</span> <span class="ow">in</span> <span class="nb">list</span><span class="p">(</span><span class="n">Animation</span><span class="o">.</span><span class="n">_instances</span><span class="p">):</span>
-                <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">largs</span><span class="p">:</span>
-                    <span class="n">animation</span><span class="o">.</span><span class="n">stop_property</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="n">x</span><span class="p">)</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="k">for</span> <span class="n">animation</span> <span class="ow">in</span> <span class="nb">set</span><span class="p">(</span><span class="n">Animation</span><span class="o">.</span><span class="n">_instances</span><span class="p">):</span>
-                <span class="n">animation</span><span class="o">.</span><span class="n">stop</span><span class="p">(</span><span class="n">widget</span><span class="p">)</span></div>
+        <span class="c1"># an on_complete handler may start animations again, leave those alone</span>
+        <span class="n">uid</span> <span class="o">=</span> <span class="n">widget</span><span class="o">.</span><span class="n">uid</span>
+        <span class="n">running</span> <span class="o">=</span> <span class="p">[(</span><span class="n">animation</span><span class="p">,</span> <span class="n">animation</span><span class="o">.</span><span class="n">_widgets</span><span class="p">[</span><span class="n">uid</span><span class="p">])</span>
+                   <span class="k">for</span> <span class="n">animation</span> <span class="ow">in</span> <span class="n">Animation</span><span class="o">.</span><span class="n">_instances</span>
+                   <span class="k">if</span> <span class="n">uid</span> <span class="ow">in</span> <span class="n">animation</span><span class="o">.</span><span class="n">_widgets</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">animation</span><span class="p">,</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">running</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">largs</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">animation</span><span class="o">.</span><span class="n">_widgets</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">uid</span><span class="p">)</span> <span class="ow">is</span> <span class="n">entry</span><span class="p">:</span>
+                    <span class="n">animation</span><span class="o">.</span><span class="n">stop</span><span class="p">(</span><span class="n">widget</span><span class="p">)</span>
+                <span class="k">continue</span>
+            <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">largs</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">animation</span><span class="o">.</span><span class="n">_widgets</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">uid</span><span class="p">)</span> <span class="ow">is</span> <span class="n">entry</span><span class="p">:</span>
+                    <span class="n">animation</span><span class="o">.</span><span class="n">stop_property</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="n">x</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="Animation.cancel_all">
@@ -617,9 +623,10 @@
 <span class="w">        </span><span class="sd">'''Stop the animation previously applied to a widget, triggering the</span>
 <span class="sd">        `on_complete` event.'''</span>
         <span class="n">props</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_widgets</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">widget</span><span class="o">.</span><span class="n">uid</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="c1"># clean up first, an on_complete handler may start us again</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">cancel</span><span class="p">(</span><span class="n">widget</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">props</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">dispatch</span><span class="p">(</span><span class="s1">'on_complete'</span><span class="p">,</span> <span class="n">widget</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">cancel</span><span class="p">(</span><span class="n">widget</span><span class="p">)</span></div>
+            <span class="bp">self</span><span class="o">.</span><span class="n">dispatch</span><span class="p">(</span><span class="s1">'on_complete'</span><span class="p">,</span> <span class="n">widget</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="Animation.cancel">
@@ -770,8 +777,8 @@
 
             <span class="bp">self</span><span class="o">.</span><span class="n">dispatch</span><span class="p">(</span><span class="s1">'on_progress'</span><span class="p">,</span> <span class="n">widget</span><span class="p">,</span> <span class="n">progress</span><span class="p">)</span>
 
-            <span class="c1"># time to stop ?</span>
-            <span class="k">if</span> <span class="n">progress</span> <span class="o">&gt;=</span> <span class="mf">1.</span><span class="p">:</span>
+            <span class="c1"># time to stop ? on_progress may have stopped or restarted us</span>
+            <span class="k">if</span> <span class="n">progress</span> <span class="o">&gt;=</span> <span class="mf">1.</span> <span class="ow">and</span> <span class="n">widgets</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">uid</span><span class="p">)</span> <span class="ow">is</span> <span class="n">anim</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">stop</span><span class="p">(</span><span class="n">widget</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_calculate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">t</span><span class="p">):</span>
@@ -887,13 +894,17 @@
         <span class="n">props</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_widgets</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">widget</span><span class="o">.</span><span class="n">uid</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">anim1</span><span class="o">.</span><span class="n">stop</span><span class="p">(</span><span class="n">widget</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">anim2</span><span class="o">.</span><span class="n">stop</span><span class="p">(</span><span class="n">widget</span><span class="p">)</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">cancel</span><span class="p">(</span><span class="n">widget</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">props</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">dispatch</span><span class="p">(</span><span class="s1">'on_complete'</span><span class="p">,</span> <span class="n">widget</span><span class="p">)</span>
-        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">cancel</span><span class="p">(</span><span class="n">widget</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">start</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">widget</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">stop</span><span class="p">(</span><span class="n">widget</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_widgets</span><span class="p">[</span><span class="n">widget</span><span class="o">.</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="c1"># an on_complete handler may have started us again</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">cancel</span><span class="p">(</span><span class="n">widget</span><span class="p">)</span>
+        <span class="c1"># a new object for each run, so stop_all() can tell a restart from the</span>
+        <span class="c1"># old run</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_widgets</span><span class="p">[</span><span class="n">widget</span><span class="o">.</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="nb">object</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_register</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">dispatch</span><span class="p">(</span><span class="s1">'on_start'</span><span class="p">,</span> <span class="n">widget</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">anim1</span><span class="o">.</span><span class="n">start</span><span class="p">(</span><span class="n">widget</span><span class="p">)</span>
@@ -916,8 +927,8 @@
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">repeat</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">anim1</span><span class="o">.</span><span class="n">start</span><span class="p">(</span><span class="n">widget</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">dispatch</span><span class="p">(</span><span class="s1">'on_complete'</span><span class="p">,</span> <span class="n">widget</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">cancel</span><span class="p">(</span><span class="n">widget</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">dispatch</span><span class="p">(</span><span class="s1">'on_complete'</span><span class="p">,</span> <span class="n">widget</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">on_anim2_progress</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">instance</span><span class="p">,</span> <span class="n">widget</span><span class="p">,</span> <span class="n">progress</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">dispatch</span><span class="p">(</span><span class="s1">'on_progress'</span><span class="p">,</span> <span class="n">widget</span><span class="p">,</span> <span class="mf">.5</span> <span class="o">+</span> <span class="n">progress</span> <span class="o">/</span> <span class="mf">2.</span><span class="p">)</span>
@@ -938,14 +949,17 @@
         <span class="k">return</span> <span class="nb">max</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">anim1</span><span class="o">.</span><span class="n">duration</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">anim2</span><span class="o">.</span><span class="n">duration</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">stop</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">widget</span><span class="p">):</span>
+        <span class="n">props</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_widgets</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">widget</span><span class="o">.</span><span class="n">uid</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">anim1</span><span class="o">.</span><span class="n">stop</span><span class="p">(</span><span class="n">widget</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">anim2</span><span class="o">.</span><span class="n">stop</span><span class="p">(</span><span class="n">widget</span><span class="p">)</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_widgets</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">widget</span><span class="o">.</span><span class="n">uid</span><span class="p">,</span> <span class="kc">None</span><span class="p">):</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">dispatch</span><span class="p">(</span><span class="s1">'on_complete'</span><span class="p">,</span> <span class="n">widget</span><span class="p">)</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">cancel</span><span class="p">(</span><span class="n">widget</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">props</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">dispatch</span><span class="p">(</span><span class="s1">'on_complete'</span><span class="p">,</span> <span class="n">widget</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">start</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">widget</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">stop</span><span class="p">(</span><span class="n">widget</span><span class="p">)</span>
+        <span class="c1"># an on_complete handler may have started us again</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">cancel</span><span class="p">(</span><span class="n">widget</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">anim1</span><span class="o">.</span><span class="n">start</span><span class="p">(</span><span class="n">widget</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">anim2</span><span class="o">.</span><span class="n">start</span><span class="p">(</span><span class="n">widget</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_widgets</span><span class="p">[</span><span class="n">widget</span><span class="o">.</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'complete'</span><span class="p">:</span> <span class="mi">0</span><span class="p">}</span>
@@ -953,6 +967,8 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">dispatch</span><span class="p">(</span><span class="s1">'on_start'</span><span class="p">,</span> <span class="n">widget</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">on_anim_complete</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">instance</span><span class="p">,</span> <span class="n">widget</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">widget</span><span class="o">.</span><span class="n">uid</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_widgets</span><span class="p">:</span>
+            <span class="k">return</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_widgets</span><span class="p">[</span><span class="n">widget</span><span class="o">.</span><span class="n">uid</span><span class="p">][</span><span class="s1">'complete'</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_widgets</span><span class="p">[</span><span class="n">widget</span><span class="o">.</span><span class="n">uid</span><span class="p">][</span><span class="s1">'complete'</span><span class="p">]</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">stop</span><span class="p">(</span><span class="n">widget</span><span class="p">)</span>
