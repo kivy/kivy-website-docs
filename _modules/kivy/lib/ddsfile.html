@@ -512,13 +512,26 @@
     <span class="k">return</span> <span class="p">(</span><span class="n">val</span> <span class="o">&amp;</span> <span class="n">fl</span><span class="p">)</span> <span class="o">==</span> <span class="n">fl</span>
 
 <span class="k">def</span><span class="w"> </span><span class="nf">dxt_size</span><span class="p">(</span><span class="n">w</span><span class="p">,</span> <span class="n">h</span><span class="p">,</span> <span class="n">dxt</span><span class="p">):</span>
-    <span class="n">w</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">w</span> <span class="o">//</span> <span class="mi">4</span><span class="p">)</span>
-    <span class="n">h</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">h</span> <span class="o">//</span> <span class="mi">4</span><span class="p">)</span>
+    <span class="c1"># DXT stores blocks of 4x4 pixels, and a partly filled block is stored whole</span>
+    <span class="n">w</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="p">(</span><span class="n">w</span> <span class="o">+</span> <span class="mi">3</span><span class="p">)</span> <span class="o">//</span> <span class="mi">4</span><span class="p">)</span>
+    <span class="n">h</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="p">(</span><span class="n">h</span> <span class="o">+</span> <span class="mi">3</span><span class="p">)</span> <span class="o">//</span> <span class="mi">4</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">dxt</span> <span class="o">==</span> <span class="n">DDS_DXT1</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">w</span> <span class="o">*</span> <span class="n">h</span> <span class="o">*</span> <span class="mi">8</span>
     <span class="k">elif</span> <span class="n">dxt</span> <span class="ow">in</span> <span class="p">(</span><span class="n">DDS_DXT2</span><span class="p">,</span> <span class="n">DDS_DXT3</span><span class="p">,</span> <span class="n">DDS_DXT4</span><span class="p">,</span> <span class="n">DDS_DXT5</span><span class="p">):</span>
         <span class="k">return</span> <span class="n">w</span> <span class="o">*</span> <span class="n">h</span> <span class="o">*</span> <span class="mi">16</span>
     <span class="k">return</span> <span class="o">-</span><span class="mi">1</span>
+
+<span class="c1"># (bits per pixel, red mask, green mask, blue mask): color format</span>
+<span class="n">RGB_FORMATS</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="p">(</span><span class="mi">24</span><span class="p">,</span> <span class="mh">0x0000ff</span><span class="p">,</span> <span class="mh">0x00ff00</span><span class="p">,</span> <span class="mh">0xff0000</span><span class="p">):</span> <span class="s1">'rgb'</span><span class="p">,</span>
+    <span class="p">(</span><span class="mi">24</span><span class="p">,</span> <span class="mh">0xff0000</span><span class="p">,</span> <span class="mh">0x00ff00</span><span class="p">,</span> <span class="mh">0x0000ff</span><span class="p">):</span> <span class="s1">'bgr'</span><span class="p">,</span>
+    <span class="p">(</span><span class="mi">32</span><span class="p">,</span> <span class="mh">0x0000ff</span><span class="p">,</span> <span class="mh">0x00ff00</span><span class="p">,</span> <span class="mh">0xff0000</span><span class="p">):</span> <span class="s1">'rgba'</span><span class="p">,</span>
+    <span class="p">(</span><span class="mi">32</span><span class="p">,</span> <span class="mh">0xff0000</span><span class="p">,</span> <span class="mh">0x00ff00</span><span class="p">,</span> <span class="mh">0x0000ff</span><span class="p">):</span> <span class="s1">'bgra'</span><span class="p">,</span>
+<span class="p">}</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">strip_row_padding</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">pitch</span><span class="p">,</span> <span class="n">rowsize</span><span class="p">):</span>
+    <span class="k">return</span> <span class="sa">b</span><span class="s1">''</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="n">i</span><span class="p">:</span><span class="n">i</span> <span class="o">+</span> <span class="n">rowsize</span><span class="p">]</span>
+                    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">),</span> <span class="n">pitch</span><span class="p">))</span>
 
 <div class="viewcode-block" id="QueryDict">
 <a class="viewcode-back" href="../../../api-kivy.lib.ddsfile.html#kivy.lib.ddsfile.QueryDict">[docs]</a>
@@ -556,6 +569,7 @@
         <span class="nb">super</span><span class="p">(</span><span class="n">DDSFile</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_dxt</span> <span class="o">=</span> <span class="mi">0</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_fmt</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_rgb_fmt</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">meta</span> <span class="o">=</span> <span class="n">meta</span> <span class="o">=</span> <span class="n">QueryDict</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">count</span> <span class="o">=</span> <span class="mi">0</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">images</span> <span class="o">=</span> <span class="p">[]</span>
@@ -610,7 +624,8 @@
         <span class="n">hasalpha</span> <span class="o">=</span> <span class="n">check_flags</span><span class="p">(</span><span class="n">meta</span><span class="o">.</span><span class="n">pf_flags</span><span class="p">,</span> <span class="n">DDPF_ALPHAPIXELS</span><span class="p">)</span>
         <span class="n">hasluminance</span> <span class="o">=</span> <span class="n">check_flags</span><span class="p">(</span><span class="n">meta</span><span class="o">.</span><span class="n">pf_flags</span><span class="p">,</span> <span class="n">DDPF_LUMINANCE</span><span class="p">)</span>
         <span class="n">bpp</span> <span class="o">=</span> <span class="kc">None</span>
-        <span class="n">dxt</span> <span class="o">=</span> <span class="n">block</span> <span class="o">=</span> <span class="n">pitch</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="n">dxt</span> <span class="o">=</span> <span class="n">block</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="n">rgb_fmt</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="k">if</span> <span class="n">hasrgb</span> <span class="ow">or</span> <span class="n">hasalpha</span> <span class="ow">or</span> <span class="n">hasluminance</span><span class="p">:</span>
             <span class="n">bpp</span> <span class="o">=</span> <span class="n">meta</span><span class="o">.</span><span class="n">pf_rgbBitCount</span>
 
@@ -619,6 +634,10 @@
 
         <span class="k">if</span> <span class="n">hasrgb</span><span class="p">:</span>
             <span class="n">dxt</span> <span class="o">=</span> <span class="mi">0</span>
+            <span class="n">rgb_fmt</span> <span class="o">=</span> <span class="n">RGB_FORMATS</span><span class="o">.</span><span class="n">get</span><span class="p">((</span><span class="n">bpp</span><span class="p">,</span> <span class="n">meta</span><span class="o">.</span><span class="n">pf_rBitMask</span><span class="p">,</span>
+                                       <span class="n">meta</span><span class="o">.</span><span class="n">pf_gBitMask</span><span class="p">,</span> <span class="n">meta</span><span class="o">.</span><span class="n">pf_bBitMask</span><span class="p">))</span>
+            <span class="k">if</span> <span class="n">rgb_fmt</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="n">DDSException</span><span class="p">(</span><span class="s1">'Unsupported RGB layout (</span><span class="si">%d</span><span class="s1"> bits)'</span> <span class="o">%</span> <span class="n">bpp</span><span class="p">)</span>
         <span class="k">elif</span> <span class="n">hasalpha</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">hasluminance</span><span class="p">:</span>
             <span class="n">dxt</span> <span class="o">=</span> <span class="mi">1</span>
         <span class="k">elif</span> <span class="n">hasluminance</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">hasalpha</span><span class="p">:</span>
@@ -634,13 +653,13 @@
 
         <span class="k">if</span> <span class="n">bpp</span><span class="p">:</span>
             <span class="n">block</span> <span class="o">=</span> <span class="n">align_value</span><span class="p">(</span><span class="n">bpp</span><span class="p">,</span> <span class="mi">8</span><span class="p">)</span> <span class="o">//</span> <span class="mi">8</span>
-            <span class="n">pitch</span> <span class="o">=</span> <span class="n">align_value</span><span class="p">(</span><span class="n">block</span> <span class="o">*</span> <span class="n">meta</span><span class="o">.</span><span class="n">width</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
 
-        <span class="k">if</span> <span class="n">check_flags</span><span class="p">(</span><span class="n">meta</span><span class="o">.</span><span class="n">flags</span><span class="p">,</span> <span class="n">DDSD_LINEARSIZE</span><span class="p">):</span>
-            <span class="k">if</span> <span class="n">dxt</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">):</span>
-                <span class="n">size</span> <span class="o">=</span> <span class="n">pitch</span> <span class="o">*</span> <span class="n">meta</span><span class="o">.</span><span class="n">height</span>
-            <span class="k">else</span><span class="p">:</span>
-                <span class="n">size</span> <span class="o">=</span> <span class="n">dxt_size</span><span class="p">(</span><span class="n">meta</span><span class="o">.</span><span class="n">width</span><span class="p">,</span> <span class="n">meta</span><span class="o">.</span><span class="n">height</span><span class="p">,</span> <span class="n">dxt</span><span class="p">)</span>
+        <span class="c1"># rows are normally packed, but some writers pad them to 4 bytes and</span>
+        <span class="c1"># say so in the pitch</span>
+        <span class="n">rowsize</span> <span class="o">=</span> <span class="n">block</span> <span class="o">*</span> <span class="n">meta</span><span class="o">.</span><span class="n">width</span>
+        <span class="n">padded</span> <span class="o">=</span> <span class="p">(</span><span class="n">check_flags</span><span class="p">(</span><span class="n">meta</span><span class="o">.</span><span class="n">flags</span><span class="p">,</span> <span class="n">DDSD_PITCH</span><span class="p">)</span> <span class="ow">and</span>
+                  <span class="n">meta</span><span class="o">.</span><span class="n">pitchOrLinearSize</span> <span class="o">!=</span> <span class="n">rowsize</span> <span class="ow">and</span>
+                  <span class="n">meta</span><span class="o">.</span><span class="n">pitchOrLinearSize</span> <span class="o">==</span> <span class="n">align_value</span><span class="p">(</span><span class="n">rowsize</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
 
         <span class="n">w</span> <span class="o">=</span> <span class="n">meta</span><span class="o">.</span><span class="n">width</span>
         <span class="n">h</span> <span class="o">=</span> <span class="n">meta</span><span class="o">.</span><span class="n">height</span>
@@ -648,12 +667,16 @@
         <span class="n">images_size</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">images_size</span>
         <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">count</span><span class="p">):</span>
             <span class="k">if</span> <span class="n">dxt</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">):</span>
-                <span class="n">size</span> <span class="o">=</span> <span class="n">align_value</span><span class="p">(</span><span class="n">block</span> <span class="o">*</span> <span class="n">w</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span> <span class="o">*</span> <span class="n">h</span>
+                <span class="n">rowsize</span> <span class="o">=</span> <span class="n">block</span> <span class="o">*</span> <span class="n">w</span>
+                <span class="n">pitch</span> <span class="o">=</span> <span class="n">align_value</span><span class="p">(</span><span class="n">rowsize</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span> <span class="k">if</span> <span class="n">padded</span> <span class="k">else</span> <span class="n">rowsize</span>
+                <span class="n">size</span> <span class="o">=</span> <span class="n">pitch</span> <span class="o">*</span> <span class="n">h</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">size</span> <span class="o">=</span> <span class="n">dxt_size</span><span class="p">(</span><span class="n">w</span><span class="p">,</span> <span class="n">h</span><span class="p">,</span> <span class="n">dxt</span><span class="p">)</span>
             <span class="n">image</span><span class="p">,</span> <span class="n">data</span> <span class="o">=</span> <span class="n">data</span><span class="p">[:</span><span class="n">size</span><span class="p">],</span> <span class="n">data</span><span class="p">[</span><span class="n">size</span><span class="p">:]</span>
             <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">image</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">size</span><span class="p">:</span>
                 <span class="k">raise</span> <span class="n">DDSException</span><span class="p">(</span><span class="s1">'Truncated image for mipmap </span><span class="si">%d</span><span class="s1">'</span> <span class="o">%</span> <span class="n">i</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">padded</span> <span class="ow">and</span> <span class="n">pitch</span> <span class="o">!=</span> <span class="n">rowsize</span><span class="p">:</span>
+                <span class="n">image</span> <span class="o">=</span> <span class="n">strip_row_padding</span><span class="p">(</span><span class="n">image</span><span class="p">,</span> <span class="n">pitch</span><span class="p">,</span> <span class="n">rowsize</span><span class="p">)</span>
             <span class="n">images_size</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">w</span><span class="p">,</span> <span class="n">h</span><span class="p">))</span>
             <span class="n">images</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">image</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">w</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">and</span> <span class="n">h</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
@@ -666,7 +689,12 @@
         <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">images</span><span class="p">)</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">count</span><span class="p">:</span>
             <span class="k">raise</span> <span class="n">DDSException</span><span class="p">(</span><span class="s1">'Not enough images'</span><span class="p">)</span>
 
+        <span class="k">if</span> <span class="n">padded</span><span class="p">:</span>
+            <span class="c1"># the padding is gone, keep the header in step for save()</span>
+            <span class="n">meta</span><span class="o">.</span><span class="n">pitchOrLinearSize</span> <span class="o">=</span> <span class="n">block</span> <span class="o">*</span> <span class="n">meta</span><span class="o">.</span><span class="n">width</span>
+
         <span class="bp">self</span><span class="o">.</span><span class="n">_dxt</span> <span class="o">=</span> <span class="n">dxt</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_rgb_fmt</span> <span class="o">=</span> <span class="n">rgb_fmt</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">save</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span><span class="p">):</span>
         <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">images</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
@@ -685,7 +713,7 @@
             <span class="n">header</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
 
         <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="s1">'wb'</span><span class="p">)</span> <span class="k">as</span> <span class="n">fd</span><span class="p">:</span>
-            <span class="n">fd</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s1">'DDS '</span><span class="p">)</span>
+            <span class="n">fd</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="sa">b</span><span class="s1">'DDS '</span><span class="p">)</span>
             <span class="n">fd</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">pack</span><span class="p">(</span><span class="s1">'I'</span> <span class="o">*</span> <span class="mi">31</span><span class="p">,</span> <span class="o">*</span><span class="n">header</span><span class="p">))</span>
             <span class="k">for</span> <span class="n">image</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">images</span><span class="p">:</span>
                 <span class="n">fd</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">image</span><span class="p">)</span>
@@ -776,6 +804,20 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">_set_dxt</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">dxt</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_dxt</span> <span class="o">=</span> <span class="n">str_to_dxt</span><span class="p">(</span><span class="n">dxt</span><span class="p">)</span>
     <span class="n">dxt</span> <span class="o">=</span> <span class="nb">property</span><span class="p">(</span><span class="n">_get_dxt</span><span class="p">,</span> <span class="n">_set_dxt</span><span class="p">)</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">colorfmt</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">'''Color format of the loaded images, with the channels in the order</span>
+<span class="sd">        they are stored: 'rgb', 'bgr', 'rgba' or 'bgra' for RGB files, or the</span>
+<span class="sd">        same value as :attr:`dxt` for the others.</span>
+<span class="sd">        '''</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rgb_fmt</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">dxt</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">has_alpha</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">'''False if the 4th byte of each pixel in a 32 bits RGB file is unused.</span>
+<span class="sd">        '''</span>
+        <span class="k">return</span> <span class="n">check_flags</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">meta</span><span class="o">.</span><span class="n">pf_flags</span><span class="p">,</span> <span class="n">DDPF_ALPHAPIXELS</span><span class="p">)</span>
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">'__main__'</span><span class="p">:</span>
     <span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
