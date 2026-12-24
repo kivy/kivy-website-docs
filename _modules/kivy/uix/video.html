@@ -657,9 +657,14 @@
 
     <span class="n">loaded</span> <span class="o">=</span> <span class="n">BooleanProperty</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
 <span class="w">    </span><span class="sd">'''Boolean, indicates whether the video is loaded and ready for playback</span>
-<span class="sd">    or not.</span>
+<span class="sd">    or not. When it becomes True, :attr:`duration`, :attr:`position` and</span>
+<span class="sd">    :attr:`~kivy.uix.image.Image.texture` are already set.</span>
 
 <span class="sd">    .. versionadded:: 1.6.0</span>
+
+<span class="sd">    .. versionchanged:: 3.0.0</span>
+<span class="sd">        Set after :attr:`duration`, :attr:`position` and the texture, not</span>
+<span class="sd">        before.</span>
 
 <span class="sd">    :attr:`loaded` is a :class:`~kivy.properties.BooleanProperty` and defaults</span>
 <span class="sd">    to False.</span>
@@ -668,6 +673,16 @@
     <span class="n">position</span> <span class="o">=</span> <span class="n">NumericProperty</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>
 <span class="w">    </span><span class="sd">'''Position of the video between 0 and :attr:`duration`. The position</span>
 <span class="sd">    defaults to -1 and is set to a real position when the video is loaded.</span>
+
+<span class="sd">    Set it to move to a time in seconds::</span>
+
+<span class="sd">        video.position = 12.5</span>
+
+<span class="sd">    Like :meth:`seek`, this has no effect before the video is loaded, or on a</span>
+<span class="sd">    live stream that has no duration.</span>
+
+<span class="sd">    .. versionchanged:: 3.0.0</span>
+<span class="sd">        Setting the position moves the video.</span>
 
 <span class="sd">    :attr:`position` is a :class:`~kivy.properties.NumericProperty` and</span>
 <span class="sd">    defaults to -1.</span>
@@ -782,13 +797,26 @@
 
     <span class="n">_video_load_event</span> <span class="o">=</span> <span class="kc">None</span>
 
+    <span class="c1"># The last position that came from the core video. _seek_to_position</span>
+    <span class="c1"># compares with it to tell playback progress from a position set by the</span>
+    <span class="c1"># app.</span>
+    <span class="n">_core_position</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span>
+
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_video</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="c1"># A string is the action to take at the end of the stream, which is</span>
+        <span class="c1"># for the core video. The eos property is a boolean: with 'loop' in</span>
+        <span class="c1"># it, on_state would restart the video instead of resuming it.</span>
+        <span class="n">eos_action</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'eos'</span><span class="p">),</span> <span class="nb">str</span><span class="p">):</span>
+            <span class="n">eos_action</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s1">'eos'</span><span class="p">)</span>
         <span class="nb">super</span><span class="p">(</span><span class="n">Video</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">fbind</span><span class="p">(</span><span class="s1">'source'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_trigger_video_load</span><span class="p">)</span>
+        <span class="c1"># Bound, so that a subclass with its own on_position can still seek.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">fbind</span><span class="p">(</span><span class="s1">'position'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_seek_to_position</span><span class="p">)</span>
 
-        <span class="k">if</span> <span class="s2">"eos"</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="p">[</span><span class="s2">"eos"</span><span class="p">]</span> <span class="o">=</span> <span class="n">kwargs</span><span class="p">[</span><span class="s2">"eos"</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">eos_action</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">options</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span> <span class="ow">or</span> <span class="p">{},</span> <span class="n">eos</span><span class="o">=</span><span class="n">eos_action</span><span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_trigger_video_load</span><span class="p">()</span>
 
@@ -796,7 +824,8 @@
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">preview</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">set_texture_from_resource</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">preview</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">set_texture_from_resource</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="p">)</span>
+            <span class="c1"># The source is a video, not something Image can load.</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_clear_core_image</span><span class="p">()</span>
 
 <div class="viewcode-block" id="Video.seek">
 <a class="viewcode-back" href="../../../api-kivy.uix.video.html#kivy.uix.video.Video.seek">[docs]</a>
@@ -872,7 +901,7 @@
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">state</span> <span class="o">==</span> <span class="s1">'play'</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_video</span><span class="o">.</span><span class="n">play</span><span class="p">()</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">duration</span> <span class="o">=</span> <span class="mf">1.</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">position</span> <span class="o">=</span> <span class="mf">0.</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_set_core_position</span><span class="p">(</span><span class="mf">0.</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">on_state</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">instance</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_video</span><span class="p">:</span>
@@ -889,12 +918,20 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">_video</span><span class="o">.</span><span class="n">stop</span><span class="p">()</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_video</span><span class="o">.</span><span class="n">position</span> <span class="o">=</span> <span class="mi">0</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_set_core_position</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">position</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_core_position</span> <span class="o">=</span> <span class="n">position</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">position</span> <span class="o">=</span> <span class="n">position</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_seek_to_position</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">instance</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_video</span> <span class="ow">and</span> <span class="n">value</span> <span class="o">!=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_core_position</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_video</span><span class="o">.</span><span class="n">position</span> <span class="o">=</span> <span class="n">value</span>
+
     <span class="k">def</span><span class="w"> </span><span class="nf">_on_video_frame</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">largs</span><span class="p">):</span>
         <span class="n">video</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_video</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">video</span><span class="p">:</span>
             <span class="k">return</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">duration</span> <span class="o">=</span> <span class="n">video</span><span class="o">.</span><span class="n">duration</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">position</span> <span class="o">=</span> <span class="n">video</span><span class="o">.</span><span class="n">position</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_set_core_position</span><span class="p">(</span><span class="n">video</span><span class="o">.</span><span class="n">position</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">texture</span> <span class="o">=</span> <span class="n">video</span><span class="o">.</span><span class="n">texture</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">canvas</span><span class="o">.</span><span class="n">ask_update</span><span class="p">()</span>
 
@@ -904,8 +941,11 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">eos</span> <span class="o">=</span> <span class="kc">True</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_on_load</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">largs</span><span class="p">):</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">loaded</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="n">video</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_video</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_on_video_frame</span><span class="p">(</span><span class="n">largs</span><span class="p">)</span>
+        <span class="c1"># A callback on duration, position or texture may have unloaded it.</span>
+        <span class="k">if</span> <span class="n">video</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_video</span> <span class="ow">is</span> <span class="n">video</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">loaded</span> <span class="o">=</span> <span class="kc">True</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_on_buffering</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">instance</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">buffering</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>

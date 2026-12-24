@@ -702,6 +702,12 @@
 <span class="w">    </span><span class="sd">'''Position of the video between 0 and :attr:`duration`. The position</span>
 <span class="sd">    defaults to -1 and is set to the real position when the video is loaded.</span>
 
+<span class="sd">    Set it to move to a time in seconds. This has no effect before the video</span>
+<span class="sd">    is loaded, or on a live stream that has no duration.</span>
+
+<span class="sd">    .. versionchanged:: 3.0.0</span>
+<span class="sd">        Setting the position moves the video.</span>
+
 <span class="sd">    :attr:`position` is a :class:`~kivy.properties.NumericProperty` and</span>
 <span class="sd">    defaults to -1.</span>
 <span class="sd">    '''</span>
@@ -961,6 +967,9 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_video</span><span class="o">.</span><span class="n">volume</span> <span class="o">=</span> <span class="n">value</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">on_position</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">instance</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
+        <span class="c1"># No effect when the value came from the video itself.</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_video</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_video</span><span class="o">.</span><span class="n">position</span> <span class="o">=</span> <span class="n">value</span>
         <span class="n">labels</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_annotations_labels</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">labels</span><span class="p">:</span>
             <span class="k">return</span>
