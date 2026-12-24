@@ -940,21 +940,25 @@
 <span class="sd">        &lt;https://github.com/kivy/kivy/issues/3493#issuecomment-121567969&gt;`_</span>
 <span class="sd">        for full example.</span>
 <span class="sd">        '''</span>
-        <span class="n">header_content</span> <span class="o">=</span> <span class="n">header</span><span class="o">.</span><span class="n">content</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_current_tab</span><span class="o">.</span><span class="n">activated</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="n">header</span><span class="o">.</span><span class="n">activated</span> <span class="o">=</span> <span class="kc">True</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_current_tab</span> <span class="o">=</span> <span class="n">header</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">clear_widgets</span><span class="p">()</span>
-        <span class="k">if</span> <span class="n">header_content</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_current_tab</span> <span class="ow">is</span> <span class="ow">not</span> <span class="n">header</span><span class="p">:</span>
+            <span class="c1"># an on_current_tab handler switched to another tab</span>
             <span class="k">return</span>
-        <span class="c1"># if content has a previous parent remove it from that parent</span>
-        <span class="n">parent</span> <span class="o">=</span> <span class="n">header_content</span><span class="o">.</span><span class="n">parent</span>
-        <span class="k">if</span> <span class="n">parent</span><span class="p">:</span>
-            <span class="n">parent</span><span class="o">.</span><span class="n">remove_widget</span><span class="p">(</span><span class="n">header_content</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">add_widget</span><span class="p">(</span><span class="n">header_content</span><span class="p">)</span>
+        <span class="c1"># the handler can also change the content of the tab</span>
+        <span class="n">header_content</span> <span class="o">=</span> <span class="n">header</span><span class="o">.</span><span class="n">content</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">clear_widgets</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">header_content</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="c1"># if content has a previous parent remove it from that parent</span>
+            <span class="n">parent</span> <span class="o">=</span> <span class="n">header_content</span><span class="o">.</span><span class="n">parent</span>
+            <span class="k">if</span> <span class="n">parent</span><span class="p">:</span>
+                <span class="n">parent</span><span class="o">.</span><span class="n">remove_widget</span><span class="p">(</span><span class="n">header_content</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">add_widget</span><span class="p">(</span><span class="n">header_content</span><span class="p">)</span>
 
-        <span class="k">if</span> <span class="n">do_scroll</span><span class="p">:</span>
-            <span class="n">tabs</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tab_strip</span>
+        <span class="n">tabs</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tab_strip</span>
+        <span class="c1"># the tab strip has no parent before the first layout</span>
+        <span class="k">if</span> <span class="n">do_scroll</span> <span class="ow">and</span> <span class="n">tabs</span><span class="o">.</span><span class="n">parent</span><span class="p">:</span>
             <span class="n">tabs</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">scroll_to</span><span class="p">(</span><span class="n">header</span><span class="p">)</span></div>
 
 
