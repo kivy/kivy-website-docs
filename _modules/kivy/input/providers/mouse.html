@@ -536,8 +536,9 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">clear_graphics</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">win</span><span class="p">):</span>
         <span class="n">de</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ud</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s1">'_drawelement'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">de</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">win</span><span class="o">.</span><span class="n">canvas</span><span class="o">.</span><span class="n">after</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">de</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
-            <span class="n">win</span><span class="o">.</span><span class="n">canvas</span><span class="o">.</span><span class="n">after</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">de</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+            <span class="k">for</span> <span class="n">instr</span> <span class="ow">in</span> <span class="n">de</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">instr</span> <span class="ow">in</span> <span class="n">win</span><span class="o">.</span><span class="n">canvas</span><span class="o">.</span><span class="n">after</span><span class="o">.</span><span class="n">children</span><span class="p">:</span>
+                    <span class="n">win</span><span class="o">.</span><span class="n">canvas</span><span class="o">.</span><span class="n">after</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">instr</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="MouseMotionEventProvider">
@@ -555,6 +556,7 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">hover_event</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_disable_hover</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_running</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_prev_system_size</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="c1"># split arguments</span>
         <span class="n">args</span> <span class="o">=</span> <span class="n">args</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">','</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">arg</span> <span class="ow">in</span> <span class="n">args</span><span class="p">:</span>
@@ -600,12 +602,13 @@
 <span class="w">        </span><span class="sd">'''Start the mouse provider'''</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">EventLoop</span><span class="o">.</span><span class="n">window</span><span class="p">:</span>
             <span class="k">return</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_prev_system_size</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">EventLoop</span><span class="o">.</span><span class="n">window</span><span class="o">.</span><span class="n">system_size</span><span class="p">)</span>
         <span class="n">fbind</span> <span class="o">=</span> <span class="n">EventLoop</span><span class="o">.</span><span class="n">window</span><span class="o">.</span><span class="n">fbind</span>
         <span class="n">fbind</span><span class="p">(</span><span class="s1">'on_mouse_down'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">on_mouse_press</span><span class="p">)</span>
         <span class="n">fbind</span><span class="p">(</span><span class="s1">'on_mouse_move'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">on_mouse_motion</span><span class="p">)</span>
         <span class="n">fbind</span><span class="p">(</span><span class="s1">'on_mouse_up'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">on_mouse_release</span><span class="p">)</span>
         <span class="n">fbind</span><span class="p">(</span><span class="s1">'on_rotate'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">update_touch_graphics</span><span class="p">)</span>
-        <span class="n">fbind</span><span class="p">(</span><span class="s1">'system_size'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">update_touch_graphics</span><span class="p">)</span>
+        <span class="n">fbind</span><span class="p">(</span><span class="s1">'system_size'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_clear_touches_on_resize</span><span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">disable_hover</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_start_hover_events</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_running</span> <span class="o">=</span> <span class="kc">True</span></div>
@@ -631,7 +634,7 @@
         <span class="n">funbind</span><span class="p">(</span><span class="s1">'on_mouse_move'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">on_mouse_motion</span><span class="p">)</span>
         <span class="n">funbind</span><span class="p">(</span><span class="s1">'on_mouse_up'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">on_mouse_release</span><span class="p">)</span>
         <span class="n">funbind</span><span class="p">(</span><span class="s1">'on_rotate'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">update_touch_graphics</span><span class="p">)</span>
-        <span class="n">funbind</span><span class="p">(</span><span class="s1">'system_size'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">update_touch_graphics</span><span class="p">)</span>
+        <span class="n">funbind</span><span class="p">(</span><span class="s1">'system_size'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_clear_touches_on_resize</span><span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">disable_hover</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_stop_hover_events</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_running</span> <span class="o">=</span> <span class="kc">False</span></div>
@@ -661,9 +664,10 @@
         <span class="k">return</span> <span class="kc">False</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">find_touch</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">win</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">):</span>
-        <span class="n">factor</span> <span class="o">=</span> <span class="mf">10.</span> <span class="o">/</span> <span class="n">win</span><span class="o">.</span><span class="n">system_size</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="n">factor_x</span> <span class="o">=</span> <span class="mf">10.</span> <span class="o">/</span> <span class="n">win</span><span class="o">.</span><span class="n">system_size</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="n">factor_y</span> <span class="o">=</span> <span class="mf">10.</span> <span class="o">/</span> <span class="n">win</span><span class="o">.</span><span class="n">system_size</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
         <span class="k">for</span> <span class="n">touch</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">touches</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
-            <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">x</span> <span class="o">-</span> <span class="n">touch</span><span class="o">.</span><span class="n">sx</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">factor</span> <span class="ow">and</span> <span class="nb">abs</span><span class="p">(</span><span class="n">y</span> <span class="o">-</span> <span class="n">touch</span><span class="o">.</span><span class="n">sy</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">factor</span><span class="p">:</span>
+            <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">x</span> <span class="o">-</span> <span class="n">touch</span><span class="o">.</span><span class="n">sx</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">factor_x</span> <span class="ow">and</span> <span class="nb">abs</span><span class="p">(</span><span class="n">y</span> <span class="o">-</span> <span class="n">touch</span><span class="o">.</span><span class="n">sy</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">factor_y</span><span class="p">:</span>
                 <span class="k">return</span> <span class="n">touch</span>
         <span class="k">return</span> <span class="kc">None</span>
 
@@ -789,6 +793,38 @@
                 <span class="k">del</span> <span class="bp">self</span><span class="o">.</span><span class="n">current_drag</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">touch</span><span class="o">.</span><span class="n">update_graphics</span><span class="p">(</span><span class="n">win</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_clear_touches_on_resize</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">win</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">):</span>
+        <span class="n">new_size</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">win</span><span class="o">.</span><span class="n">system_size</span><span class="p">)</span>
+        <span class="n">prev_size</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_prev_system_size</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_prev_system_size</span> <span class="o">=</span> <span class="n">new_size</span>
+        <span class="n">new_w</span><span class="p">,</span> <span class="n">new_h</span> <span class="o">=</span> <span class="n">new_size</span>
+        <span class="n">scale_x</span> <span class="o">=</span> <span class="n">prev_size</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">/</span> <span class="n">new_w</span> <span class="k">if</span> <span class="n">prev_size</span> <span class="ow">and</span> <span class="n">new_w</span> <span class="k">else</span> <span class="mf">1.0</span>
+        <span class="n">scale_y</span> <span class="o">=</span> <span class="n">prev_size</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">/</span> <span class="n">new_h</span> <span class="k">if</span> <span class="n">prev_size</span> <span class="ow">and</span> <span class="n">new_h</span> <span class="k">else</span> <span class="mf">1.0</span>
+
+        <span class="c1"># Touches that already ended, but whose 'end' event has not been</span>
+        <span class="c1"># dispatched yet, must keep their pixel position too.</span>
+        <span class="k">for</span> <span class="n">etype</span><span class="p">,</span> <span class="n">touch</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">waiting_event</span><span class="p">:</span>
+            <span class="k">if</span> <span class="p">(</span>
+                <span class="n">etype</span> <span class="o">==</span> <span class="s1">'end'</span>
+                <span class="ow">and</span> <span class="s1">'multitouch_sim'</span> <span class="ow">in</span> <span class="n">touch</span><span class="o">.</span><span class="n">profile</span>
+                <span class="ow">and</span> <span class="n">touch</span><span class="o">.</span><span class="n">multitouch_sim</span>
+            <span class="p">):</span>
+                <span class="n">touch</span><span class="o">.</span><span class="n">sx</span> <span class="o">*=</span> <span class="n">scale_x</span>
+                <span class="n">touch</span><span class="o">.</span><span class="n">sy</span> <span class="o">*=</span> <span class="n">scale_y</span>
+
+        <span class="k">for</span> <span class="n">touch</span> <span class="ow">in</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">touches</span><span class="o">.</span><span class="n">values</span><span class="p">()):</span>
+            <span class="k">if</span> <span class="s1">'multitouch_sim'</span> <span class="ow">in</span> <span class="n">touch</span><span class="o">.</span><span class="n">profile</span> <span class="ow">and</span> <span class="n">touch</span><span class="o">.</span><span class="n">multitouch_sim</span><span class="p">:</span>
+                <span class="c1"># Preserve pre-resize pixel position so widgets like</span>
+                <span class="c1"># ScrollView do not treat the resize as finger movement.</span>
+                <span class="n">touch</span><span class="o">.</span><span class="n">sx</span> <span class="o">*=</span> <span class="n">scale_x</span>
+                <span class="n">touch</span><span class="o">.</span><span class="n">sy</span> <span class="o">*=</span> <span class="n">scale_y</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">remove_touch</span><span class="p">(</span><span class="n">win</span><span class="p">,</span> <span class="n">touch</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">drag_touch</span> <span class="ow">in</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">current_drag</span><span class="o">.</span><span class="n">items</span><span class="p">()):</span>
+                    <span class="k">if</span> <span class="n">drag_touch</span> <span class="ow">is</span> <span class="n">touch</span><span class="p">:</span>
+                        <span class="k">del</span> <span class="bp">self</span><span class="o">.</span><span class="n">current_drag</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">touch</span><span class="o">.</span><span class="n">update_graphics</span><span class="p">(</span><span class="n">win</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">update_touch_graphics</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">win</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">):</span>
         <span class="k">for</span> <span class="n">touch</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">touches</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
