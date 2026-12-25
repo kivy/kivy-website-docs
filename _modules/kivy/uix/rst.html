@@ -430,6 +430,7 @@
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'RstDocument'</span><span class="p">,</span> <span class="p">)</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">itertools</span><span class="w"> </span><span class="kn">import</span> <span class="n">count</span><span class="p">,</span> <span class="n">repeat</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">os.path</span><span class="w"> </span><span class="kn">import</span> <span class="n">dirname</span><span class="p">,</span> <span class="n">join</span><span class="p">,</span> <span class="n">exists</span><span class="p">,</span> <span class="n">abspath</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.clock</span><span class="w"> </span><span class="kn">import</span> <span class="n">Clock</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.properties</span><span class="w"> </span><span class="kn">import</span> <span class="n">ObjectProperty</span><span class="p">,</span> <span class="n">NumericProperty</span><span class="p">,</span> \
@@ -1233,6 +1234,46 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">current</span><span class="p">[</span><span class="s1">'title'</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">text</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_to_alpha</span><span class="p">(</span><span class="n">number</span><span class="p">):</span>
+    <span class="c1"># 1 is a, 26 is z, 27 is aa</span>
+    <span class="n">text</span> <span class="o">=</span> <span class="s1">''</span>
+    <span class="k">while</span> <span class="n">number</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="n">number</span><span class="p">,</span> <span class="n">index</span> <span class="o">=</span> <span class="nb">divmod</span><span class="p">(</span><span class="n">number</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">26</span><span class="p">)</span>
+        <span class="n">text</span> <span class="o">=</span> <span class="nb">chr</span><span class="p">(</span><span class="nb">ord</span><span class="p">(</span><span class="s1">'a'</span><span class="p">)</span> <span class="o">+</span> <span class="n">index</span><span class="p">)</span> <span class="o">+</span> <span class="n">text</span>
+    <span class="k">return</span> <span class="n">text</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_to_roman</span><span class="p">(</span><span class="n">number</span><span class="p">):</span>
+    <span class="n">text</span> <span class="o">=</span> <span class="s1">''</span>
+    <span class="k">for</span> <span class="n">value</span><span class="p">,</span> <span class="n">numeral</span> <span class="ow">in</span> <span class="p">(</span>
+            <span class="p">(</span><span class="mi">1000</span><span class="p">,</span> <span class="s1">'m'</span><span class="p">),</span> <span class="p">(</span><span class="mi">900</span><span class="p">,</span> <span class="s1">'cm'</span><span class="p">),</span> <span class="p">(</span><span class="mi">500</span><span class="p">,</span> <span class="s1">'d'</span><span class="p">),</span> <span class="p">(</span><span class="mi">400</span><span class="p">,</span> <span class="s1">'cd'</span><span class="p">),</span>
+            <span class="p">(</span><span class="mi">100</span><span class="p">,</span> <span class="s1">'c'</span><span class="p">),</span> <span class="p">(</span><span class="mi">90</span><span class="p">,</span> <span class="s1">'xc'</span><span class="p">),</span> <span class="p">(</span><span class="mi">50</span><span class="p">,</span> <span class="s1">'l'</span><span class="p">),</span> <span class="p">(</span><span class="mi">40</span><span class="p">,</span> <span class="s1">'xl'</span><span class="p">),</span>
+            <span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="s1">'x'</span><span class="p">),</span> <span class="p">(</span><span class="mi">9</span><span class="p">,</span> <span class="s1">'ix'</span><span class="p">),</span> <span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="s1">'v'</span><span class="p">),</span> <span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="s1">'iv'</span><span class="p">),</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="s1">'i'</span><span class="p">)):</span>
+        <span class="n">repeats</span><span class="p">,</span> <span class="n">number</span> <span class="o">=</span> <span class="nb">divmod</span><span class="p">(</span><span class="n">number</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+        <span class="n">text</span> <span class="o">+=</span> <span class="n">numeral</span> <span class="o">*</span> <span class="n">repeats</span>
+    <span class="k">return</span> <span class="n">text</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_enumerated_bullets</span><span class="p">(</span><span class="n">node</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">'''Yield the bullets of an enumerated list the way they are written in</span>
+<span class="sd">    the document, e.g. "3.", "4." or "(a)", "(b)".</span>
+<span class="sd">    '''</span>
+    <span class="n">enumtype</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'enumtype'</span><span class="p">,</span> <span class="s1">'arabic'</span><span class="p">)</span>
+    <span class="n">prefix</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'prefix'</span><span class="p">,</span> <span class="s1">''</span><span class="p">)</span>
+    <span class="n">suffix</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'suffix'</span><span class="p">,</span> <span class="s1">'.'</span><span class="p">)</span>
+
+    <span class="k">for</span> <span class="n">number</span> <span class="ow">in</span> <span class="n">count</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'start'</span><span class="p">,</span> <span class="mi">1</span><span class="p">)):</span>
+        <span class="k">if</span> <span class="n">enumtype</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s1">'alpha'</span><span class="p">):</span>
+            <span class="n">text</span> <span class="o">=</span> <span class="n">_to_alpha</span><span class="p">(</span><span class="n">number</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="n">enumtype</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s1">'roman'</span><span class="p">):</span>
+            <span class="n">text</span> <span class="o">=</span> <span class="n">_to_roman</span><span class="p">(</span><span class="n">number</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">text</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">number</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">enumtype</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'upper'</span><span class="p">):</span>
+            <span class="n">text</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span>
+        <span class="k">yield</span> <span class="n">prefix</span> <span class="o">+</span> <span class="n">text</span> <span class="o">+</span> <span class="n">suffix</span>
+
+
 <span class="k">class</span><span class="w"> </span><span class="nc">_Visitor</span><span class="p">(</span><span class="n">nodes</span><span class="o">.</span><span class="n">NodeVisitor</span><span class="p">):</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">root</span><span class="p">,</span> <span class="o">*</span><span class="n">largs</span><span class="p">):</span>
@@ -1240,7 +1281,8 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">title</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">current_list</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">current</span> <span class="o">=</span> <span class="kc">None</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">idx_list</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="c1"># bullets of the open lists, the innermost list is the last one</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">list_bullets</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">text</span> <span class="o">=</span> <span class="s1">''</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">text_have_anchor</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">section</span> <span class="o">=</span> <span class="mi">0</span>
@@ -1551,19 +1593,16 @@
             <span class="n">box</span> <span class="o">=</span> <span class="n">RstList</span><span class="p">()</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">current</span><span class="o">.</span><span class="n">add_widget</span><span class="p">(</span><span class="n">box</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">push</span><span class="p">(</span><span class="n">box</span><span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">idx_list</span> <span class="o">=</span> <span class="mi">0</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">list_bullets</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">_enumerated_bullets</span><span class="p">(</span><span class="n">node</span><span class="p">))</span>
 
         <span class="k">elif</span> <span class="bp">cls</span> <span class="ow">is</span> <span class="n">nodes</span><span class="o">.</span><span class="n">bullet_list</span><span class="p">:</span>
             <span class="n">box</span> <span class="o">=</span> <span class="n">RstList</span><span class="p">()</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">current</span><span class="o">.</span><span class="n">add_widget</span><span class="p">(</span><span class="n">box</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">push</span><span class="p">(</span><span class="n">box</span><span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">idx_list</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">list_bullets</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">repeat</span><span class="p">(</span><span class="s1">'-'</span><span class="p">))</span>
 
         <span class="k">elif</span> <span class="bp">cls</span> <span class="ow">is</span> <span class="n">nodes</span><span class="o">.</span><span class="n">list_item</span><span class="p">:</span>
-            <span class="n">bullet</span> <span class="o">=</span> <span class="s1">'-'</span>
-            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">idx_list</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">idx_list</span> <span class="o">+=</span> <span class="mi">1</span>
-                <span class="n">bullet</span> <span class="o">=</span> <span class="s1">'</span><span class="si">%d</span><span class="s1">.'</span> <span class="o">%</span> <span class="bp">self</span><span class="o">.</span><span class="n">idx_list</span>
+            <span class="n">bullet</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">list_bullets</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
             <span class="n">bullet</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">colorize</span><span class="p">(</span><span class="n">bullet</span><span class="p">,</span> <span class="s1">'bullet'</span><span class="p">)</span>
             <span class="n">item</span> <span class="o">=</span> <span class="n">RstListItem</span><span class="p">()</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">current</span><span class="o">.</span><span class="n">add_widget</span><span class="p">(</span><span class="n">RstListBullet</span><span class="p">(</span>
@@ -1744,10 +1783,11 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
 
         <span class="k">elif</span> <span class="bp">cls</span> <span class="ow">is</span> <span class="n">nodes</span><span class="o">.</span><span class="n">enumerated_list</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">idx_list</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">list_bullets</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
 
         <span class="k">elif</span> <span class="bp">cls</span> <span class="ow">is</span> <span class="n">nodes</span><span class="o">.</span><span class="n">bullet_list</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">list_bullets</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
 
         <span class="k">elif</span> <span class="bp">cls</span> <span class="ow">is</span> <span class="n">nodes</span><span class="o">.</span><span class="n">list_item</span><span class="p">:</span>
