@@ -441,6 +441,48 @@
 <span class="sd">For an overview of behaviors, please refer to the :mod:`~kivy.uix.behaviors`</span>
 <span class="sd">documentation.</span>
 
+<span class="sd">.. _focus-moving:</span>
+
+<span class="sd">Moving focus from an event handler</span>
+<span class="sd">----------------------------------</span>
+
+<span class="sd">When focusing a widget takes the focus from another one, the `on_focus`</span>
+<span class="sd">handlers of the widget losing it run before the change is complete. Do not set</span>
+<span class="sd">the :attr:`~FocusBehavior.focus` of a widget from such a handler, as two</span>
+<span class="sd">widgets would then be taking the same keyboard at once, which raises an</span>
+<span class="sd">exception.</span>
+
+<span class="sd">To move to another widget when enter is pressed, use the `on_text_validate`</span>
+<span class="sd">event of the :class:`~kivy.uix.textinput.TextInput`, and keep `on_focus` for</span>
+<span class="sd">work that does not change the focus::</span>
+
+<span class="sd">    &lt;NameInput@TextInput&gt;:</span>
+<span class="sd">        multiline: False</span>
+<span class="sd">        write_tab: False</span>
+<span class="sd">        on_focus: if not self.focus: self.text = self.text.capitalize()</span>
+
+<span class="sd">    BoxLayout:</span>
+<span class="sd">        NameInput:</span>
+<span class="sd">            id: first</span>
+<span class="sd">            focus_next: last</span>
+<span class="sd">            on_text_validate: last.focus = True</span>
+<span class="sd">        NameInput:</span>
+<span class="sd">            id: last</span>
+
+<span class="sd">If losing the focus does have to move it, wait until the change is complete by</span>
+<span class="sd">using the :class:`~kivy.clock.Clock`::</span>
+
+<span class="sd">    def on_focus(self, instance, value):</span>
+<span class="sd">        if not value:</span>
+<span class="sd">            Clock.schedule_once(self.move_focus)</span>
+
+<span class="sd">    def move_focus(self, dt):</span>
+<span class="sd">        self.other_widget.focus = True</span>
+
+<span class="sd">This takes the focus from the widget the user just selected. If that widget</span>
+<span class="sd">moves the focus in the same way, the two can keep taking it from each other, so</span>
+<span class="sd">check in the callback whether the focus still has to move.</span>
+
 <span class="sd">.. warning::</span>
 
 <span class="sd">    This code is still experimental, and its API is subject to change in a</span>
@@ -588,6 +630,9 @@
 <span class="sd">    and/or release the keyboard. For a given keyboard, only one widget can</span>
 <span class="sd">    have its focus, so focusing one will automatically unfocus the other</span>
 <span class="sd">    instance holding its focus.</span>
+
+<span class="sd">    Do not set the focus of a widget from an `on_focus` handler of a widget</span>
+<span class="sd">    that is losing it, see :ref:`focus-moving`.</span>
 
 <span class="sd">    When using a software keyboard, please refer to the</span>
 <span class="sd">    :attr:`~kivy.core.window.WindowBase.softinput_mode` property to determine</span>
@@ -822,6 +867,16 @@
                 <span class="n">keyboard</span><span class="o">.</span><span class="n">release</span><span class="p">()</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_keyboard</span> <span class="o">=</span> <span class="kc">None</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_requested_keyboard</span> <span class="o">=</span> <span class="kc">False</span>
+                <span class="k">if</span> <span class="n">keyboard</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">FocusBehavior</span><span class="o">.</span><span class="n">_keyboards</span><span class="p">:</span>
+                    <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
+                        <span class="sa">f</span><span class="s1">'The keyboard of </span><span class="si">{</span><span class="bp">self</span><span class="si">!r}</span><span class="s1"> was already released when '</span>
+                        <span class="s1">'the widget lost focus. The usual cause is an '</span>
+                        <span class="s1">'on_focus handler that sets the focus of a widget '</span>
+                        <span class="s1">'while another one is losing it. Move the focus '</span>
+                        <span class="s1">'after the change is complete instead, e.g. with '</span>
+                        <span class="s1">'Clock.schedule_once. See "Moving focus from an '</span>
+                        <span class="s1">'event handler" in the documentation of '</span>
+                        <span class="s1">'kivy.uix.behaviors.focus.'</span><span class="p">)</span>
                 <span class="k">del</span> <span class="n">FocusBehavior</span><span class="o">.</span><span class="n">_keyboards</span><span class="p">[</span><span class="n">keyboard</span><span class="p">]</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">FocusBehavior</span><span class="o">.</span><span class="n">_keyboards</span><span class="p">[</span><span class="n">keyboard</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>

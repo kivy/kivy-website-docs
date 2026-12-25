@@ -371,6 +371,7 @@
 <li><a class="reference internal" href="#">Focus Behavior</a><ul>
 <li><a class="reference internal" href="#managing-focus">Managing focus</a></li>
 <li><a class="reference internal" href="#initializing-focus">Initializing focus</a></li>
+<li><a class="reference internal" href="#moving-focus-from-an-event-handler">Moving focus from an event handler</a></li>
 <li><a class="reference internal" href="#kivy.uix.behaviors.focus.FocusBehavior"><code class="docutils literal notranslate"><span class="pre">FocusBehavior</span></code></a><ul>
 <li><a class="reference internal" href="#kivy.uix.behaviors.focus.FocusBehavior.focus"><code class="docutils literal notranslate"><span class="pre">FocusBehavior.focus</span></code></a></li>
 <li><a class="reference internal" href="#kivy.uix.behaviors.focus.FocusBehavior.focus_next"><code class="docutils literal notranslate"><span class="pre">FocusBehavior.focus_next</span></code></a></li>
@@ -461,6 +462,44 @@ effect. To initialize focus, you can use the ‘on_parent’ event:</p>
 <p>If you are using a <a class="reference internal" href="api-kivy.uix.popup.html#module-kivy.uix.popup" title="kivy.uix.popup"><code class="xref py py-class docutils literal notranslate"><span class="pre">popup</span></code></a>, you can use the ‘on_open’ event.</p>
 <p>For an overview of behaviors, please refer to the <a class="reference internal" href="api-kivy.uix.behaviors.html#module-kivy.uix.behaviors" title="kivy.uix.behaviors"><code class="xref py py-mod docutils literal notranslate"><span class="pre">behaviors</span></code></a>
 documentation.</p>
+</section>
+<section id="moving-focus-from-an-event-handler">
+<span id="focus-moving"></span><h2>Moving focus from an event handler<a class="headerlink" href="#moving-focus-from-an-event-handler" title="Link to this heading">¶</a></h2>
+<p>When focusing a widget takes the focus from another one, the <cite>on_focus</cite>
+handlers of the widget losing it run before the change is complete. Do not set
+the <a class="reference internal" href="#kivy.uix.behaviors.focus.FocusBehavior.focus" title="kivy.uix.behaviors.focus.FocusBehavior.focus"><code class="xref py py-attr docutils literal notranslate"><span class="pre">focus</span></code></a> of a widget from such a handler, as two
+widgets would then be taking the same keyboard at once, which raises an
+exception.</p>
+<p>To move to another widget when enter is pressed, use the <cite>on_text_validate</cite>
+event of the <a class="reference internal" href="api-kivy.uix.textinput.html#kivy.uix.textinput.TextInput" title="kivy.uix.textinput.TextInput"><code class="xref py py-class docutils literal notranslate"><span class="pre">TextInput</span></code></a>, and keep <cite>on_focus</cite> for
+work that does not change the focus:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">&lt;</span><span class="n">NameInput</span><span class="nd">@TextInput</span><span class="o">&gt;</span><span class="p">:</span>
+    <span class="n">multiline</span><span class="p">:</span> <span class="kc">False</span>
+    <span class="n">write_tab</span><span class="p">:</span> <span class="kc">False</span>
+    <span class="n">on_focus</span><span class="p">:</span> <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">focus</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">text</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">text</span><span class="o">.</span><span class="n">capitalize</span><span class="p">()</span>
+
+<span class="n">BoxLayout</span><span class="p">:</span>
+    <span class="n">NameInput</span><span class="p">:</span>
+        <span class="nb">id</span><span class="p">:</span> <span class="n">first</span>
+        <span class="n">focus_next</span><span class="p">:</span> <span class="n">last</span>
+        <span class="n">on_text_validate</span><span class="p">:</span> <span class="n">last</span><span class="o">.</span><span class="n">focus</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="n">NameInput</span><span class="p">:</span>
+        <span class="nb">id</span><span class="p">:</span> <span class="n">last</span>
+</pre></div>
+</div>
+<p>If losing the focus does have to move it, wait until the change is complete by
+using the <a class="reference internal" href="api-kivy.clock.html#kivy.clock.Clock" title="kivy.clock.Clock"><code class="xref py py-class docutils literal notranslate"><span class="pre">Clock</span></code></a>:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">on_focus</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">instance</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">value</span><span class="p">:</span>
+        <span class="n">Clock</span><span class="o">.</span><span class="n">schedule_once</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">move_focus</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">move_focus</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">dt</span><span class="p">):</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">other_widget</span><span class="o">.</span><span class="n">focus</span> <span class="o">=</span> <span class="kc">True</span>
+</pre></div>
+</div>
+<p>This takes the focus from the widget the user just selected. If that widget
+moves the focus in the same way, the two can keep taking it from each other, so
+check in the callback whether the focus still has to move.</p>
 <div class="admonition warning">
 <p class="admonition-title">Warning</p>
 <p>This code is still experimental, and its API is subject to change in a
@@ -488,6 +527,8 @@ will be forwarded to the instance. Setting it to False will unbind
 and/or release the keyboard. For a given keyboard, only one widget can
 have its focus, so focusing one will automatically unfocus the other
 instance holding its focus.</p>
+<p>Do not set the focus of a widget from an <cite>on_focus</cite> handler of a widget
+that is losing it, see <a class="reference internal" href="#focus-moving"><span class="std std-ref">Moving focus from an event handler</span></a>.</p>
 <p>When using a software keyboard, please refer to the
 <a class="reference internal" href="api-kivy.core.window.html#kivy.core.window.WindowBase.softinput_mode" title="kivy.core.window.WindowBase.softinput_mode"><code class="xref py py-attr docutils literal notranslate"><span class="pre">softinput_mode</span></code></a> property to determine
 how the keyboard display is handled.</p>
