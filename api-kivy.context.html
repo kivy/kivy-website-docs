@@ -371,8 +371,10 @@
 <li><a class="reference internal" href="#">Context</a><ul>
 <li><a class="reference internal" href="#kivy.context.Context"><code class="docutils literal notranslate"><span class="pre">Context</span></code></a><ul>
 <li><a class="reference internal" href="#kivy.context.Context.pop"><code class="docutils literal notranslate"><span class="pre">Context.pop()</span></code></a></li>
+<li><a class="reference internal" href="#kivy.context.Context.push"><code class="docutils literal notranslate"><span class="pre">Context.push()</span></code></a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#kivy.context.ProxyContext"><code class="docutils literal notranslate"><span class="pre">ProxyContext</span></code></a></li>
 <li><a class="reference internal" href="#kivy.context.get_current_context"><code class="docutils literal notranslate"><span class="pre">get_current_context()</span></code></a></li>
 <li><a class="reference internal" href="#kivy.context.register_context"><code class="docutils literal notranslate"><span class="pre">register_context()</span></code></a></li>
 </ul>
@@ -385,37 +387,71 @@
 <div class="versionadded">
 <p><span class="versionmodified added">Added in version 1.8.0.</span></p>
 </div>
-<div class="admonition warning">
-<p class="admonition-title">Warning</p>
-<p>This is experimental and subject to change as long as this warning notice
-is present.</p>
+<p>Kivy exposes shared objects such as <a class="reference internal" href="api-kivy.clock.html#kivy.clock.Clock" title="kivy.clock.Clock"><code class="xref py py-attr docutils literal notranslate"><span class="pre">Clock</span></code></a> and
+<a class="reference internal" href="api-kivy.lang.builder.html#kivy.lang.builder.Builder" title="kivy.lang.builder.Builder"><code class="xref py py-attr docutils literal notranslate"><span class="pre">Builder</span></code></a> through proxies. A <a class="reference internal" href="#kivy.context.Context" title="kivy.context.Context"><code class="xref py py-class docutils literal notranslate"><span class="pre">Context</span></code></a>
+can temporarily replace the instances behind these proxies, even for
+code that imported them before the context was pushed.</p>
+<p>For example, a test can use a separate clock:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">kivy.clock</span><span class="w"> </span><span class="kn">import</span> <span class="n">Clock</span><span class="p">,</span> <span class="n">ClockBase</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">kivy.context</span><span class="w"> </span><span class="kn">import</span> <span class="n">Context</span>
+
+<span class="n">context</span> <span class="o">=</span> <span class="n">Context</span><span class="p">()</span>
+<span class="n">context</span><span class="p">[</span><span class="s1">'Clock'</span><span class="p">]</span> <span class="o">=</span> <span class="n">ClockBase</span><span class="p">()</span>
+<span class="n">context</span><span class="o">.</span><span class="n">push</span><span class="p">()</span>
+<span class="k">try</span><span class="p">:</span>
+    <span class="n">Clock</span><span class="o">.</span><span class="n">tick</span><span class="p">()</span>
+<span class="k">finally</span><span class="p">:</span>
+    <span class="n">context</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
+</pre></div>
 </div>
-<p>Kivy has a few “global” instances that are used directly by many pieces of the
-framework: <cite>Cache</cite>, <cite>Builder</cite>, <cite>Clock</cite>.</p>
-<p>TODO: document this module.</p>
+<p>Contexts can be nested. Each push replaces only the names in that
+context. Popping it restores the instances that were active before the
+push. The context stack is shared across threads.</p>
 <dl class="py class">
 <dt class="sig sig-object py" id="kivy.context.Context">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">kivy.context.</span></span><span class="sig-name descname"><span class="pre">Context</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">init</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/kivy/context.html#Context"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kivy.context.Context" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></p>
+<p>Map registered names to replacement instances.</p>
+<p>By default the mapping is empty. Pass <cite>init=True</cite> to create a fresh
+instance for every name registered so far.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="kivy.context.Context.pop">
-<span class="sig-name descname"><span class="pre">pop</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">k</span></span></em><span class="optional">[</span>, <em class="sig-param"><span class="n"><span class="pre">d</span></span></em><span class="optional">]</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">v,</span> <span class="pre">remove</span> <span class="pre">specified</span> <span class="pre">key</span> <span class="pre">and</span> <span class="pre">return</span> <span class="pre">the</span> <span class="pre">corresponding</span> <span class="pre">value.</span></span></span><a class="reference internal" href="_modules/kivy/context.html#Context.pop"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kivy.context.Context.pop" title="Link to this definition">¶</a></dt>
-<dd><p>If the key is not found, return the default if given; otherwise,
-raise a KeyError.</p>
+<span class="sig-name descname"><span class="pre">pop</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/kivy/context.html#Context.pop"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kivy.context.Context.pop" title="Link to this definition">¶</a></dt>
+<dd><p>Remove the top context and restore the instances it replaced.</p>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 3.0.0: </span>Restore inherited instances even when the immediately enclosing
+context does not define them.</p>
+</div>
 </dd></dl>
 
+<dl class="py method">
+<dt class="sig sig-object py" id="kivy.context.Context.push">
+<span class="sig-name descname"><span class="pre">push</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/kivy/context.html#Context.push"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kivy.context.Context.push" title="Link to this definition">¶</a></dt>
+<dd><p>Activate this context, leaving unspecified names unchanged.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="kivy.context.ProxyContext">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">kivy.context.</span></span><span class="sig-name descname"><span class="pre">ProxyContext</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">obj</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/kivy/context.html#ProxyContext"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kivy.context.ProxyContext" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>Forward attribute access to the currently active instance.</p>
 </dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="kivy.context.get_current_context">
 <span class="sig-prename descclassname"><span class="pre">kivy.context.</span></span><span class="sig-name descname"><span class="pre">get_current_context</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/kivy/context.html#get_current_context"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kivy.context.get_current_context" title="Link to this definition">¶</a></dt>
-<dd><p>Return the current context.</p>
+<dd><p>Return the top context, or the default context if the stack is empty.</p>
+<p>The returned mapping contains only that context’s own entries.</p>
 </dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="kivy.context.register_context">
 <span class="sig-prename descclassname"><span class="pre">kivy.context.</span></span><span class="sig-name descname"><span class="pre">register_context</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cls</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/kivy/context.html#register_context"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kivy.context.register_context" title="Link to this definition">¶</a></dt>
-<dd><p>Register a new context.</p>
+<dd><p>Register a name and return a proxy to its active instance.</p>
+<p>Kivy calls <cite>cls(*args, **kwargs)</cite> to create the default instance and
+each fresh instance requested by <cite>Context(init=True)</cite>.</p>
 </dd></dl>
 
 <div class="toctree-wrapper compound">

@@ -373,16 +373,27 @@
 
 <span class="sd">.. versionadded:: 1.8.0</span>
 
-<span class="sd">.. warning::</span>
+<span class="sd">Kivy exposes shared objects such as :attr:`~kivy.clock.Clock` and</span>
+<span class="sd">:attr:`~kivy.lang.builder.Builder` through proxies. A :class:`Context`</span>
+<span class="sd">can temporarily replace the instances behind these proxies, even for</span>
+<span class="sd">code that imported them before the context was pushed.</span>
 
-<span class="sd">    This is experimental and subject to change as long as this warning notice</span>
-<span class="sd">    is present.</span>
+<span class="sd">For example, a test can use a separate clock::</span>
 
-<span class="sd">Kivy has a few "global" instances that are used directly by many pieces of the</span>
-<span class="sd">framework: `Cache`, `Builder`, `Clock`.</span>
+<span class="sd">    from kivy.clock import Clock, ClockBase</span>
+<span class="sd">    from kivy.context import Context</span>
 
-<span class="sd">TODO: document this module.</span>
+<span class="sd">    context = Context()</span>
+<span class="sd">    context['Clock'] = ClockBase()</span>
+<span class="sd">    context.push()</span>
+<span class="sd">    try:</span>
+<span class="sd">        Clock.tick()</span>
+<span class="sd">    finally:</span>
+<span class="sd">        context.pop()</span>
 
+<span class="sd">Contexts can be nested. Each push replaces only the names in that</span>
+<span class="sd">context. Popping it restores the instances that were active before the</span>
+<span class="sd">push. The context stack is shared across threads.</span>
 <span class="sd">'''</span>
 
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'Context'</span><span class="p">,</span> <span class="s1">'ProxyContext'</span><span class="p">,</span> <span class="s1">'register_context'</span><span class="p">,</span>
@@ -393,7 +404,10 @@
 <span class="n">_context_stack</span> <span class="o">=</span> <span class="p">[]</span>
 
 
+<div class="viewcode-block" id="ProxyContext">
+<a class="viewcode-back" href="../../api-kivy.context.html#kivy.context.ProxyContext">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">ProxyContext</span><span class="p">(</span><span class="nb">object</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">'''Forward attribute access to the currently active instance.'''</span>
 
     <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'_obj'</span><span class="p">]</span>
 
@@ -417,12 +431,18 @@
         <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="nb">object</span><span class="o">.</span><span class="fm">__getattribute__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s1">'_obj'</span><span class="p">))</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="k">return</span> <span class="nb">repr</span><span class="p">(</span><span class="nb">object</span><span class="o">.</span><span class="fm">__getattribute__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s1">'_obj'</span><span class="p">))</span>
+        <span class="k">return</span> <span class="nb">repr</span><span class="p">(</span><span class="nb">object</span><span class="o">.</span><span class="fm">__getattribute__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s1">'_obj'</span><span class="p">))</span></div>
+
 
 
 <div class="viewcode-block" id="Context">
 <a class="viewcode-back" href="../../api-kivy.context.html#kivy.context.Context">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">Context</span><span class="p">(</span><span class="nb">dict</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">'''Map registered names to replacement instances.</span>
+
+<span class="sd">    By default the mapping is empty. Pass `init=True` to create a fresh</span>
+<span class="sd">    instance for every name registered so far.</span>
+<span class="sd">    '''</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">init</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
         <span class="nb">dict</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
@@ -433,19 +453,32 @@
         <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">context</span> <span class="ow">in</span> <span class="n">_contexts</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="bp">self</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">context</span><span class="p">[</span><span class="s1">'cls'</span><span class="p">](</span><span class="o">*</span><span class="n">context</span><span class="p">[</span><span class="s1">'args'</span><span class="p">],</span> <span class="o">**</span><span class="n">context</span><span class="p">[</span><span class="s1">'kwargs'</span><span class="p">])</span>
 
+<div class="viewcode-block" id="Context.push">
+<a class="viewcode-back" href="../../api-kivy.context.html#kivy.context.Context.push">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">push</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="n">_context_stack</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+<span class="w">        </span><span class="sd">'''Activate this context, leaving unspecified names unchanged.'''</span>
+        <span class="c1"># Save the active targets per push, since the same context can</span>
+        <span class="c1"># be pushed more than once.</span>
+        <span class="n">previous</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">_context_stack</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="bp">self</span><span class="p">,</span> <span class="n">previous</span><span class="p">))</span>
         <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">instance</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-            <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="n">_contexts</span><span class="p">[</span><span class="n">name</span><span class="p">][</span><span class="s1">'proxy'</span><span class="p">],</span> <span class="s1">'_obj'</span><span class="p">,</span> <span class="n">instance</span><span class="p">)</span>
+            <span class="n">proxy</span> <span class="o">=</span> <span class="n">_contexts</span><span class="p">[</span><span class="n">name</span><span class="p">][</span><span class="s1">'proxy'</span><span class="p">]</span>
+            <span class="n">previous</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">proxy</span><span class="p">,</span> <span class="nb">object</span><span class="o">.</span><span class="fm">__getattribute__</span><span class="p">(</span><span class="n">proxy</span><span class="p">,</span> <span class="s1">'_obj'</span><span class="p">)))</span>
+            <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="n">proxy</span><span class="p">,</span> <span class="s1">'_obj'</span><span class="p">,</span> <span class="n">instance</span><span class="p">)</span></div>
+
 
 <div class="viewcode-block" id="Context.pop">
 <a class="viewcode-back" href="../../api-kivy.context.html#kivy.context.Context.pop">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">pop</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="c1"># After popping context from stack. Update proxy's _obj with</span>
-        <span class="c1"># instances in current context</span>
-        <span class="n">_context_stack</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>
-        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">instance</span> <span class="ow">in</span> <span class="n">get_current_context</span><span class="p">()</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-            <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="n">_contexts</span><span class="p">[</span><span class="n">name</span><span class="p">][</span><span class="s1">'proxy'</span><span class="p">],</span> <span class="s1">'_obj'</span><span class="p">,</span> <span class="n">instance</span><span class="p">)</span></div>
+<span class="w">        </span><span class="sd">'''Remove the top context and restore the instances it replaced.</span>
+
+<span class="sd">        .. versionchanged:: 3.0.0</span>
+<span class="sd">            Restore inherited instances even when the immediately enclosing</span>
+<span class="sd">            context does not define them.</span>
+<span class="sd">        '''</span>
+        <span class="n">_</span><span class="p">,</span> <span class="n">previous</span> <span class="o">=</span> <span class="n">_context_stack</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">proxy</span><span class="p">,</span> <span class="n">instance</span> <span class="ow">in</span> <span class="n">previous</span><span class="p">:</span>
+            <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="n">proxy</span><span class="p">,</span> <span class="s1">'_obj'</span><span class="p">,</span> <span class="n">instance</span><span class="p">)</span></div>
 </div>
 
 
@@ -453,7 +486,10 @@
 <div class="viewcode-block" id="register_context">
 <a class="viewcode-back" href="../../api-kivy.context.html#kivy.context.register_context">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">register_context</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="bp">cls</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">'''Register a new context.</span>
+<span class="w">    </span><span class="sd">'''Register a name and return a proxy to its active instance.</span>
+
+<span class="sd">    Kivy calls `cls(*args, **kwargs)` to create the default instance and</span>
+<span class="sd">    each fresh instance requested by `Context(init=True)`.</span>
 <span class="sd">    '''</span>
     <span class="n">instance</span> <span class="o">=</span> <span class="bp">cls</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
     <span class="n">proxy</span> <span class="o">=</span> <span class="n">ProxyContext</span><span class="p">(</span><span class="n">instance</span><span class="p">)</span>
@@ -470,11 +506,13 @@
 <div class="viewcode-block" id="get_current_context">
 <a class="viewcode-back" href="../../api-kivy.context.html#kivy.context.get_current_context">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">get_current_context</span><span class="p">():</span>
-<span class="w">    </span><span class="sd">'''Return the current context.</span>
+<span class="w">    </span><span class="sd">'''Return the top context, or the default context if the stack is empty.</span>
+
+<span class="sd">    The returned mapping contains only that context's own entries.</span>
 <span class="sd">    '''</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">_context_stack</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">_default_context</span>
-    <span class="k">return</span> <span class="n">_context_stack</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span></div>
+    <span class="k">return</span> <span class="n">_context_stack</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span></div>
 
 
 
