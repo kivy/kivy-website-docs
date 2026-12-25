@@ -401,7 +401,7 @@
 
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'DampedScrollEffect'</span><span class="p">,)</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">math</span><span class="w"> </span><span class="kn">import</span> <span class="n">sqrt</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">math</span><span class="w"> </span><span class="kn">import</span> <span class="n">ceil</span><span class="p">,</span> <span class="n">sqrt</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.effects.scroll</span><span class="w"> </span><span class="kn">import</span> <span class="n">ScrollEffect</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.properties</span><span class="w"> </span><span class="kn">import</span> <span class="n">NumericProperty</span>
 
@@ -508,8 +508,7 @@
                 <span class="bp">self</span><span class="o">.</span><span class="n">overscroll</span> <span class="o">=</span> <span class="mi">0</span>
 
             <span class="c1"># Standard friction</span>
-            <span class="n">friction_force</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">velocity</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">friction</span> <span class="o">*</span> <span class="n">dt</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">std_dt</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">velocity</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">velocity</span> <span class="o">-</span> <span class="n">friction_force</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_apply_friction</span><span class="p">(</span><span class="n">dt</span><span class="p">)</span>
 
             <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_manual</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">apply_distance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">velocity</span> <span class="o">*</span> <span class="n">dt</span><span class="p">)</span>
@@ -526,20 +525,31 @@
         <span class="c1"># Calculate critical damping (this is the key to stability!)</span>
         <span class="n">critical_damping</span> <span class="o">=</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="n">sqrt</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">spring_stiffness</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">spring_mass</span><span class="p">)</span>
 
-        <span class="c1"># Spring force (Hooke's law: F = -kx)</span>
-        <span class="n">spring_force</span> <span class="o">=</span> <span class="o">-</span><span class="bp">self</span><span class="o">.</span><span class="n">spring_stiffness</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">overscroll</span>
+        <span class="c1"># The forces are only valid for a short time, so a slow frame is split</span>
+        <span class="c1"># into steps of at most std_dt. In one long step the damping would</span>
+        <span class="c1"># throw the content back far past the boundary.</span>
+        <span class="n">steps</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">ceil</span><span class="p">(</span><span class="n">dt</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">std_dt</span><span class="p">))</span>
+        <span class="n">step</span> <span class="o">=</span> <span class="n">dt</span> <span class="o">/</span> <span class="n">steps</span>
+        <span class="n">velocity</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">velocity</span>
+        <span class="n">distance</span> <span class="o">=</span> <span class="mi">0</span>
 
-        <span class="c1"># Damping force (F = -cv)</span>
-        <span class="n">damping_force</span> <span class="o">=</span> <span class="o">-</span><span class="n">critical_damping</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">velocity</span>
+        <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">steps</span><span class="p">):</span>
+            <span class="c1"># Spring force (Hooke's law: F = -kx)</span>
+            <span class="n">spring_force</span> <span class="o">=</span> <span class="o">-</span><span class="bp">self</span><span class="o">.</span><span class="n">spring_stiffness</span> <span class="o">*</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">overscroll</span> <span class="o">+</span> <span class="n">distance</span><span class="p">)</span>
 
-        <span class="c1"># Total acceleration (F = ma, so a = F/m)</span>
-        <span class="n">acceleration</span> <span class="o">=</span> <span class="p">(</span><span class="n">spring_force</span> <span class="o">+</span> <span class="n">damping_force</span><span class="p">)</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">spring_mass</span>
+            <span class="c1"># Damping force (F = -cv)</span>
+            <span class="n">damping_force</span> <span class="o">=</span> <span class="o">-</span><span class="n">critical_damping</span> <span class="o">*</span> <span class="n">velocity</span>
 
-        <span class="c1"># Update velocity</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">velocity</span> <span class="o">+=</span> <span class="n">acceleration</span> <span class="o">*</span> <span class="n">dt</span>
+            <span class="c1"># Total acceleration (F = ma, so a = F/m)</span>
+            <span class="n">acceleration</span> <span class="o">=</span> <span class="p">(</span><span class="n">spring_force</span> <span class="o">+</span> <span class="n">damping_force</span><span class="p">)</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">spring_mass</span>
 
-        <span class="c1"># Update position</span>
-        <span class="n">distance</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">velocity</span> <span class="o">*</span> <span class="n">dt</span>
+            <span class="c1"># Update velocity</span>
+            <span class="n">velocity</span> <span class="o">+=</span> <span class="n">acceleration</span> <span class="o">*</span> <span class="n">step</span>
+
+            <span class="c1"># Update position</span>
+            <span class="n">distance</span> <span class="o">+=</span> <span class="n">velocity</span> <span class="o">*</span> <span class="n">step</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">velocity</span> <span class="o">=</span> <span class="n">velocity</span>
 
         <span class="c1"># Apply distance</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">apply_distance</span><span class="p">(</span><span class="n">distance</span><span class="p">)</span>
@@ -607,7 +617,7 @@
 <!--
 <div class="footer">
     &copy; Copyright 2010-2026, Kivy Team and other contributors.
-    Last updated on Dec 24, 2026.
+    Last updated on Dec 25, 2026.
     Created using Sphinx 9.1.0.
 </div>
 -->

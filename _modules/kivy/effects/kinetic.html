@@ -568,6 +568,13 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">trigger_velocity_update</span><span class="p">()</span></div>
 
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_apply_friction</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">dt</span><span class="p">):</span>
+        <span class="c1"># The velocity loses `friction` of itself every `std_dt` seconds.</span>
+        <span class="c1"># Compounding the loss, instead of scaling it with `dt`, means a slow</span>
+        <span class="c1"># frame can't remove more velocity than there is, which would send the</span>
+        <span class="c1"># movement backwards.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">velocity</span> <span class="o">*=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">friction</span><span class="p">)</span> <span class="o">**</span> <span class="p">(</span><span class="n">dt</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">std_dt</span><span class="p">)</span>
+
 <div class="viewcode-block" id="KineticEffect.update_velocity">
 <a class="viewcode-back" href="../../../api-kivy.effects.kinetic.html#kivy.effects.kinetic.KineticEffect.update_velocity">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">update_velocity</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">dt</span><span class="p">):</span>
@@ -578,7 +585,7 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">velocity</span> <span class="o">=</span> <span class="mi">0</span>
             <span class="k">return</span>
 
-        <span class="bp">self</span><span class="o">.</span><span class="n">velocity</span> <span class="o">-=</span> <span class="bp">self</span><span class="o">.</span><span class="n">velocity</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">friction</span> <span class="o">*</span> <span class="n">dt</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">std_dt</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_apply_friction</span><span class="p">(</span><span class="n">dt</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">apply_distance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">velocity</span> <span class="o">*</span> <span class="n">dt</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">trigger_velocity_update</span><span class="p">()</span></div>
 
@@ -619,7 +626,7 @@
 <!--
 <div class="footer">
     &copy; Copyright 2010-2026, Kivy Team and other contributors.
-    Last updated on Dec 24, 2026.
+    Last updated on Dec 25, 2026.
     Created using Sphinx 9.1.0.
 </div>
 -->
