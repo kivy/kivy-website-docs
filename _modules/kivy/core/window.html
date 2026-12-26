@@ -1280,6 +1280,10 @@
 
 <span class="sd">    .. versionadded:: 2.1.0</span>
 
+<span class="sd">    .. versionchanged:: 3.0.0</span>
+<span class="sd">        Changes apply right away. Setting it to False restores the native</span>
+<span class="sd">        title bar, and the titlebar widget no longer drags the window.</span>
+
 <span class="sd">    see :meth:`~kivy.core.window.WindowBase.set_custom_titlebar`</span>
 <span class="sd">    for detailed usage</span>
 <span class="sd">    :attr:`custom_titlebar` is a :class:`~kivy.properties.BooleanProperty` and</span>
@@ -1664,6 +1668,7 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_keyboards</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'system'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_system_keyboard</span><span class="p">}</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_vkeyboard_cls</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_shape_image</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_shape_binding</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">SHAPE_TEXTURE_INDEX</span> <span class="o">=</span> <span class="mi">1</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">children</span> <span class="o">=</span> <span class="p">[]</span>
@@ -1702,14 +1707,14 @@
         <span class="c1"># on_move dispatches top and left for observers. Recreating the</span>
         <span class="c1"># window in response would emit a resize even if its size is unchanged.</span>
         <span class="k">for</span> <span class="n">prop</span> <span class="ow">in</span> <span class="p">(</span>
-                <span class="s1">'fullscreen'</span><span class="p">,</span> <span class="s1">'borderless'</span><span class="p">,</span> <span class="s1">'position'</span><span class="p">,</span> <span class="s1">'_size'</span><span class="p">,</span>
-                <span class="s1">'system_size'</span><span class="p">):</span>
+                <span class="s1">'fullscreen'</span><span class="p">,</span> <span class="s1">'borderless'</span><span class="p">,</span> <span class="s1">'custom_titlebar'</span><span class="p">,</span> <span class="s1">'position'</span><span class="p">,</span>
+                <span class="s1">'_size'</span><span class="p">,</span> <span class="s1">'system_size'</span><span class="p">):</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span><span class="o">**</span><span class="p">{</span><span class="n">prop</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">trigger_create_window</span><span class="p">})</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_unbind_create_window</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">for</span> <span class="n">prop</span> <span class="ow">in</span> <span class="p">(</span>
-                <span class="s1">'fullscreen'</span><span class="p">,</span> <span class="s1">'borderless'</span><span class="p">,</span> <span class="s1">'position'</span><span class="p">,</span> <span class="s1">'_size'</span><span class="p">,</span>
-                <span class="s1">'system_size'</span><span class="p">):</span>
+                <span class="s1">'fullscreen'</span><span class="p">,</span> <span class="s1">'borderless'</span><span class="p">,</span> <span class="s1">'custom_titlebar'</span><span class="p">,</span> <span class="s1">'position'</span><span class="p">,</span>
+                <span class="s1">'_size'</span><span class="p">,</span> <span class="s1">'system_size'</span><span class="p">):</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">unbind</span><span class="p">(</span><span class="o">**</span><span class="p">{</span><span class="n">prop</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">trigger_create_window</span><span class="p">})</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">register</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
@@ -1941,6 +1946,10 @@
 
 <span class="sd">        | `True` if that point should be used to drag the window</span>
 <span class="sd">        | `False` if you want to receive the touch event at the point</span>
+
+<span class="sd">        .. versionchanged:: 3.0.0</span>
+<span class="sd">            On high density displays, x and y are in pixels, like the</span>
+<span class="sd">            position of the widget.</span>
 
 <span class="sd">        .. note::</span>
 <span class="sd">            If you use :meth:`in_drag_area` property `draggable`</span>
@@ -3255,11 +3264,17 @@
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_shape_image</span> <span class="o">=</span> <span class="n">ImageLoader</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">shape_image</span><span class="p">)</span>
 
-        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">render_context</span><span class="p">:</span>
-            <span class="n">BindTexture</span><span class="p">(</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_shape_binding</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_shape_binding</span> <span class="o">=</span> <span class="n">BindTexture</span><span class="p">(</span>
                 <span class="n">texture</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_shape_image</span><span class="o">.</span><span class="n">texture</span><span class="p">,</span>
                 <span class="n">index</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">SHAPE_TEXTURE_INDEX</span><span class="p">,</span>
+                <span class="n">noadd</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
             <span class="p">)</span>
+            <span class="c1"># Bind before the canvas draws. Otherwise, a new shape only shows</span>
+            <span class="c1"># from the second draw on.</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">render_context</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_shape_binding</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_shape_binding</span><span class="o">.</span><span class="n">texture</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_shape_image</span><span class="o">.</span><span class="n">texture</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">canvas</span><span class="o">.</span><span class="n">ask_update</span><span class="p">()</span>
 
