@@ -539,9 +539,11 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">precompile</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="n">name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span>
         <span class="n">value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">value</span>
+        <span class="c1"># the newlines give the compiled code the right line number</span>
+        <span class="n">padded_value</span> <span class="o">=</span> <span class="s1">'</span><span class="se">\n</span><span class="s1">'</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">line</span> <span class="o">+</span> <span class="n">value</span>
 
         <span class="c1"># first, remove all the string from the value</span>
-        <span class="n">tmp</span> <span class="o">=</span> <span class="n">sub</span><span class="p">(</span><span class="n">lang_str</span><span class="p">,</span> <span class="s1">''</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
+        <span class="n">value_without_strings</span> <span class="o">=</span> <span class="n">sub</span><span class="p">(</span><span class="n">lang_str</span><span class="p">,</span> <span class="s1">''</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
 
         <span class="c1"># detecting how to handle the value according to the key name</span>
         <span class="n">mode</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">mode</span>
@@ -550,16 +552,18 @@
         <span class="k">if</span> <span class="n">mode</span> <span class="o">==</span> <span class="s1">'eval'</span><span class="p">:</span>
             <span class="c1"># if we don't detect any string/key in it, we can eval and give the</span>
             <span class="c1"># result</span>
-            <span class="k">if</span> <span class="n">re</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">lang_key</span><span class="p">,</span> <span class="n">tmp</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="n">value</span> <span class="o">=</span> <span class="s1">'</span><span class="se">\n</span><span class="s1">'</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">line</span> <span class="o">+</span> <span class="n">value</span>
+            <span class="k">if</span> <span class="n">re</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">lang_key</span><span class="p">,</span> <span class="n">value_without_strings</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">co_value</span> <span class="o">=</span> <span class="nb">eval</span><span class="p">(</span>
-                    <span class="nb">compile</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">ctx</span><span class="o">.</span><span class="n">filename</span> <span class="ow">or</span> <span class="s1">'&lt;string&gt;'</span><span class="p">,</span> <span class="s1">'eval'</span><span class="p">)</span>
+                    <span class="nb">compile</span><span class="p">(</span>
+                        <span class="n">padded_value</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">ctx</span><span class="o">.</span><span class="n">filename</span> <span class="ow">or</span> <span class="s1">'&lt;string&gt;'</span><span class="p">,</span> <span class="s1">'eval'</span>
+                    <span class="p">)</span>
                 <span class="p">)</span>
                 <span class="k">return</span>
 
         <span class="c1"># ok, we can compile.</span>
-        <span class="n">value</span> <span class="o">=</span> <span class="s1">'</span><span class="se">\n</span><span class="s1">'</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">line</span> <span class="o">+</span> <span class="n">value</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">co_value</span> <span class="o">=</span> <span class="nb">compile</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">ctx</span><span class="o">.</span><span class="n">filename</span> <span class="ow">or</span> <span class="s1">'&lt;string&gt;'</span><span class="p">,</span> <span class="n">mode</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">co_value</span> <span class="o">=</span> <span class="nb">compile</span><span class="p">(</span>
+            <span class="n">padded_value</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">ctx</span><span class="o">.</span><span class="n">filename</span> <span class="ow">or</span> <span class="s1">'&lt;string&gt;'</span><span class="p">,</span> <span class="n">mode</span>
+        <span class="p">)</span>
 
         <span class="c1"># for exec mode, we don't need to watch any keys.</span>
         <span class="k">if</span> <span class="n">mode</span> <span class="o">==</span> <span class="s1">'exec'</span><span class="p">:</span>
@@ -573,16 +577,14 @@
             <span class="n">expression</span> <span class="o">=</span> <span class="n">ast</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="n">s</span><span class="p">)</span>
             <span class="n">wk</span> <span class="o">|=</span> <span class="nb">set</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">get_names_from_expression</span><span class="p">(</span><span class="n">expression</span><span class="o">.</span><span class="n">body</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">value</span><span class="p">))</span>
 
-        <span class="c1"># first, remove all the string from the value</span>
-        <span class="n">tmp</span> <span class="o">=</span> <span class="n">sub</span><span class="p">(</span><span class="n">lang_str</span><span class="p">,</span> <span class="s1">''</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
-        <span class="n">idx</span> <span class="o">=</span> <span class="n">tmp</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="s1">'#'</span><span class="p">)</span>
+        <span class="n">idx</span> <span class="o">=</span> <span class="n">value_without_strings</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="s1">'#'</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">idx</span> <span class="o">!=</span> <span class="o">-</span><span class="mi">1</span><span class="p">:</span>
-            <span class="n">tmp</span> <span class="o">=</span> <span class="n">tmp</span><span class="p">[:</span><span class="n">idx</span><span class="p">]</span>
+            <span class="n">value_without_strings</span> <span class="o">=</span> <span class="n">value_without_strings</span><span class="p">[:</span><span class="n">idx</span><span class="p">]</span>
         <span class="c1"># detect key.value inside value, and split them</span>
-        <span class="n">wk</span> <span class="o">|=</span> <span class="nb">set</span><span class="p">(</span><span class="n">findall</span><span class="p">(</span><span class="n">lang_keyvalue</span><span class="p">,</span> <span class="n">tmp</span><span class="p">))</span>
+        <span class="n">wk</span> <span class="o">|=</span> <span class="nb">set</span><span class="p">(</span><span class="n">findall</span><span class="p">(</span><span class="n">lang_keyvalue</span><span class="p">,</span> <span class="n">value_without_strings</span><span class="p">))</span>
         <span class="k">if</span> <span class="n">wk</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">watched_keys</span> <span class="o">=</span> <span class="p">[</span><span class="n">x</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">'.'</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">wk</span><span class="p">]</span>
-        <span class="k">if</span> <span class="n">findall</span><span class="p">(</span><span class="n">lang_tr</span><span class="p">,</span> <span class="n">tmp</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">findall</span><span class="p">(</span><span class="n">lang_tr</span><span class="p">,</span> <span class="n">value_without_strings</span><span class="p">):</span>
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">watched_keys</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">watched_keys</span> <span class="o">+=</span> <span class="p">[[</span><span class="s1">'_'</span><span class="p">]]</span>
             <span class="k">else</span><span class="p">:</span>
