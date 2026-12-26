@@ -546,6 +546,7 @@
         <span class="n">find_base_dir</span> <span class="o">=</span> <span class="n">Label</span><span class="o">.</span><span class="n">find_base_direction</span>
         <span class="n">base_dir</span> <span class="o">=</span> <span class="n">options</span><span class="p">[</span><span class="s1">'base_direction'</span><span class="p">]</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_resolved_base_dir</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="n">in_word</span> <span class="o">=</span> <span class="kc">False</span>  <span class="c1"># whether the text so far ends within a word</span>
         <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">markup</span><span class="p">:</span>
             <span class="k">if</span> <span class="n">item</span> <span class="o">==</span> <span class="s1">'[b]'</span><span class="p">:</span>
                 <span class="n">spush</span><span class="p">(</span><span class="s1">'bold'</span><span class="p">)</span>
@@ -664,12 +665,27 @@
                 <span class="n">opts</span> <span class="o">=</span> <span class="n">copy</span><span class="p">(</span><span class="n">options</span><span class="p">)</span>
                 <span class="n">extents</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_cached_extents</span><span class="p">()</span>
                 <span class="n">opts</span><span class="p">[</span><span class="s1">'space_width'</span><span class="p">]</span> <span class="o">=</span> <span class="n">extents</span><span class="p">(</span><span class="s1">' '</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
-                <span class="n">w</span><span class="p">,</span> <span class="n">h</span><span class="p">,</span> <span class="n">clipped</span> <span class="o">=</span> <span class="n">layout_text</span><span class="p">(</span>
-                    <span class="n">item</span><span class="p">,</span> <span class="n">lines</span><span class="p">,</span> <span class="p">(</span><span class="n">w</span><span class="p">,</span> <span class="n">h</span><span class="p">),</span> <span class="p">(</span><span class="n">uw_temp</span><span class="p">,</span> <span class="n">uhh</span><span class="p">),</span>
-                    <span class="n">opts</span><span class="p">,</span> <span class="n">extents</span><span class="p">,</span>
-                    <span class="n">append_down</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-                    <span class="n">complete</span><span class="o">=</span><span class="kc">False</span>
-                <span class="p">)</span>
+                <span class="n">parts</span> <span class="o">=</span> <span class="p">[</span><span class="n">item</span><span class="p">]</span>
+                <span class="k">if</span> <span class="n">uw_temp</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">lines</span> <span class="ow">and</span> <span class="n">lines</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">words</span><span class="p">:</span>
+                    <span class="n">add_h</span><span class="p">,</span> <span class="n">fit</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_wrap_open_word</span><span class="p">(</span>
+                        <span class="n">item</span><span class="p">,</span> <span class="n">in_word</span><span class="p">,</span> <span class="n">lines</span><span class="p">,</span> <span class="n">uw_temp</span> <span class="o">-</span> <span class="n">xpad</span><span class="p">,</span> <span class="n">extents</span><span class="p">)</span>
+                    <span class="n">h</span> <span class="o">+=</span> <span class="n">add_h</span>
+                    <span class="k">if</span> <span class="n">fit</span><span class="p">:</span>
+                        <span class="n">parts</span> <span class="o">=</span> <span class="p">[</span><span class="n">item</span><span class="p">[:</span><span class="n">fit</span><span class="p">],</span> <span class="n">item</span><span class="p">[</span><span class="n">fit</span><span class="p">:]]</span>
+                <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">parts</span><span class="p">:</span>
+                    <span class="n">w</span><span class="p">,</span> <span class="n">h</span><span class="p">,</span> <span class="n">clipped</span> <span class="o">=</span> <span class="n">layout_text</span><span class="p">(</span>
+                        <span class="n">part</span><span class="p">,</span> <span class="n">lines</span><span class="p">,</span> <span class="p">(</span><span class="n">w</span><span class="p">,</span> <span class="n">h</span><span class="p">),</span> <span class="p">(</span><span class="n">uw_temp</span><span class="p">,</span> <span class="n">uhh</span><span class="p">),</span>
+                        <span class="n">opts</span><span class="p">,</span> <span class="n">extents</span><span class="p">,</span>
+                        <span class="n">append_down</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                        <span class="n">complete</span><span class="o">=</span><span class="kc">False</span>
+                    <span class="p">)</span>
+                    <span class="k">if</span> <span class="n">clipped</span><span class="p">:</span>
+                        <span class="k">break</span>
+                <span class="k">if</span> <span class="n">item</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="ow">in</span> <span class="s1">' </span><span class="se">\n</span><span class="s1">'</span><span class="p">:</span>
+                    <span class="n">in_word</span> <span class="o">=</span> <span class="kc">False</span>
+                <span class="k">elif</span> <span class="ow">not</span> <span class="n">in_word</span> <span class="ow">and</span> <span class="n">lines</span> <span class="ow">and</span> <span class="n">lines</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">words</span><span class="p">:</span>
+                    <span class="c1"># text without a width isn't added to the line</span>
+                    <span class="n">in_word</span> <span class="o">=</span> <span class="n">lines</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">words</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">options</span> <span class="ow">is</span> <span class="n">opts</span>
 
         <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">lines</span><span class="p">):</span>  <span class="c1"># remove any trailing spaces from the last line</span>
             <span class="n">old_opts</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">options</span>
@@ -828,6 +844,96 @@
         <span class="k">if</span> <span class="n">h</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
             <span class="n">h</span> <span class="o">=</span> <span class="mi">1</span>
         <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">w</span><span class="p">),</span> <span class="nb">int</span><span class="p">(</span><span class="n">h</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_wrap_open_word</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">text</span><span class="p">,</span> <span class="n">in_word</span><span class="p">,</span> <span class="n">lines</span><span class="p">,</span> <span class="n">width</span><span class="p">,</span> <span class="n">get_extents</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">''' Wraps the last word in `lines` if it goes on in `text` and doesn't</span>
+<span class="sd">        fit in its line as a whole.</span>
+
+<span class="sd">        :func:`layout_text` gets the parts of a word that have different</span>
+<span class="sd">        options one by one. When a part doesn't fit in the line, it can only</span>
+<span class="sd">        wrap that part, which would break the line in the middle of the word.</span>
+<span class="sd">        So the start of the word is moved to a new line here. A word that is</span>
+<span class="sd">        too long for any line is broken where the line is full. This way the</span>
+<span class="sd">        lines are the same as without markup.</span>
+
+<span class="sd">        :params:</span>
+
+<span class="sd">            `text`: str, the text that will be appended to `lines`.</span>
+<span class="sd">            `in_word`: bool, whether the text so far ends within a word.</span>
+<span class="sd">            `lines`: list of `LayoutLine` instances describing the text so far.</span>
+<span class="sd">            `width`: int, the constrained width, not including padding.</span>
+<span class="sd">            `get_extents`: callable, returns the size of a part of `text`.</span>
+
+<span class="sd">        :returns:</span>
+<span class="sd">            2-tuple of ints, by how much the height of the text in lines</span>
+<span class="sd">            changed, and how many characters of `text` still fit in the last</span>
+<span class="sd">            line if the word has to be broken, otherwise 0.</span>
+<span class="sd">        '''</span>
+        <span class="n">line</span> <span class="o">=</span> <span class="n">lines</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+        <span class="n">words</span> <span class="o">=</span> <span class="n">line</span><span class="o">.</span><span class="n">words</span>
+        <span class="n">last_text</span> <span class="o">=</span> <span class="n">words</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">text</span>
+        <span class="c1"># a single space at the start of a line belongs to the word after it</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">in_word</span> <span class="ow">and</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">words</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="ow">or</span> <span class="n">last_text</span> <span class="o">!=</span> <span class="s1">' '</span><span class="p">):</span>
+            <span class="k">if</span> <span class="p">(</span><span class="n">last_text</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="s1">' '</span> <span class="ow">and</span>
+                    <span class="n">text</span><span class="o">.</span><span class="n">lstrip</span><span class="p">(</span><span class="s1">' '</span><span class="p">)[:</span><span class="mi">1</span><span class="p">]</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">''</span><span class="p">,</span> <span class="s1">'</span><span class="se">\n</span><span class="s1">'</span><span class="p">)):</span>
+                <span class="c1"># the spaces before `text` didn't fit in the line and were</span>
+                <span class="c1"># dropped, so `text` starts on a new line</span>
+                <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">LayoutLine</span><span class="p">(</span><span class="n">line_wrap</span><span class="o">=</span><span class="mi">1</span><span class="p">))</span>
+            <span class="k">return</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span>
+
+        <span class="n">text</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">'[ </span><span class="se">\n</span><span class="s1">]'</span><span class="p">,</span> <span class="n">text</span><span class="p">,</span> <span class="n">maxsplit</span><span class="o">=</span><span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="n">text_w</span> <span class="o">=</span> <span class="n">get_extents</span><span class="p">(</span><span class="n">text</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">w</span> <span class="o">+</span> <span class="n">text_w</span> <span class="o">&lt;=</span> <span class="n">width</span><span class="p">:</span>
+            <span class="k">return</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">cut</span><span class="p">(</span><span class="n">word</span><span class="p">,</span> <span class="n">text</span><span class="p">):</span>
+            <span class="n">old_opts</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">options</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">options</span> <span class="o">=</span> <span class="n">word</span><span class="o">.</span><span class="n">options</span>
+            <span class="n">lw</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_extents</span><span class="p">(</span><span class="n">text</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">options</span> <span class="o">=</span> <span class="n">old_opts</span>
+            <span class="k">return</span> <span class="n">LayoutWord</span><span class="p">(</span><span class="n">word</span><span class="o">.</span><span class="n">options</span><span class="p">,</span> <span class="n">lw</span><span class="p">,</span> <span class="n">word</span><span class="o">.</span><span class="n">lh</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">get_height</span><span class="p">(</span><span class="n">words</span><span class="p">):</span>
+            <span class="k">return</span> <span class="nb">max</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">w</span><span class="o">.</span><span class="n">lh</span> <span class="o">*</span> <span class="n">w</span><span class="o">.</span><span class="n">options</span><span class="p">[</span><span class="s1">'line_height'</span><span class="p">])</span> <span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">words</span><span class="p">)</span>
+
+        <span class="c1"># look for the last space in the line, the word starts after it</span>
+        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">words</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">):</span>
+            <span class="n">start</span> <span class="o">=</span> <span class="n">words</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">text</span><span class="o">.</span><span class="n">rfind</span><span class="p">(</span><span class="s1">' '</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
+            <span class="k">if</span> <span class="n">start</span><span class="p">:</span>
+                <span class="k">break</span>
+
+        <span class="n">add_h</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">if</span> <span class="n">i</span> <span class="ow">or</span> <span class="n">start</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="n">moved</span> <span class="o">=</span> <span class="n">words</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">:]</span>
+            <span class="k">if</span> <span class="n">start</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">words</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">text</span><span class="p">):</span>
+                <span class="n">moved</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">cut</span><span class="p">(</span><span class="n">words</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">words</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">text</span><span class="p">[</span><span class="n">start</span><span class="p">:]))</span>
+
+            <span class="n">old_h</span> <span class="o">=</span> <span class="n">line</span><span class="o">.</span><span class="n">h</span>
+            <span class="c1"># a newline with a larger font can make the line higher than its</span>
+            <span class="c1"># words</span>
+            <span class="k">if</span> <span class="n">old_h</span> <span class="o">==</span> <span class="n">get_height</span><span class="p">(</span><span class="n">words</span><span class="p">):</span>
+                <span class="n">line</span><span class="o">.</span><span class="n">h</span> <span class="o">=</span> <span class="n">get_height</span><span class="p">(</span><span class="n">words</span><span class="p">[:</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">])</span>
+            <span class="n">words</span><span class="p">[</span><span class="n">i</span><span class="p">:]</span> <span class="o">=</span> <span class="p">[</span><span class="n">cut</span><span class="p">(</span><span class="n">words</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">words</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">text</span><span class="p">[:</span><span class="n">start</span><span class="p">])]</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="p">[</span><span class="s1">'strip'</span><span class="p">]</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="p">[</span><span class="s1">'strip_reflow'</span><span class="p">]:</span>
+                <span class="k">while</span> <span class="n">words</span> <span class="ow">and</span> <span class="n">words</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">text</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s1">' '</span><span class="p">):</span>
+                    <span class="n">word</span> <span class="o">=</span> <span class="n">words</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
+                    <span class="n">stripped</span> <span class="o">=</span> <span class="n">word</span><span class="o">.</span><span class="n">text</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s1">' '</span><span class="p">)</span>
+                    <span class="k">if</span> <span class="n">stripped</span><span class="p">:</span>
+                        <span class="n">words</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">cut</span><span class="p">(</span><span class="n">word</span><span class="p">,</span> <span class="n">stripped</span><span class="p">))</span>
+            <span class="n">line</span><span class="o">.</span><span class="n">w</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">word</span><span class="o">.</span><span class="n">lw</span> <span class="k">for</span> <span class="n">word</span> <span class="ow">in</span> <span class="n">words</span><span class="p">)</span>
+
+            <span class="n">new_line</span> <span class="o">=</span> <span class="n">LayoutLine</span><span class="p">(</span>
+                <span class="n">w</span><span class="o">=</span><span class="nb">sum</span><span class="p">(</span><span class="n">word</span><span class="o">.</span><span class="n">lw</span> <span class="k">for</span> <span class="n">word</span> <span class="ow">in</span> <span class="n">moved</span><span class="p">),</span> <span class="n">h</span><span class="o">=</span><span class="n">get_height</span><span class="p">(</span><span class="n">moved</span><span class="p">),</span>
+                <span class="n">line_wrap</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">words</span><span class="o">=</span><span class="n">moved</span><span class="p">)</span>
+            <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">new_line</span><span class="p">)</span>
+            <span class="n">add_h</span> <span class="o">=</span> <span class="n">line</span><span class="o">.</span><span class="n">h</span> <span class="o">+</span> <span class="n">new_line</span><span class="o">.</span><span class="n">h</span> <span class="o">-</span> <span class="n">old_h</span>
+            <span class="n">line</span> <span class="o">=</span> <span class="n">new_line</span>
+
+        <span class="n">fit</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">w</span> <span class="o">+</span> <span class="n">text_w</span> <span class="o">&gt;</span> <span class="n">width</span><span class="p">:</span>
+            <span class="k">while</span> <span class="n">line</span><span class="o">.</span><span class="n">w</span> <span class="o">+</span> <span class="n">get_extents</span><span class="p">(</span><span class="n">text</span><span class="p">[:</span><span class="n">fit</span> <span class="o">+</span> <span class="mi">1</span><span class="p">])[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&lt;=</span> <span class="n">width</span><span class="p">:</span>
+                <span class="n">fit</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="k">return</span> <span class="n">add_h</span><span class="p">,</span> <span class="n">fit</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">render_lines</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">lines</span><span class="p">,</span> <span class="n">options</span><span class="p">,</span> <span class="n">render_text</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">size</span><span class="p">):</span>
         <span class="n">padding_left</span> <span class="o">=</span> <span class="n">options</span><span class="p">[</span><span class="s1">'padding'</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
