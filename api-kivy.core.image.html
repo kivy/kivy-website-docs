@@ -384,6 +384,7 @@
 <li><a class="reference internal" href="#svg-images-and-mipmap">SVG images and mipmap</a></li>
 <li><a class="reference internal" href="#strict-mode">Strict mode</a></li>
 <li><a class="reference internal" href="#zip-file-image-sequences">Zip file image sequences</a></li>
+<li><a class="reference internal" href="#animated-webp-files">Animated webp files</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#kivy.core.image.Image"><code class="docutils literal notranslate"><span class="pre">Image</span></code></a><ul>
@@ -700,6 +701,23 @@ within the zip archive:</p>
 </div>
 <p>Note that in strict mode, if the specified provider cannot load any image in
 the zip, a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> will be raised immediately.</p>
+</section>
+<section id="animated-webp-files">
+<h3>Animated webp files<a class="headerlink" href="#animated-webp-files" title="Link to this heading">¶</a></h3>
+<p>The <code class="docutils literal notranslate"><span class="pre">sdl3</span></code> and <code class="docutils literal notranslate"><span class="pre">imageio</span></code> providers only load the first frame of an animated
+<code class="docutils literal notranslate"><span class="pre">webp</span></code> file, and both come before <code class="docutils literal notranslate"><span class="pre">pil</span></code> in the default order. To play the
+animation, install Pillow and request its provider:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">kivy.core.image</span><span class="w"> </span><span class="kn">import</span> <span class="n">Image</span> <span class="k">as</span> <span class="n">CoreImage</span>
+<span class="n">anim</span> <span class="o">=</span> <span class="n">CoreImage</span><span class="p">(</span><span class="s1">'anim.webp'</span><span class="p">,</span> <span class="n">image_provider</span><span class="o">=</span><span class="s1">'pil'</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>In KV language:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Image</span><span class="p">:</span>
+    <span class="n">source</span><span class="p">:</span> <span class="s1">'anim.webp'</span>
+    <span class="n">image_provider</span><span class="p">:</span> <span class="s1">'pil'</span>
+</pre></div>
+</div>
+<p>If only the first frame was loaded, Kivy logs a warning.</p>
 </section>
 </section>
 <dl class="py class">

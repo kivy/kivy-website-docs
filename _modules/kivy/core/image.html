@@ -647,6 +647,24 @@
 <span class="sd">Note that in strict mode, if the specified provider cannot load any image in</span>
 <span class="sd">the zip, a ``ValueError`` will be raised immediately.</span>
 
+<span class="sd">Animated webp files</span>
+<span class="sd">~~~~~~~~~~~~~~~~~~~</span>
+
+<span class="sd">The ``sdl3`` and ``imageio`` providers only load the first frame of an animated</span>
+<span class="sd">``webp`` file, and both come before ``pil`` in the default order. To play the</span>
+<span class="sd">animation, install Pillow and request its provider::</span>
+
+<span class="sd">    from kivy.core.image import Image as CoreImage</span>
+<span class="sd">    anim = CoreImage('anim.webp', image_provider='pil')</span>
+
+<span class="sd">In KV language::</span>
+
+<span class="sd">    Image:</span>
+<span class="sd">        source: 'anim.webp'</span>
+<span class="sd">        image_provider: 'pil'</span>
+
+<span class="sd">If only the first frame was loaded, Kivy logs a warning.</span>
+
 <span class="sd">'''</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
@@ -991,6 +1009,25 @@
     <span class="k">return</span> <span class="ow">not</span> <span class="n">name</span> <span class="ow">or</span> <span class="n">name</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'.'</span><span class="p">)</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_is_animated_webp</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="n">rawdata</span><span class="p">,</span> <span class="n">start</span><span class="p">):</span>
+    <span class="c1"># `rawdata` is None for a file, `start` for a stream that can't seek.</span>
+    <span class="k">if</span> <span class="n">rawdata</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="s1">'rb'</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+                <span class="n">header</span> <span class="o">=</span> <span class="n">f</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="mi">21</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">OSError</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">False</span>
+    <span class="k">elif</span> <span class="n">start</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">False</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">rawdata</span><span class="o">.</span><span class="n">seek</span><span class="p">(</span><span class="n">start</span><span class="p">)</span>
+        <span class="n">header</span> <span class="o">=</span> <span class="n">rawdata</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="mi">21</span><span class="p">)</span>
+    <span class="c1"># The animation flag is in the VP8X chunk, always the first one:</span>
+    <span class="c1"># https://developers.google.com/speed/webp/docs/riff_container</span>
+    <span class="k">return</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">header</span><span class="p">)</span> <span class="o">==</span> <span class="mi">21</span> <span class="ow">and</span> <span class="n">header</span><span class="p">[:</span><span class="mi">4</span><span class="p">]</span> <span class="o">==</span> <span class="sa">b</span><span class="s1">'RIFF'</span> <span class="ow">and</span>
+            <span class="n">header</span><span class="p">[</span><span class="mi">8</span><span class="p">:</span><span class="mi">16</span><span class="p">]</span> <span class="o">==</span> <span class="sa">b</span><span class="s1">'WEBPVP8X'</span> <span class="ow">and</span> <span class="nb">bool</span><span class="p">(</span><span class="n">header</span><span class="p">[</span><span class="mi">20</span><span class="p">]</span> <span class="o">&amp;</span> <span class="mh">0x02</span><span class="p">))</span>
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">_copy_imagedata</span><span class="p">(</span><span class="n">src</span><span class="p">):</span>
     <span class="n">w</span><span class="p">,</span> <span class="n">h</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">rowlength</span> <span class="o">=</span> <span class="n">src</span><span class="o">.</span><span class="n">mipmaps</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
     <span class="n">copy</span> <span class="o">=</span> <span class="n">ImageData</span><span class="p">(</span>
@@ -1303,6 +1340,15 @@
             <span class="n">result</span><span class="o">.</span><span class="n">_cache_key_suffix</span> <span class="o">=</span> <span class="n">_build_cache_key_suffix</span><span class="p">(</span>
                 <span class="n">image_provider</span><span class="p">,</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'render_size'</span><span class="p">)</span>
             <span class="p">)</span>
+            <span class="c1"># SDL3 and ImageIO only load the first frame of an animated webp.</span>
+            <span class="k">if</span> <span class="p">(</span><span class="n">ext</span> <span class="o">==</span> <span class="s1">'webp'</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">_data</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">and</span>
+                    <span class="n">result</span><span class="o">.</span><span class="n">_provider_name</span> <span class="o">!=</span> <span class="s1">'pil'</span> <span class="ow">and</span>
+                    <span class="n">_is_animated_webp</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="n">rawdata</span><span class="p">,</span> <span class="n">start</span><span class="p">)):</span>
+                <span class="n">Logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s1">'Image: </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">_provider_name</span><span class="si">}</span><span class="s1"> only loads the first '</span>
+                    <span class="sa">f</span><span class="s1">'frame of the animated webp &lt;</span><span class="si">{</span><span class="n">filename</span><span class="si">}</span><span class="s1">&gt;. To play it, '</span>
+                    <span class="s2">"use image_provider='pil', which needs Pillow."</span>
+                <span class="p">)</span>
         <span class="k">return</span> <span class="n">result</span>
 
     <span class="nd">@staticmethod</span>

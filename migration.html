@@ -379,6 +379,7 @@
 <li><a class="reference internal" href="#aliasproperty">AliasProperty</a></li>
 <li><a class="reference internal" href="#mouse-input-provider">Mouse Input Provider</a></li>
 <li><a class="reference internal" href="#spelling">Spelling</a></li>
+<li><a class="reference internal" href="#image">Image</a></li>
 <li><a class="reference internal" href="#svg">SVG</a></li>
 <li><a class="reference internal" href="#application-storage-directories">Application Storage Directories</a></li>
 <li><a class="reference internal" href="#macos-and-ios-native-services">macOS and iOS native services</a></li>
@@ -1495,6 +1496,25 @@ raised <code class="docutils literal notranslate"><span class="pre">NotImplement
 <p><strong>Migration Impact</strong></p>
 <p>No code changes are needed. Apps that installed PyObjC only for spelling
 can remove it.</p>
+</section>
+<section id="image">
+<h3>Image<a class="headerlink" href="#image" title="Link to this heading">¶</a></h3>
+<p><em>Playing animated webp files</em></p>
+<p><strong>Behavior Changes</strong></p>
+<ul class="simple">
+<li><p>Kivy 2.x.x couldn’t play an animated <code class="docutils literal notranslate"><span class="pre">webp</span></code> file with its default
+providers. In Kivy 3.x.x the <code class="docutils literal notranslate"><span class="pre">pil</span></code> provider plays it, if Pillow is
+installed.</p></li>
+<li><p>The <code class="docutils literal notranslate"><span class="pre">sdl3</span></code> and <code class="docutils literal notranslate"><span class="pre">imageio</span></code> (macOS and iOS) providers come first, but only
+load the first frame. Kivy logs a warning when that happens.</p></li>
+</ul>
+<p><strong>Migration Impact</strong></p>
+<p>To play the animation, request the <code class="docutils literal notranslate"><span class="pre">pil</span></code> provider for the image:</p>
+<div class="highlight-kv notranslate"><div class="highlight"><pre><span></span><span class="nc">Image</span><span class="p">:</span>
+    <span class="na">source</span><span class="p">:</span> <span class="s1">'anim.webp'</span>
+    <span class="na">image_provider</span><span class="p">:</span> <span class="s1">'pil'</span>
+</pre></div>
+</div>
 </section>
 <section id="svg">
 <h3>SVG<a class="headerlink" href="#svg" title="Link to this heading">¶</a></h3>
