@@ -437,31 +437,29 @@ touchtracer directory and type:</p>
 <p>For more options, please consult the
 <a class="reference external" href="https://pyinstaller.readthedocs.io/en/stable/">PyInstaller Manual</a>.</p>
 </li>
-<li><p>The spec file will be <code class="docutils literal notranslate"><span class="pre">touchtracer.spec</span></code> located in <code class="docutils literal notranslate"><span class="pre">TouchApp</span></code>. Now we
-need to edit the spec file to add the dependencies hooks to correctly build
-the exe. Open the spec file with your favorite editor and add these lines
-at the beginning of the spec (assuming sdl3 is used, the default now):</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">kivy_deps</span><span class="w"> </span><span class="kn">import</span> <span class="n">sdl3</span>
-</pre></div>
-</div>
-<p>Then, find <code class="docutils literal notranslate"><span class="pre">COLLECT()</span></code> and add the data for touchtracer
-(<cite>touchtracer.kv</cite>, <cite>particle.png</cite>, …): Change the line to add a <code class="docutils literal notranslate"><span class="pre">Tree()</span></code>
-object, e.g. <code class="docutils literal notranslate"><span class="pre">Tree('examples-path\\demo\\touchtracer\\')</span></code>. This Tree will
-search and add every file found in the touchtracer directory to your final
-package.</p>
-<p>To add the dependencies, before the first keyword argument in COLLECT add a
-Tree object for every path of the dependencies. E.g.
-<code class="docutils literal notranslate"><span class="pre">*[Tree(p)</span> <span class="pre">for</span> <span class="pre">p</span> <span class="pre">in</span> <span class="pre">sdl3.dep_bins]</span></code> so it’ll look
-something like:</p>
+<li><p>The spec file will be <code class="docutils literal notranslate"><span class="pre">touchtracer.spec</span></code> located in <code class="docutils literal notranslate"><span class="pre">TouchApp</span></code>. Open
+it with your favorite editor, find <code class="docutils literal notranslate"><span class="pre">COLLECT()</span></code> and add the data for
+touchtracer (<cite>touchtracer.kv</cite>, <cite>particle.png</cite>, …): Change the line to add
+a <code class="docutils literal notranslate"><span class="pre">Tree()</span></code> object, e.g. <code class="docutils literal notranslate"><span class="pre">Tree('examples-path\\demo\\touchtracer\\')</span></code>.
+This Tree will search and add every file found in the touchtracer directory
+to your final package, so it’ll look something like:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">coll</span> <span class="o">=</span> <span class="n">COLLECT</span><span class="p">(</span><span class="n">exe</span><span class="p">,</span> <span class="n">Tree</span><span class="p">(</span><span class="s1">'examples-path</span><span class="se">\\</span><span class="s1">demo</span><span class="se">\\</span><span class="s1">touchtracer</span><span class="se">\\</span><span class="s1">'</span><span class="p">),</span>
                <span class="n">a</span><span class="o">.</span><span class="n">binaries</span><span class="p">,</span>
                <span class="n">a</span><span class="o">.</span><span class="n">zipfiles</span><span class="p">,</span>
                <span class="n">a</span><span class="o">.</span><span class="n">datas</span><span class="p">,</span>
-               <span class="o">*</span><span class="p">[</span><span class="n">Tree</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">sdl3</span><span class="o">.</span><span class="n">dep_bins</span><span class="p">],</span>
                <span class="n">strip</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
                <span class="n">upx</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
                <span class="n">name</span><span class="o">=</span><span class="s1">'touchtracer'</span><span class="p">)</span>
 </pre></div>
+</div>
+<p>Kivy’s native dependencies need no lines in the spec: Kivy’s wheel carries
+them (SDL3 and its satellite libraries in <code class="docutils literal notranslate"><span class="pre">kivy.libs</span></code>, ANGLE in
+<code class="docutils literal notranslate"><span class="pre">kivy\\binary_deps\\angle</span></code>), and PyInstaller collects them through Kivy’s
+hook.</p>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 3.0.0: </span><code class="docutils literal notranslate"><span class="pre">kivy_deps.sdl3</span></code> and <code class="docutils literal notranslate"><span class="pre">kivy_deps.angle</span></code> are gone, and with them
+<code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">kivy_deps</span> <span class="pre">import</span> <span class="pre">sdl3</span></code> and <code class="docutils literal notranslate"><span class="pre">*[Tree(p)</span> <span class="pre">for</span> <span class="pre">p</span> <span class="pre">in</span>
+<span class="pre">sdl3.dep_bins]</span></code> in the spec. Remove them from existing spec files.</p>
 </div>
 </li>
 <li><p>Now we build the spec file in <code class="docutils literal notranslate"><span class="pre">TouchApp</span></code> with:</p>
@@ -479,13 +477,12 @@ something like:</p>
 </pre></div>
 </div>
 <ol class="arabic">
-<li><p>As before, this will generate touchtracer.spec, which we will edit to add the dependencies. In this instance, edit the arguments to the EXE command so that it will look something like this:</p>
+<li><p>As before, this will generate touchtracer.spec, which we will edit to add the touchtracer data. In this instance, edit the arguments to the EXE command so that it will look something like this:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">exe</span> <span class="o">=</span> <span class="n">EXE</span><span class="p">(</span><span class="n">pyz</span><span class="p">,</span> <span class="n">Tree</span><span class="p">(</span><span class="s1">'examples-path</span><span class="se">\\</span><span class="s1">demo</span><span class="se">\\</span><span class="s1">touchtracer</span><span class="se">\\</span><span class="s1">'</span><span class="p">),</span>
      <span class="n">a</span><span class="o">.</span><span class="n">scripts</span><span class="p">,</span>
      <span class="n">a</span><span class="o">.</span><span class="n">binaries</span><span class="p">,</span>
      <span class="n">a</span><span class="o">.</span><span class="n">zipfiles</span><span class="p">,</span>
      <span class="n">a</span><span class="o">.</span><span class="n">datas</span><span class="p">,</span>
-     <span class="o">*</span><span class="p">[</span><span class="n">Tree</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">sdl3</span><span class="o">.</span><span class="n">dep_bins</span><span class="p">],</span>
      <span class="n">upx</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
      <span class="n">name</span><span class="o">=</span><span class="s1">'touchtracer'</span><span class="p">)</span>
 </pre></div>
@@ -620,13 +617,11 @@ video in this example) with
 </section>
 <section id="alternate-installations">
 <h2>Alternate installations<a class="headerlink" href="#alternate-installations" title="Link to this heading">¶</a></h2>
-<p>The previous examples used e.g.
-<code class="docutils literal notranslate"><span class="pre">*[Tree(p)</span> <span class="pre">for</span> <span class="pre">p</span> <span class="pre">in</span> <span class="pre">sdl3.dep_bins],</span></code>
-to make PyInstaller add all the dlls used by these dependencies. If kivy
-was not installed using the wheels method these commands will not work and e.g.
-<code class="docutils literal notranslate"><span class="pre">kivy_deps.sdl3</span></code> will fail to import. Instead, one must find the location
-of these dlls and manually pass them to the <code class="docutils literal notranslate"><span class="pre">Tree</span></code> class in a similar fashion
-as the example.</p>
+<p>A Kivy built from source (see <a class="reference internal" href="../gettingstarted/installation.html#kivy-source-install"><span class="std std-ref">From source</span></a>) uses the SDL3 DLLs
+from the <code class="docutils literal notranslate"><span class="pre">KIVY_DEPS_ROOT</span></code> it was built with: <code class="docutils literal notranslate"><span class="pre">kivy</span></code> adds
+<code class="docutils literal notranslate"><span class="pre">KIVY_DEPS_ROOT\dist\bin</span></code> to the DLL search path when it is imported, and
+PyInstaller follows that path the same way it follows <code class="docutils literal notranslate"><span class="pre">kivy.libs</span></code> in a
+wheel. ANGLE is in <code class="docutils literal notranslate"><span class="pre">kivy\binary_deps\angle</span></code> either way.</p>
 </section>
 </section>
 
@@ -653,7 +648,7 @@ as the example.</p>
 <!--
 <div class="footer">
     &copy; Copyright 2010-2026, Kivy Team and other contributors.
-    Last updated on Dec 25, 2026.
+    Last updated on Dec 26, 2026.
     Created using Sphinx 9.1.0.
 </div>
 -->

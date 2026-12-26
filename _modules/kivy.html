@@ -627,6 +627,19 @@
 <span class="c1">#: Kivy binary deps directory</span>
 <span class="n">kivy_binary_deps_dir</span> <span class="o">=</span> <span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'KIVY_BINARY_DEPS'</span><span class="p">,</span>
                                    <span class="n">join</span><span class="p">(</span><span class="n">kivy_base_dir</span><span class="p">,</span> <span class="s1">'binary_deps'</span><span class="p">))</span>
+<span class="c1"># Windows: Kivy's wheels carry the extensions' DLLs (SDL3 and friends) in</span>
+<span class="c1"># kivy.libs, which delvewheel registers at the top of this file. A build that</span>
+<span class="c1"># wasn't repaired (in place, editable, or pip installing the sdist) uses them</span>
+<span class="c1"># from the KIVY_DEPS_ROOT it was built with, like the rpath on Linux/macOS.</span>
+<span class="k">if</span> <span class="n">sys</span><span class="o">.</span><span class="n">platform</span> <span class="o">==</span> <span class="s1">'win32'</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">exists</span><span class="p">(</span>
+        <span class="n">join</span><span class="p">(</span><span class="n">dirname</span><span class="p">(</span><span class="n">kivy_base_dir</span><span class="p">),</span> <span class="s1">'kivy.libs'</span><span class="p">)):</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.setupconfig</span><span class="w"> </span><span class="kn">import</span> <span class="n">WINDOWS_DEPS_BIN</span> <span class="k">as</span> <span class="n">_deps_bin</span>
+    <span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
+        <span class="n">_deps_bin</span> <span class="o">=</span> <span class="s1">''</span>
+    <span class="k">if</span> <span class="n">_deps_bin</span> <span class="ow">and</span> <span class="n">exists</span><span class="p">(</span><span class="n">_deps_bin</span><span class="p">):</span>
+        <span class="kn">import</span><span class="w"> </span><span class="nn">os</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">_os</span>
+        <span class="n">_os</span><span class="o">.</span><span class="n">add_dll_directory</span><span class="p">(</span><span class="n">_deps_bin</span><span class="p">)</span>
 <span class="c1">#: Kivy glsl shader directory</span>
 <span class="n">kivy_shader_dir</span> <span class="o">=</span> <span class="n">join</span><span class="p">(</span><span class="n">kivy_data_dir</span><span class="p">,</span> <span class="s1">'glsl'</span><span class="p">)</span>
 <span class="c1">#: Kivy icons config path (don't remove the last '')</span>
@@ -656,7 +669,8 @@
 <span class="c1">#   GStreamer found another way (the official installer,</span>
 <span class="c1">#   KIVY_GSTREAMER_ROOT) also reads: its 1.18 plugins would load into it.</span>
 <span class="c1"># - glew, glew_dev. Kivy 3 has no glew backend.</span>
-<span class="n">_OBSOLETE_DEPS</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'gstreamer'</span><span class="p">,</span> <span class="s1">'gstreamer_dev'</span><span class="p">,</span> <span class="s1">'glew'</span><span class="p">,</span> <span class="s1">'glew_dev'</span><span class="p">)</span>
+<span class="n">_OBSOLETE_DEPS</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'gstreamer'</span><span class="p">,</span> <span class="s1">'gstreamer_dev'</span><span class="p">,</span> <span class="s1">'glew'</span><span class="p">,</span> <span class="s1">'glew_dev'</span><span class="p">,</span>
+                  <span class="s1">'sdl3'</span><span class="p">,</span> <span class="s1">'sdl3_dev'</span><span class="p">,</span> <span class="s1">'angle'</span><span class="p">)</span>
 
 <span class="c1"># if there are deps, import them so they can do their magic.</span>
 <span class="n">_packages</span> <span class="o">=</span> <span class="p">[]</span>
@@ -923,7 +937,7 @@
 <!--
 <div class="footer">
     &copy; Copyright 2010-2026, Kivy Team and other contributors.
-    Last updated on Dec 25, 2026.
+    Last updated on Dec 26, 2026.
     Created using Sphinx 9.1.0.
 </div>
 -->

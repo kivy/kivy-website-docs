@@ -556,8 +556,8 @@ offer support for this.</strong></p>
 our CI uses to build the wheels. The SDL dependencies are built from source and installed into a
 specific directory.</p>
 </div>
-<p>With all the build tools installed, you can now install the SDL dependencies from source for SDL support
-(this is not needed on Windows as we provide pre-built SDL dependencies for Windows)</p>
+<p>With all the build tools installed, you can now install the SDL dependencies from source for SDL support.
+On Windows, see <a class="reference internal" href="#kivy-source-install-windows-deps"><span class="std std-ref">below</span></a>.</p>
 <p>In order to do so, we provide a script that will download and build the SDL dependencies
 from source. This script is located in the <code class="docutils literal notranslate"><span class="pre">tools</span></code> directory of the Kivy repository.</p>
 <p>Create a directory to store the self-built dependencies and change into it:</p>
@@ -597,6 +597,25 @@ For example, if you are in the <code class="docutils literal notranslate"><span 
 variable with:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>export KIVY_DEPS_ROOT=$(pwd)/kivy-dependencies
 </pre></div>
+</div>
+<p id="kivy-source-install-windows-deps">On <strong>Windows</strong>, <code class="docutils literal notranslate"><span class="pre">tools/build_windows_dependencies.sh</span></code> builds SDL3 and its satellite libraries
+(SDL3_image, SDL3_mixer, SDL3_ttf), downloads ANGLE and builds ThorVG. It runs in Git Bash (from
+<a class="reference external" href="https://gitforwindows.org">Git for Windows</a>) inside a Visual Studio developer environment, and
+needs CMake (part of Visual Studio’s C++ workload), meson and ninja. From a
+<em>x64 Native Tools Command Prompt for VS</em>, in a clone of the Kivy repository:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">pip</span> <span class="n">install</span> <span class="n">meson</span> <span class="n">ninja</span>
+<span class="s2">"C:\Program Files\Git</span><span class="se">\b</span><span class="s2">in</span><span class="se">\b</span><span class="s2">ash.exe"</span> <span class="n">tools</span><span class="o">/</span><span class="n">build_windows_dependencies</span><span class="o">.</span><span class="n">sh</span>
+</pre></div>
+</div>
+<p>and then, in PowerShell, from the same folder:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$env:KIVY_DEPS_ROOT = "$PWD\kivy-dependencies"
+</pre></div>
+</div>
+<p>or <code class="docutils literal notranslate"><span class="pre">set</span> <span class="pre">KIVY_DEPS_ROOT=%CD%\kivy-dependencies</span></code> in the command prompt. Kivy won’t build
+on Windows without it. A Kivy built this way uses the DLLs in <code class="docutils literal notranslate"><span class="pre">kivy-dependencies\dist\bin</span></code>,
+so keep that folder.</p>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 3.0.0: </span>Windows builds no longer use the <code class="docutils literal notranslate"><span class="pre">kivy_deps.sdl3_dev</span></code> and <code class="docutils literal notranslate"><span class="pre">kivy_deps.angle</span></code> packages.</p>
 </div>
 <p>With the dependencies installed, and <cite>KIVY_DEPS_ROOT</cite> set you can now install Kivy into the virtual environment.</p>
 <p>To install the stable version of Kivy, from the terminal do:</p>
@@ -742,11 +761,8 @@ used for an SVG that ThorVG cannot load, or first when selected with the
 Not included in <code class="docutils literal notranslate"><span class="pre">full</span></code>.</p>
 </div></blockquote>
 </div></blockquote>
-<p>The following selectors install backends packaged as wheels by kivy under the <code class="docutils literal notranslate"><span class="pre">Kivy_deps</span></code> namespace.
-They are typically released and versioned to match specific Kivy versions, so we provide selectors
-to facilitate installation (i.e. instead of having to do <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">kivy</span> <span class="pre">kivy_deps.sdl3==x.y.z</span></code>,
-you can now do <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">&quot;kivy[sdl3]&quot;</span></code> to automatically install the correct sdl3 for the Kivy
-version).</p>
+<p>The following selectors install optional backends, pinned to the versions this Kivy release
+was tested with.</p>
 <blockquote>
 <div><dl class="simple">
 <dt><cite>gstreamer</cite>: GStreamer’s official wheels (<code class="docutils literal notranslate"><span class="pre">gstreamer-libs</span></code>, <code class="docutils literal notranslate"><span class="pre">gstreamer-plugins</span></code>,</dt><dd><p><code class="docutils literal notranslate"><span class="pre">gstreamer-plugins-libs</span></code>, <code class="docutils literal notranslate"><span class="pre">gstreamer-ext-runtime</span></code>), all at one pinned version, for
@@ -758,13 +774,13 @@ MPEG-TS demuxer that most HLS streams need and the MPEG-PS demuxer for <code cla
 files. Never installed by another selector.
 Windows only.</p>
 </dd>
-<dt><cite>angle</cite>: A alternate OpenGL backend, if it’s available</dt><dd><p>(currently only on Windows)</p>
-</dd>
-<dt><cite>sdl3</cite>: The window/image/audio backend, if it’s available (currently only on Windows,</dt><dd><p>on macOS, Linux and *BSD Unix is already included in the main Kivy wheel).</p>
-</dd>
 </dl>
 </div></blockquote>
-<p>Following are the <code class="docutils literal notranslate"><span class="pre">kivy_deps</span></code> dependency wheels and GStreamer:</p>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 3.0.0: </span>The <code class="docutils literal notranslate"><span class="pre">angle</span></code> and <code class="docutils literal notranslate"><span class="pre">sdl3</span></code> selectors are gone: every Kivy wheel includes SDL3, and the
+Windows wheels include ANGLE.</p>
+</div>
+<p>Following are Kivy’s native dependencies:</p>
 <ul>
 <li><p><a class="reference external" href="https://gstreamer.freedesktop.org">GStreamer</a> (optional)</p>
 <p>Since Kivy 3.0.0 the <code class="docutils literal notranslate"><span class="pre">gstplayer</span></code> providers are part of every Linux and Windows
@@ -777,9 +793,9 @@ GStreamer’s official installer, selected with <code class="docutils literal no
 on Linux and 1.24 or newer on Windows.</p>
 </li>
 <li><p><a class="reference external" href="https://chromium.googlesource.com/angle/angle">angle</a></p>
-<p><code class="docutils literal notranslate"><span class="pre">kivy_deps.angle</span></code> provides ANGLE, which runs <a class="reference external" href="https://en.wikipedia.org/wiki/OpenGL_ES">OpenGL ES</a>
-on Direct3D 11. It is installed with Kivy, and only on Windows: on other platforms it is
-not required externally.</p>
+<p>ANGLE runs <a class="reference external" href="https://en.wikipedia.org/wiki/OpenGL_ES">OpenGL ES</a> on Direct3D 11 on Windows
+(and on Metal on macOS and iOS). Kivy’s Windows wheels include it, in
+<code class="docutils literal notranslate"><span class="pre">kivy\binary_deps\angle</span></code>; <code class="docutils literal notranslate"><span class="pre">kivy_deps.angle</span></code> is no longer used.</p>
 <p>The <code class="docutils literal notranslate"><span class="pre">KIVY_GL_BACKEND</span></code> environment variable selects how Kivy gets OpenGL on Windows:
 <code class="docutils literal notranslate"><span class="pre">sdl3</span></code> (the default) uses the graphics driver’s OpenGL, and <code class="docutils literal notranslate"><span class="pre">angle_sdl3</span></code> uses ANGLE,
 for machines whose OpenGL driver is missing or older than 2.0 (virtual machines, Remote
@@ -787,8 +803,8 @@ Desktop). See <a class="reference internal" href="../api-kivy.graphics.cgl.html#
 are no longer used.</p>
 </li>
 <li><p><a class="reference external" href="https://libsdl.org">sdl3</a></p>
-<p><code class="docutils literal notranslate"><span class="pre">kivy_deps.sdl3</span></code> is for window/images/audio and optionally OpenGL. It is only available on Windows
-and is included in the main Kivy wheel for other platforms.</p>
+<p>SDL3, with SDL3_image, SDL3_mixer and SDL3_ttf, is for window/images/audio/text and
+OpenGL. Every Kivy wheel includes it; on Windows <code class="docutils literal notranslate"><span class="pre">kivy_deps.sdl3</span></code> is no longer used.</p>
 </li>
 </ul>
 </section>
@@ -883,7 +899,7 @@ issues during development. If you encounter any bugs, please report them.</p>
 <!--
 <div class="footer">
     &copy; Copyright 2010-2026, Kivy Team and other contributors.
-    Last updated on Dec 25, 2026.
+    Last updated on Dec 26, 2026.
     Created using Sphinx 9.1.0.
 </div>
 -->

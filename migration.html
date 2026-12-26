@@ -383,6 +383,7 @@
 <li><a class="reference internal" href="#application-storage-directories">Application Storage Directories</a></li>
 <li><a class="reference internal" href="#macos-and-ios-native-services">macOS and iOS native services</a></li>
 <li><a class="reference internal" href="#opengl-on-windows">OpenGL on Windows</a></li>
+<li><a class="reference internal" href="#native-libraries-windows">Native libraries (Windows)</a></li>
 <li><a class="reference internal" href="#video">Video</a></li>
 <li><a class="reference internal" href="#audio">Audio</a></li>
 </ul>
@@ -1726,12 +1727,40 @@ and logs a warning at startup.</p></li>
 <p><strong>Migration Impact</strong></p>
 <p>Most apps need no changes. Apps that set <code class="docutils literal notranslate"><span class="pre">KIVY_GL_BACKEND=glew</span></code> can remove
 it, or set it to <code class="docutils literal notranslate"><span class="pre">sdl3</span></code>. Remove the old packages with
-<code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span> <span class="pre">uninstall</span> <span class="pre">kivy_deps.glew</span> <span class="pre">kivy_deps.glew_dev</span></code>. In PyInstaller
-spec files, import only <code class="docutils literal notranslate"><span class="pre">sdl3</span></code> from <code class="docutils literal notranslate"><span class="pre">kivy_deps</span></code> and drop
-<code class="docutils literal notranslate"><span class="pre">glew.dep_bins</span></code> from the <code class="docutils literal notranslate"><span class="pre">Tree()</span></code> list (see <a class="reference internal" href="guide/packaging-windows.html#packaging-win"><span class="std std-ref">Create a package for Windows</span></a>).
+<code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span> <span class="pre">uninstall</span> <span class="pre">kivy_deps.glew</span> <span class="pre">kivy_deps.glew_dev</span></code>. PyInstaller
+spec files no longer import anything from <code class="docutils literal notranslate"><span class="pre">kivy_deps</span></code> (see
+<a class="reference internal" href="#migration-windows-deps"><span class="std std-ref">Native libraries (Windows)</span></a>).
 Cython extensions built against Kivy’s headers on Windows no longer need the
 GLEW headers.</p>
 <p>See <a class="reference internal" href="api-kivy.graphics.cgl.html#module-kivy.graphics.cgl" title="kivy.graphics.cgl"><code class="xref py py-mod docutils literal notranslate"><span class="pre">kivy.graphics.cgl</span></code></a> for the GL backends.</p>
+</section>
+<section id="native-libraries-windows">
+<span id="migration-windows-deps"></span><h3>Native libraries (Windows)<a class="headerlink" href="#native-libraries-windows" title="Link to this heading">¶</a></h3>
+<p><em>Kivy’s Windows wheels include SDL3 and ANGLE; kivy_deps is gone</em></p>
+<p>On Windows, Kivy 2.x.x installed its native libraries as separate packages:
+<code class="docutils literal notranslate"><span class="pre">kivy_deps.sdl3</span></code> (SDL3 and its satellite libraries) and
+<code class="docutils literal notranslate"><span class="pre">kivy_deps.angle</span></code> (ANGLE), and needed <code class="docutils literal notranslate"><span class="pre">kivy_deps.sdl3_dev</span></code> to build from
+source. Kivy 3.x.x puts them in its own wheel, as it already did on macOS
+and Linux: SDL3, SDL3_image, SDL3_mixer and SDL3_ttf in <code class="docutils literal notranslate"><span class="pre">kivy.libs</span></code>, next
+to the <code class="docutils literal notranslate"><span class="pre">kivy</span></code> package, and ANGLE in <code class="docutils literal notranslate"><span class="pre">kivy\binary_deps\angle</span></code>.</p>
+<p><strong>Behavior Changes</strong></p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">kivy</span></code> on Windows installs no <code class="docutils literal notranslate"><span class="pre">kivy_deps.*</span></code> packages, and
+the <code class="docutils literal notranslate"><span class="pre">angle</span></code> selector (<code class="docutils literal notranslate"><span class="pre">kivy[angle]</span></code>) is gone.</p></li>
+<li><p>If <code class="docutils literal notranslate"><span class="pre">kivy_deps.sdl3</span></code> or <code class="docutils literal notranslate"><span class="pre">kivy_deps.angle</span></code> is still installed, Kivy
+doesn’t import it, so its DLLs don’t load, and logs a warning at startup.</p></li>
+<li><p>Building Kivy from source on Windows needs <code class="docutils literal notranslate"><span class="pre">KIVY_DEPS_ROOT</span></code>, a folder
+built by <code class="docutils literal notranslate"><span class="pre">tools/build_windows_dependencies.sh</span></code> (see
+<span class="xref std std-ref">kivy-source-install-windows-deps</span>). Without it the build stops with
+a message saying so.</p></li>
+</ul>
+<p><strong>Migration Impact</strong></p>
+<p>Remove the old packages with
+<code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span> <span class="pre">uninstall</span> <span class="pre">kivy_deps.sdl3</span> <span class="pre">kivy_deps.sdl3_dev</span> <span class="pre">kivy_deps.angle</span></code>.
+In PyInstaller spec files, remove <code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">kivy_deps</span> <span class="pre">import</span> <span class="pre">sdl3</span></code> (and
+<code class="docutils literal notranslate"><span class="pre">angle</span></code>) and the <code class="docutils literal notranslate"><span class="pre">*[Tree(p)</span> <span class="pre">for</span> <span class="pre">p</span> <span class="pre">in</span> <span class="pre">sdl3.dep_bins]</span></code> entries:
+PyInstaller collects the libraries from Kivy’s wheel through Kivy’s hook
+(see <a class="reference internal" href="guide/packaging-windows.html#packaging-win"><span class="std std-ref">Create a package for Windows</span></a>).</p>
 </section>
 <section id="video">
 <h3>Video<a class="headerlink" href="#video" title="Link to this heading">¶</a></h3>
@@ -2336,7 +2365,7 @@ a bad URL should bind <code class="docutils literal notranslate"><span class="pr
 <!--
 <div class="footer">
     &copy; Copyright 2010-2026, Kivy Team and other contributors.
-    Last updated on Dec 25, 2026.
+    Last updated on Dec 26, 2026.
     Created using Sphinx 9.1.0.
 </div>
 -->
