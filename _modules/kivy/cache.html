@@ -479,8 +479,12 @@
 
         <span class="n">limit</span> <span class="o">=</span> <span class="n">cat</span><span class="p">[</span><span class="s1">'limit'</span><span class="p">]</span>
 
-        <span class="k">if</span> <span class="n">limit</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">Cache</span><span class="o">.</span><span class="n">_objects</span><span class="p">[</span><span class="n">category</span><span class="p">])</span> <span class="o">&gt;=</span> <span class="n">limit</span><span class="p">:</span>
-            <span class="n">Cache</span><span class="o">.</span><span class="n">_purge_oldest</span><span class="p">(</span><span class="n">category</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">limit</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">objects</span> <span class="o">=</span> <span class="n">Cache</span><span class="o">.</span><span class="n">_objects</span><span class="p">[</span><span class="n">category</span><span class="p">]</span>
+            <span class="c1"># replacing an existing key does not grow the category</span>
+            <span class="n">new_size</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">objects</span><span class="p">)</span> <span class="o">+</span> <span class="p">(</span><span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">objects</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">new_size</span> <span class="o">&gt;</span> <span class="n">limit</span><span class="p">:</span>
+                <span class="n">Cache</span><span class="o">.</span><span class="n">_purge_oldest</span><span class="p">(</span><span class="n">category</span><span class="p">)</span>
 
         <span class="n">Cache</span><span class="o">.</span><span class="n">_objects</span><span class="p">[</span><span class="n">category</span><span class="p">][</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
             <span class="s1">'object'</span><span class="p">:</span> <span class="n">obj</span><span class="p">,</span>
