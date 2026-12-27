@@ -862,6 +862,8 @@
         <span class="k">if</span> <span class="ow">not</span> <span class="nb">issubclass</span><span class="p">(</span><span class="n">new_tab</span><span class="o">.</span><span class="vm">__class__</span><span class="p">,</span> <span class="n">TabbedPanelHeader</span><span class="p">):</span>
             <span class="k">raise</span> <span class="n">TabbedPanelException</span><span class="p">(</span><span class="s1">'`default_tab_class` should be</span><span class="se">\</span>
 <span class="s1">                subclassed from `TabbedPanelHeader`'</span><span class="p">)</span>
+        <span class="c1"># new_tab can be a weak proxy too, as in switch_to()</span>
+        <span class="n">new_tab</span> <span class="o">=</span> <span class="n">new_tab</span><span class="o">.</span><span class="vm">__self__</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_default_tab</span> <span class="o">==</span> <span class="n">new_tab</span><span class="p">:</span>
             <span class="k">return</span>
         <span class="n">oltab</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_default_tab</span>
@@ -940,6 +942,9 @@
 <span class="sd">        &lt;https://github.com/kivy/kivy/issues/3493#issuecomment-121567969&gt;`_</span>
 <span class="sd">        for full example.</span>
 <span class="sd">        '''</span>
+        <span class="c1"># header can be a weak proxy (a kv id): use the widget itself, so that</span>
+        <span class="c1"># the panel keeps its current tab alive</span>
+        <span class="n">header</span> <span class="o">=</span> <span class="n">header</span><span class="o">.</span><span class="vm">__self__</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_current_tab</span><span class="o">.</span><span class="n">activated</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="n">header</span><span class="o">.</span><span class="n">activated</span> <span class="o">=</span> <span class="kc">True</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_current_tab</span> <span class="o">=</span> <span class="n">header</span>
@@ -1003,6 +1008,7 @@
         <span class="k">if</span> <span class="n">widget</span> <span class="ow">in</span> <span class="p">(</span><span class="n">content</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tab_layout</span><span class="p">):</span>
             <span class="nb">super</span><span class="p">(</span><span class="n">TabbedPanel</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="n">remove_widget</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
         <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="n">TabbedPanelHeader</span><span class="p">):</span>
+            <span class="n">widget</span> <span class="o">=</span> <span class="n">widget</span><span class="o">.</span><span class="vm">__self__</span>
             <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">do_default_tab</span> <span class="ow">and</span> <span class="n">widget</span> <span class="ow">is</span> <span class="bp">self</span><span class="o">.</span><span class="n">_default_tab</span><span class="p">):</span>
                 <span class="n">self_tabs</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tab_strip</span>
                 <span class="n">self_tabs</span><span class="o">.</span><span class="n">width</span> <span class="o">-=</span> <span class="n">widget</span><span class="o">.</span><span class="n">width</span>
