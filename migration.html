@@ -349,6 +349,7 @@
 <li class="toctree-l2"><a class="reference internal" href="#introduction">Introduction</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#renamed-modules-and-environment-variables">Renamed modules and environment variables</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#scatterplanelayout-children">ScatterPlaneLayout children</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#errors-when-saving-an-image">Errors when saving an image</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#removals">Removals</a></li>
 </ul>
 </li>
@@ -370,6 +371,7 @@
 <li><a class="reference internal" href="#introduction">Introduction</a></li>
 <li><a class="reference internal" href="#renamed-modules-and-environment-variables">Renamed modules and environment variables</a></li>
 <li><a class="reference internal" href="#scatterplanelayout-children">ScatterPlaneLayout children</a></li>
+<li><a class="reference internal" href="#errors-when-saving-an-image">Errors when saving an image</a></li>
 <li><a class="reference internal" href="#removals">Removals</a><ul>
 <li><a class="reference internal" href="#buttonbehavior">ButtonBehavior</a></li>
 <li><a class="reference internal" href="#togglebuttonbehavior">ToggleButtonBehavior</a></li>
@@ -435,6 +437,22 @@
 in its inner layout so their size and position hints take effect. Use
 <code class="docutils literal notranslate"><span class="pre">plane.content.children</span></code> instead of <code class="docutils literal notranslate"><span class="pre">plane.children</span></code> to access those
 widgets. Continue to call <code class="docutils literal notranslate"><span class="pre">add_widget</span></code> and <code class="docutils literal notranslate"><span class="pre">remove_widget</span></code> on the plane itself.</p>
+</section>
+<section id="errors-when-saving-an-image">
+<h2>Errors when saving an image<a class="headerlink" href="#errors-when-saving-an-image" title="Link to this heading">¶</a></h2>
+<p><a class="reference internal" href="api-kivy.core.image.html#kivy.core.image.Image.save" title="kivy.core.image.Image.save"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Image.save()</span></code></a> now raises an exception if the
+image can’t be written, for example because the folder doesn’t exist or the disk
+is full. In Kivy 2.x.x it returned <code class="docutils literal notranslate"><span class="pre">True</span></code> in these cases, unless Pillow was used
+to save the image. The same goes for
+<a class="reference internal" href="api-kivy.graphics.texture.html#kivy.graphics.texture.Texture.save" title="kivy.graphics.texture.Texture.save"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Texture.save()</span></code></a> and
+<a class="reference internal" href="api-kivy.uix.widget.html#kivy.uix.widget.Widget.export_to_png" title="kivy.uix.widget.Widget.export_to_png"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Widget.export_to_png()</span></code></a>.</p>
+<p>If your app should carry on without the image, catch the exception:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">try</span><span class="p">:</span>
+    <span class="n">widget</span><span class="o">.</span><span class="n">export_to_png</span><span class="p">(</span><span class="n">filename</span><span class="p">)</span>
+<span class="k">except</span> <span class="ne">OSError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'The image was not saved: </span><span class="si">{</span><span class="n">error</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+</pre></div>
+</div>
 </section>
 <section id="removals">
 <h2>Removals<a class="headerlink" href="#removals" title="Link to this heading">¶</a></h2>
