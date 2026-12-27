@@ -432,7 +432,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">json</span><span class="w"> </span><span class="kn">import</span> <span class="n">loads</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">threading</span><span class="w"> </span><span class="kn">import</span> <span class="n">Event</span><span class="p">,</span> <span class="n">Thread</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">time</span><span class="w"> </span><span class="kn">import</span> <span class="n">sleep</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">urllib.parse</span><span class="w"> </span><span class="kn">import</span> <span class="n">urlparse</span><span class="p">,</span> <span class="n">urlunparse</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">urllib.parse</span><span class="w"> </span><span class="kn">import</span> <span class="n">unquote</span><span class="p">,</span> <span class="n">urlparse</span><span class="p">,</span> <span class="n">urlunparse</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">requests</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.clock</span><span class="w"> </span><span class="kn">import</span> <span class="n">Clock</span>
@@ -987,12 +987,13 @@
         <span class="n">userpass</span> <span class="o">=</span> <span class="kc">None</span>
 
         <span class="c1"># append user + pass to hostname if specified</span>
+        <span class="c1"># urlparse() keeps the userinfo percent-encoded, so decode it first</span>
         <span class="k">if</span> <span class="n">parse</span><span class="o">.</span><span class="n">username</span> <span class="ow">and</span> <span class="n">parse</span><span class="o">.</span><span class="n">password</span><span class="p">:</span>
             <span class="n">userpass</span> <span class="o">=</span> <span class="p">{</span>
                 <span class="s2">"Authorization"</span><span class="p">:</span> <span class="s2">"Basic </span><span class="si">{}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">b64encode</span><span class="p">(</span>
                     <span class="s2">"</span><span class="si">{}</span><span class="s2">:</span><span class="si">{}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
-                        <span class="n">parse</span><span class="o">.</span><span class="n">username</span><span class="p">,</span>
-                        <span class="n">parse</span><span class="o">.</span><span class="n">password</span>
+                        <span class="n">unquote</span><span class="p">(</span><span class="n">parse</span><span class="o">.</span><span class="n">username</span><span class="p">),</span>
+                        <span class="n">unquote</span><span class="p">(</span><span class="n">parse</span><span class="o">.</span><span class="n">password</span><span class="p">)</span>
                     <span class="p">)</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s1">'utf-8'</span><span class="p">)</span>
                 <span class="p">)</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s1">'utf-8'</span><span class="p">))</span>
             <span class="p">}</span>
