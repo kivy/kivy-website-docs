@@ -453,7 +453,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.clock</span><span class="w"> </span><span class="kn">import</span> <span class="n">Clock</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.graphics.texture</span><span class="w"> </span><span class="kn">import</span> <span class="n">Texture</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.logger</span><span class="w"> </span><span class="kn">import</span> <span class="n">Logger</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">kivy.network.urlrequest</span><span class="w"> </span><span class="kn">import</span> <span class="n">UrlRequest</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">kivy.network.urlrequest</span><span class="w"> </span><span class="kn">import</span> <span class="n">UrlRequest</span><span class="p">,</span> <span class="n">_strip_userinfo</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.properties</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">AliasProperty</span><span class="p">,</span>
     <span class="n">BooleanProperty</span><span class="p">,</span>
@@ -1417,7 +1417,8 @@
         <span class="n">loader</span> <span class="o">=</span> <span class="n">_get_svg_loader</span><span class="p">()</span>
         <span class="n">provider</span> <span class="o">=</span> <span class="n">loader</span><span class="o">.</span><span class="n">load_data</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">provider</span><span class="p">:</span>
-            <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'AsyncSvgWidget: failed to load SVG data from </span><span class="si">{</span><span class="n">request</span><span class="o">.</span><span class="n">url</span><span class="si">!r}</span><span class="s1">'</span>
+            <span class="n">url</span> <span class="o">=</span> <span class="n">_strip_userinfo</span><span class="p">(</span><span class="n">request</span><span class="o">.</span><span class="n">url</span><span class="p">)</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'AsyncSvgWidget: failed to load SVG data from </span><span class="si">{</span><span class="n">url</span><span class="si">!r}</span><span class="s1">'</span>
             <span class="n">Logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_async_error</span><span class="p">(</span><span class="n">request</span><span class="o">.</span><span class="n">url</span><span class="p">,</span> <span class="n">msg</span><span class="p">)</span>
             <span class="k">return</span>
@@ -1429,7 +1430,8 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_pending_request</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">url</span> <span class="o">!=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pending_source</span><span class="p">:</span>
             <span class="k">return</span>
-        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'AsyncSvgWidget: HTTP </span><span class="si">{</span><span class="n">request</span><span class="o">.</span><span class="n">resp_status</span><span class="si">}</span><span class="s1"> downloading </span><span class="si">{</span><span class="n">request</span><span class="o">.</span><span class="n">url</span><span class="si">!r}</span><span class="s1">'</span>
+        <span class="n">url</span> <span class="o">=</span> <span class="n">_strip_userinfo</span><span class="p">(</span><span class="n">request</span><span class="o">.</span><span class="n">url</span><span class="p">)</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'AsyncSvgWidget: HTTP </span><span class="si">{</span><span class="n">request</span><span class="o">.</span><span class="n">resp_status</span><span class="si">}</span><span class="s1"> downloading </span><span class="si">{</span><span class="n">url</span><span class="si">!r}</span><span class="s1">'</span>
         <span class="n">Logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_async_error</span><span class="p">(</span><span class="n">request</span><span class="o">.</span><span class="n">url</span><span class="p">,</span> <span class="n">msg</span><span class="p">)</span>
 
@@ -1438,7 +1440,8 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_pending_request</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">url</span> <span class="o">!=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pending_source</span><span class="p">:</span>
             <span class="k">return</span>
-        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'AsyncSvgWidget: error downloading </span><span class="si">{</span><span class="n">request</span><span class="o">.</span><span class="n">url</span><span class="si">!r}</span><span class="s1">: </span><span class="si">{</span><span class="n">error</span><span class="si">}</span><span class="s1">'</span>
+        <span class="n">url</span> <span class="o">=</span> <span class="n">_strip_userinfo</span><span class="p">(</span><span class="n">request</span><span class="o">.</span><span class="n">url</span><span class="p">)</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'AsyncSvgWidget: error downloading </span><span class="si">{</span><span class="n">url</span><span class="si">!r}</span><span class="s1">: </span><span class="si">{</span><span class="n">error</span><span class="si">}</span><span class="s1">'</span>
         <span class="n">Logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_async_error</span><span class="p">(</span><span class="n">request</span><span class="o">.</span><span class="n">url</span><span class="p">,</span> <span class="n">msg</span><span class="p">)</span>
 
