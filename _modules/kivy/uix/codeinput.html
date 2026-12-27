@@ -406,12 +406,16 @@
 
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'CodeInput'</span><span class="p">,</span> <span class="p">)</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">pygments</span><span class="w"> </span><span class="kn">import</span> <span class="n">highlight</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">bisect</span><span class="w"> </span><span class="kn">import</span> <span class="n">bisect_right</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">itertools</span><span class="w"> </span><span class="kn">import</span> <span class="n">accumulate</span><span class="p">,</span> <span class="n">groupby</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">pygments</span><span class="w"> </span><span class="kn">import</span> <span class="nb">format</span> <span class="k">as</span> <span class="n">format_tokens</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pygments</span><span class="w"> </span><span class="kn">import</span> <span class="n">lexers</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pygments</span><span class="w"> </span><span class="kn">import</span> <span class="n">styles</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pygments.formatters</span><span class="w"> </span><span class="kn">import</span> <span class="n">BBCodeFormatter</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">kivy.uix.textinput</span><span class="w"> </span><span class="kn">import</span> <span class="n">TextInput</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">kivy.uix.textinput</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">TextInput</span><span class="p">,</span> <span class="n">FL_IS_LINEBREAK</span><span class="p">,</span> <span class="n">FL_IS_WORDBREAK</span><span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.core.text.markup</span><span class="w"> </span><span class="kn">import</span> <span class="n">MarkupLabel</span> <span class="k">as</span> <span class="n">Label</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.cache</span><span class="w"> </span><span class="kn">import</span> <span class="n">Cache</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.properties</span><span class="w"> </span><span class="kn">import</span> <span class="n">ObjectProperty</span><span class="p">,</span> <span class="n">OptionProperty</span>
@@ -422,6 +426,19 @@
 <span class="n">Cache_append</span> <span class="o">=</span> <span class="n">Cache</span><span class="o">.</span><span class="n">append</span>
 
 <span class="c1"># TODO: color chooser for keywords/strings/...</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_cut_pieces</span><span class="p">(</span><span class="n">pieces</span><span class="p">,</span> <span class="n">ends</span><span class="p">,</span> <span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">):</span>
+    <span class="c1"># Get the pieces between two positions of a line. See</span>
+    <span class="c1"># `CodeInput._get_pieces`.</span>
+    <span class="n">index</span> <span class="o">=</span> <span class="n">bisect_right</span><span class="p">(</span><span class="n">ends</span><span class="p">,</span> <span class="n">start</span><span class="p">)</span>
+    <span class="k">while</span> <span class="n">start</span> <span class="o">&lt;</span> <span class="n">end</span><span class="p">:</span>
+        <span class="n">token_type</span><span class="p">,</span> <span class="n">text</span> <span class="o">=</span> <span class="n">pieces</span><span class="p">[</span><span class="n">index</span><span class="p">]</span>
+        <span class="n">piece_start</span> <span class="o">=</span> <span class="n">ends</span><span class="p">[</span><span class="n">index</span><span class="p">]</span> <span class="o">-</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+        <span class="n">text</span> <span class="o">=</span> <span class="n">text</span><span class="p">[</span><span class="n">start</span> <span class="o">-</span> <span class="n">piece_start</span><span class="p">:</span><span class="n">end</span> <span class="o">-</span> <span class="n">piece_start</span><span class="p">]</span>
+        <span class="k">yield</span> <span class="n">token_type</span><span class="p">,</span> <span class="n">text</span>
+        <span class="n">start</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+        <span class="n">index</span> <span class="o">+=</span> <span class="mi">1</span>
 
 
 <div class="viewcode-block" id="CodeInput">
@@ -467,6 +484,7 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">lexer</span> <span class="o">=</span> <span class="n">lexers</span><span class="o">.</span><span class="n">PythonLexer</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">text_color</span> <span class="o">=</span> <span class="s1">'#000000'</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_label_cached</span> <span class="o">=</span> <span class="n">Label</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_lines_pieces</span> <span class="o">=</span> <span class="p">{}</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">use_text_color</span> <span class="o">=</span> <span class="kc">True</span>
 
         <span class="nb">super</span><span class="p">(</span><span class="n">CodeInput</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
@@ -491,16 +509,171 @@
 
     <span class="k">def</span><span class="w"> </span><span class="nf">on_style</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">formatter</span> <span class="o">=</span> <span class="n">BBCodeFormatter</span><span class="p">(</span><span class="n">style</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">style</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_trigger_update_graphics</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_trigger_refresh_text</span><span class="p">()</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">_create_line_label</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">text</span><span class="p">,</span> <span class="n">hint</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_create_lines_labels</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">lines</span><span class="p">,</span> <span class="n">lines_flags</span><span class="p">,</span> <span class="n">hint</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+        <span class="c1"># A wrapped line is shown in several rows. Highlight them together, or</span>
+        <span class="c1"># the rows after the first one lose the start of a string or comment.</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">password</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">hint</span><span class="p">:</span>
+            <span class="k">return</span> <span class="nb">super</span><span class="p">(</span><span class="n">CodeInput</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="n">_create_lines_labels</span><span class="p">(</span>
+                <span class="n">lines</span><span class="p">,</span> <span class="n">lines_flags</span><span class="p">)</span>
+        <span class="n">labels</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">start</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">while</span> <span class="n">start</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">lines</span><span class="p">):</span>
+            <span class="n">end</span> <span class="o">=</span> <span class="n">start</span> <span class="o">+</span> <span class="mi">1</span>
+            <span class="k">while</span> <span class="n">end</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">lines_flags</span><span class="p">[</span><span class="n">end</span><span class="p">]</span> <span class="o">&amp;</span> <span class="n">FL_IS_LINEBREAK</span><span class="p">:</span>
+                <span class="n">end</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="n">rows</span> <span class="o">=</span> <span class="n">lines</span><span class="p">[</span><span class="n">start</span><span class="p">:</span><span class="n">end</span><span class="p">]</span>
+            <span class="n">labels</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_create_line_label</span><span class="p">(</span><span class="n">row</span><span class="p">,</span> <span class="n">bbcode</span><span class="o">=</span><span class="n">bbcode</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">row</span><span class="p">,</span> <span class="n">bbcode</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_rows_bbcode</span><span class="p">(</span><span class="n">rows</span><span class="p">)))</span>
+            <span class="n">start</span> <span class="o">=</span> <span class="n">end</span>
+        <span class="k">return</span> <span class="n">labels</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_get_wrapped_line</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">row</span><span class="p">,</span> <span class="n">lines_flags</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+        <span class="c1"># get the first and last + 1 rows of the line that the row is a part of</span>
+        <span class="n">flags</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lines_flags</span> <span class="k">if</span> <span class="n">lines_flags</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">lines_flags</span>
+        <span class="n">start</span><span class="p">,</span> <span class="n">end</span> <span class="o">=</span> <span class="n">row</span><span class="p">,</span> <span class="n">row</span> <span class="o">+</span> <span class="mi">1</span>
+        <span class="k">while</span> <span class="n">start</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">flags</span><span class="p">[</span><span class="n">start</span><span class="p">]</span> <span class="o">&amp;</span> <span class="n">FL_IS_LINEBREAK</span><span class="p">:</span>
+            <span class="n">start</span> <span class="o">-=</span> <span class="mi">1</span>
+        <span class="k">while</span> <span class="n">end</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">flags</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">flags</span><span class="p">[</span><span class="n">end</span><span class="p">]</span> <span class="o">&amp;</span> <span class="n">FL_IS_LINEBREAK</span><span class="p">:</span>
+            <span class="n">end</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="k">return</span> <span class="n">start</span><span class="p">,</span> <span class="n">end</span>
+
+    <span class="c1"># An edit can change the highlighting, and with it the width, of all the</span>
+    <span class="c1"># rows of a wrapped line. So all of them are highlighted and wrapped again.</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_set_line_text</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">line_num</span><span class="p">,</span> <span class="n">text</span><span class="p">):</span>
+        <span class="n">start</span><span class="p">,</span> <span class="n">end</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_wrapped_line</span><span class="p">(</span><span class="n">line_num</span><span class="p">)</span>
+        <span class="n">rows</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lines</span><span class="p">[</span><span class="n">start</span><span class="p">:</span><span class="n">end</span><span class="p">]</span>
+        <span class="n">rows</span><span class="p">[</span><span class="n">line_num</span> <span class="o">-</span> <span class="n">start</span><span class="p">]</span> <span class="o">=</span> <span class="n">text</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_lines_labels</span><span class="p">[</span><span class="n">start</span><span class="p">:</span><span class="n">end</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_create_lines_labels</span><span class="p">(</span>
+            <span class="n">rows</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lines_flags</span><span class="p">[</span><span class="n">start</span><span class="p">:</span><span class="n">end</span><span class="p">])</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_lines</span><span class="p">[</span><span class="n">line_num</span><span class="p">]</span> <span class="o">=</span> <span class="n">text</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_is_wrap_needed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">row</span><span class="p">,</span> <span class="n">text</span><span class="p">):</span>
+        <span class="c1"># an on_text handler can have removed the row</span>
+        <span class="k">if</span> <span class="n">row</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_lines_flags</span><span class="p">):</span>
+            <span class="n">start</span><span class="p">,</span> <span class="n">end</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_wrapped_line</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">end</span> <span class="o">-</span> <span class="n">start</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+                <span class="k">return</span> <span class="kc">True</span>
+        <span class="k">return</span> <span class="nb">super</span><span class="p">(</span><span class="n">CodeInput</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="n">_is_wrap_needed</span><span class="p">(</span><span class="n">row</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_get_line_from_cursor</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">start</span><span class="p">,</span> <span class="n">new_text</span><span class="p">,</span> <span class="n">lines</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                              <span class="n">lines_flags</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">lines</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">lines</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lines</span>
+        <span class="k">if</span> <span class="n">lines_flags</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">lines_flags</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lines_flags</span>
+        <span class="c1"># join the rows above with the changed one</span>
+        <span class="n">first</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_wrapped_line</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">lines_flags</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="n">_</span><span class="p">,</span> <span class="n">finish</span><span class="p">,</span> <span class="n">new_lines</span><span class="p">,</span> <span class="n">new_lines_flags</span><span class="p">,</span> <span class="n">len_lines</span> <span class="o">=</span> <span class="nb">super</span><span class="p">(</span>
+            <span class="n">CodeInput</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="n">_get_line_from_cursor</span><span class="p">(</span>
+                <span class="n">first</span><span class="p">,</span> <span class="sa">u</span><span class="s1">''</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">[</span><span class="n">first</span><span class="p">:</span><span class="n">start</span><span class="p">])</span> <span class="o">+</span> <span class="n">new_text</span><span class="p">,</span>
+                <span class="n">lines</span><span class="o">=</span><span class="n">lines</span><span class="p">[:</span><span class="n">first</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">lines</span><span class="p">[</span><span class="n">start</span> <span class="o">+</span> <span class="mi">1</span><span class="p">:],</span>
+                <span class="n">lines_flags</span><span class="o">=</span><span class="n">lines_flags</span><span class="p">[:</span><span class="n">first</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">lines_flags</span><span class="p">[</span><span class="n">start</span> <span class="o">+</span> <span class="mi">1</span><span class="p">:])</span>
+        <span class="n">finish</span> <span class="o">+=</span> <span class="n">start</span> <span class="o">-</span> <span class="n">first</span>
+        <span class="k">return</span> <span class="n">first</span><span class="p">,</span> <span class="n">finish</span><span class="p">,</span> <span class="n">new_lines</span><span class="p">,</span> <span class="n">new_lines_flags</span><span class="p">,</span> <span class="n">len_lines</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_split_smart</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">text</span><span class="p">):</span>
+        <span class="c1"># don't keep the pieces of lines that are gone</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_lines_pieces</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">if</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">password</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">text</span> <span class="ow">or</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">multiline</span> <span class="ow">or</span>
+                <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">do_wrap</span><span class="p">):</span>
+            <span class="k">return</span> <span class="nb">super</span><span class="p">(</span><span class="n">CodeInput</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="n">_split_smart</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+        <span class="n">lines</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">lines_flags</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">text</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="sa">u</span><span class="s1">'</span><span class="se">\n</span><span class="s1">'</span><span class="p">):</span>
+            <span class="n">rows</span><span class="p">,</span> <span class="n">rows_flags</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_wrap_line</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">lines</span><span class="p">:</span>
+                <span class="n">rows_flags</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">|=</span> <span class="n">FL_IS_LINEBREAK</span>
+            <span class="n">lines</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span>
+            <span class="n">lines_flags</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">rows_flags</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">lines</span><span class="p">,</span> <span class="n">lines_flags</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_wrap_line</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">line</span><span class="p">):</span>
+        <span class="c1"># Split a line into rows in the same way as TextInput, but measure the</span>
+        <span class="c1"># rows with the highlighting they are drawn with.</span>
+        <span class="n">max_width</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">width</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">padding</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">padding</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span>
+        <span class="n">get_width</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_width_getter</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+
+        <span class="c1"># Measuring takes longer for longer text. So don't measure all of a</span>
+        <span class="c1"># long word, and look for the place to split it near the length of the</span>
+        <span class="c1"># row above.</span>
+        <span class="n">length</span> <span class="o">=</span> <span class="mi">64</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">fits</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">,</span> <span class="n">checked</span><span class="p">):</span>
+            <span class="c1"># whether the text fits in a row, it's known to fit up to `checked`</span>
+            <span class="n">step</span> <span class="o">=</span> <span class="n">length</span> <span class="o">+</span> <span class="mi">1</span>
+            <span class="k">while</span> <span class="n">checked</span> <span class="o">&lt;</span> <span class="n">end</span><span class="p">:</span>
+                <span class="n">checked</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">checked</span> <span class="o">+</span> <span class="n">step</span><span class="p">,</span> <span class="n">end</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">get_width</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">checked</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">max_width</span><span class="p">:</span>
+                    <span class="k">return</span> <span class="kc">False</span>
+                <span class="n">step</span> <span class="o">*=</span> <span class="mi">2</span>
+            <span class="k">return</span> <span class="kc">True</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">get_split</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">):</span>
+            <span class="c1"># get the end of the longest text that fits in a row, for a word</span>
+            <span class="c1"># that is too long</span>
+            <span class="k">def</span><span class="w"> </span><span class="nf">is_split</span><span class="p">(</span><span class="n">split</span><span class="p">):</span>
+                <span class="k">return</span> <span class="n">split</span> <span class="o">&lt;</span> <span class="n">end</span> <span class="ow">and</span> <span class="n">get_width</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">split</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="n">max_width</span>
+
+            <span class="n">split</span> <span class="o">=</span> <span class="n">start</span> <span class="o">+</span> <span class="n">length</span>
+            <span class="n">step</span> <span class="o">=</span> <span class="mi">1</span>
+            <span class="k">if</span> <span class="n">is_split</span><span class="p">(</span><span class="n">split</span><span class="p">):</span>
+                <span class="k">while</span> <span class="n">is_split</span><span class="p">(</span><span class="n">split</span> <span class="o">+</span> <span class="n">step</span><span class="p">):</span>
+                    <span class="n">split</span> <span class="o">+=</span> <span class="n">step</span>
+                    <span class="n">step</span> <span class="o">*=</span> <span class="mi">2</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">while</span> <span class="n">split</span> <span class="o">&gt;</span> <span class="n">start</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">is_split</span><span class="p">(</span><span class="n">split</span><span class="p">):</span>
+                    <span class="n">split</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">split</span> <span class="o">-</span> <span class="n">step</span><span class="p">)</span>
+                    <span class="n">step</span> <span class="o">*=</span> <span class="mi">2</span>
+                <span class="n">step</span> <span class="o">//=</span> <span class="mi">2</span>
+            <span class="k">while</span> <span class="n">step</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+                <span class="n">step</span> <span class="o">//=</span> <span class="mi">2</span>
+                <span class="k">if</span> <span class="n">is_split</span><span class="p">(</span><span class="n">split</span> <span class="o">+</span> <span class="n">step</span><span class="p">):</span>
+                    <span class="n">split</span> <span class="o">+=</span> <span class="n">step</span>
+            <span class="k">return</span> <span class="n">split</span>
+
+        <span class="n">rows</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">rows_flags</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">start</span> <span class="o">=</span> <span class="n">end</span> <span class="o">=</span> <span class="n">flags</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">for</span> <span class="n">word</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tokenize</span><span class="p">(</span><span class="n">line</span><span class="p">):</span>
+            <span class="n">word_start</span> <span class="o">=</span> <span class="n">end</span>
+            <span class="n">end</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">word</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">start</span> <span class="o">&lt;</span> <span class="n">word_start</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">fits</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">,</span> <span class="n">word_start</span><span class="p">):</span>
+                <span class="c1"># move the word to a new row</span>
+                <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">line</span><span class="p">[</span><span class="n">start</span><span class="p">:</span><span class="n">word_start</span><span class="p">])</span>
+                <span class="n">rows_flags</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">flags</span><span class="p">)</span>
+                <span class="n">start</span> <span class="o">=</span> <span class="n">word_start</span>
+                <span class="n">flags</span> <span class="o">=</span> <span class="mi">0</span>
+            <span class="k">while</span> <span class="n">max_width</span> <span class="o">&gt;=</span> <span class="mi">1</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">fits</span><span class="p">(</span>
+                    <span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">word_start</span><span class="p">)):</span>
+                <span class="c1"># the word is too long for a row, split it</span>
+                <span class="n">split</span> <span class="o">=</span> <span class="n">get_split</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">split</span> <span class="o">==</span> <span class="n">start</span><span class="p">:</span>
+                    <span class="c1"># can't fit the word in, give up</span>
+                    <span class="k">break</span>
+                <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">line</span><span class="p">[</span><span class="n">start</span><span class="p">:</span><span class="n">split</span><span class="p">])</span>
+                <span class="n">rows_flags</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">flags</span><span class="p">)</span>
+                <span class="n">length</span> <span class="o">=</span> <span class="n">split</span> <span class="o">-</span> <span class="n">start</span>
+                <span class="n">start</span> <span class="o">=</span> <span class="n">split</span>
+                <span class="n">flags</span> <span class="o">=</span> <span class="n">FL_IS_WORDBREAK</span>
+        <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">line</span><span class="p">[</span><span class="n">start</span><span class="p">:])</span>
+        <span class="n">rows_flags</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">flags</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">rows</span><span class="p">,</span> <span class="n">rows_flags</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_create_line_label</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">text</span><span class="p">,</span> <span class="n">hint</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">bbcode</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
         <span class="c1"># Create a label from a text, using line options</span>
-        <span class="n">ntext</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="sa">u</span><span class="s1">'</span><span class="se">\n</span><span class="s1">'</span><span class="p">,</span> <span class="sa">u</span><span class="s1">''</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="sa">u</span><span class="s1">'</span><span class="se">\t</span><span class="s1">'</span><span class="p">,</span> <span class="sa">u</span><span class="s1">' '</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">tab_width</span><span class="p">)</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">password</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">hint</span><span class="p">:</span>  <span class="c1"># Don't replace hint_text with *</span>
-            <span class="n">ntext</span> <span class="o">=</span> <span class="sa">u</span><span class="s1">'*'</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">ntext</span><span class="p">)</span>
-        <span class="n">ntext</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_bbcode</span><span class="p">(</span><span class="n">ntext</span><span class="p">)</span>
+        <span class="n">ntext</span> <span class="o">=</span> <span class="n">bbcode</span>
+        <span class="k">if</span> <span class="n">ntext</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">ntext</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_expand_tabs</span><span class="p">(</span><span class="n">text</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="sa">u</span><span class="s1">'</span><span class="se">\n</span><span class="s1">'</span><span class="p">,</span> <span class="sa">u</span><span class="s1">''</span><span class="p">))</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">password</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">hint</span><span class="p">:</span>  <span class="c1"># Don't replace hint_text with *</span>
+                <span class="n">ntext</span> <span class="o">=</span> <span class="sa">u</span><span class="s1">'*'</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">ntext</span><span class="p">)</span>
+            <span class="n">ntext</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_bbcode</span><span class="p">(</span><span class="n">ntext</span><span class="p">)</span>
         <span class="n">kw</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_line_options</span><span class="p">()</span>
-        <span class="n">cid</span> <span class="o">=</span> <span class="sa">u</span><span class="s1">'</span><span class="si">{}</span><span class="se">\0</span><span class="si">{}</span><span class="se">\0</span><span class="si">{}</span><span class="s1">'</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">password</span><span class="p">,</span> <span class="n">kw</span><span class="p">)</span>
+        <span class="c1"># the same text can be highlighted in more than one way</span>
+        <span class="n">cid</span> <span class="o">=</span> <span class="sa">u</span><span class="s1">'</span><span class="si">{}</span><span class="se">\0</span><span class="si">{}</span><span class="se">\0</span><span class="si">{}</span><span class="s1">'</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">ntext</span><span class="p">,</span> <span class="n">kw</span><span class="p">)</span>
         <span class="n">texture</span> <span class="o">=</span> <span class="n">Cache_get</span><span class="p">(</span><span class="s1">'textinput.label'</span><span class="p">,</span> <span class="n">cid</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="n">texture</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -525,7 +698,7 @@
         <span class="n">kw</span> <span class="o">=</span> <span class="nb">super</span><span class="p">(</span><span class="n">CodeInput</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="n">_get_line_options</span><span class="p">()</span>
         <span class="n">kw</span><span class="p">[</span><span class="s1">'markup'</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
         <span class="n">kw</span><span class="p">[</span><span class="s1">'valign'</span><span class="p">]</span> <span class="o">=</span> <span class="s1">'top'</span>
-        <span class="n">kw</span><span class="p">[</span><span class="s1">'codeinput'</span><span class="p">]</span> <span class="o">=</span> <span class="nb">repr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">lexer</span><span class="p">)</span>
+        <span class="n">kw</span><span class="p">[</span><span class="s1">'codeinput'</span><span class="p">]</span> <span class="o">=</span> <span class="nb">repr</span><span class="p">((</span><span class="bp">self</span><span class="o">.</span><span class="n">lexer</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">formatter</span><span class="o">.</span><span class="n">style</span><span class="p">))</span>
         <span class="k">return</span> <span class="n">kw</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_get_text_width</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">text</span><span class="p">,</span> <span class="n">tab_width</span><span class="p">,</span> <span class="n">_label_cached</span><span class="p">):</span>
@@ -540,24 +713,165 @@
         <span class="n">Cache_append</span><span class="p">(</span><span class="s1">'textinput.width'</span><span class="p">,</span> <span class="n">cid</span><span class="p">,</span> <span class="n">width</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">width</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_get_col_offset</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">row</span><span class="p">,</span> <span class="n">col</span><span class="p">):</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">password</span><span class="p">:</span>
+            <span class="k">return</span> <span class="nb">super</span><span class="p">(</span><span class="n">CodeInput</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="n">_get_col_offset</span><span class="p">(</span><span class="n">row</span><span class="p">,</span> <span class="n">col</span><span class="p">)</span>
+        <span class="n">start</span><span class="p">,</span> <span class="n">get_width</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_row_width_getter</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">get_width</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">start</span> <span class="o">+</span> <span class="n">col</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_get_col_offsets</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">row</span><span class="p">):</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">password</span><span class="p">:</span>
+            <span class="k">return</span> <span class="nb">super</span><span class="p">(</span><span class="n">CodeInput</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="n">_get_col_offsets</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
+        <span class="n">start</span><span class="p">,</span> <span class="n">get_width</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_row_width_getter</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
+        <span class="k">return</span> <span class="p">(</span><span class="n">get_width</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">start</span> <span class="o">+</span> <span class="n">col</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">col</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_lines</span><span class="p">[</span><span class="n">row</span><span class="p">])))</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_get_row_width_getter</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">row</span><span class="p">):</span>
+        <span class="c1"># Get where the row starts in its line, and the function that measures</span>
+        <span class="c1"># the line</span>
+        <span class="n">first</span><span class="p">,</span> <span class="n">end</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_wrapped_line</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
+        <span class="n">start</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">line</span><span class="p">)</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lines</span><span class="p">[</span><span class="n">first</span><span class="p">:</span><span class="n">row</span><span class="p">])</span>
+        <span class="k">return</span> <span class="n">start</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_width_getter</span><span class="p">(</span>
+            <span class="sa">u</span><span class="s1">''</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_lines</span><span class="p">[</span><span class="n">first</span><span class="p">:</span><span class="n">end</span><span class="p">]))</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_get_width_getter</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">line</span><span class="p">):</span>
+        <span class="c1"># Get a function that returns the width of a part of the line, given</span>
+        <span class="c1"># its start and end. The highlighting can change the width of the text,</span>
+        <span class="c1"># so the part is measured with the highlighting it has in the line.</span>
+        <span class="n">pieces</span><span class="p">,</span> <span class="n">ends</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_pieces</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">pieces</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="k">lambda</span> <span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_text_width</span><span class="p">(</span>
+                <span class="n">line</span><span class="p">[</span><span class="n">start</span><span class="p">:</span><span class="n">end</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">tab_width</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_label_cached</span><span class="p">)</span>
+
+        <span class="n">options</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_get_line_options</span><span class="p">())</span>
+        <span class="n">extra_tab_width</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">tab_width</span> <span class="o">-</span> <span class="mi">1</span>
+        <span class="n">has_tabs</span> <span class="o">=</span> <span class="sa">u</span><span class="s1">'</span><span class="se">\t</span><span class="s1">'</span> <span class="ow">in</span> <span class="n">line</span>
+        <span class="c1"># the pieces before the index are already in the width, so that it's</span>
+        <span class="c1"># fast to get the widths of longer and longer parts</span>
+        <span class="n">last_start</span> <span class="o">=</span> <span class="n">index</span> <span class="o">=</span> <span class="n">width</span> <span class="o">=</span> <span class="mi">0</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">get_width</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">):</span>
+            <span class="k">nonlocal</span> <span class="n">last_start</span><span class="p">,</span> <span class="n">index</span><span class="p">,</span> <span class="n">width</span>
+            <span class="k">if</span> <span class="n">has_tabs</span><span class="p">:</span>
+                <span class="n">start</span> <span class="o">+=</span> <span class="n">line</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="sa">u</span><span class="s1">'</span><span class="se">\t</span><span class="s1">'</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">start</span><span class="p">)</span> <span class="o">*</span> <span class="n">extra_tab_width</span>
+                <span class="n">end</span> <span class="o">+=</span> <span class="n">line</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="sa">u</span><span class="s1">'</span><span class="se">\t</span><span class="s1">'</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">end</span><span class="p">)</span> <span class="o">*</span> <span class="n">extra_tab_width</span>
+            <span class="k">if</span> <span class="n">start</span> <span class="o">!=</span> <span class="n">last_start</span> <span class="ow">or</span> <span class="n">index</span> <span class="ow">and</span> <span class="n">end</span> <span class="o">&lt;</span> <span class="n">ends</span><span class="p">[</span><span class="n">index</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]:</span>
+                <span class="n">last_start</span> <span class="o">=</span> <span class="n">start</span>
+                <span class="n">index</span> <span class="o">=</span> <span class="n">bisect_right</span><span class="p">(</span><span class="n">ends</span><span class="p">,</span> <span class="n">start</span><span class="p">)</span>
+                <span class="n">width</span> <span class="o">=</span> <span class="mi">0</span>
+            <span class="k">while</span> <span class="n">index</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">ends</span><span class="p">):</span>
+                <span class="n">token_type</span><span class="p">,</span> <span class="n">text</span> <span class="o">=</span> <span class="n">pieces</span><span class="p">[</span><span class="n">index</span><span class="p">]</span>
+                <span class="n">piece_start</span> <span class="o">=</span> <span class="n">ends</span><span class="p">[</span><span class="n">index</span><span class="p">]</span> <span class="o">-</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+                <span class="n">text</span> <span class="o">=</span> <span class="n">text</span><span class="p">[</span><span class="nb">max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">start</span> <span class="o">-</span> <span class="n">piece_start</span><span class="p">):</span><span class="n">end</span> <span class="o">-</span> <span class="n">piece_start</span><span class="p">]</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">text</span><span class="p">:</span>
+                    <span class="k">break</span>
+                <span class="n">piece_width</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_piece_width</span><span class="p">(</span><span class="n">token_type</span><span class="p">,</span> <span class="n">text</span><span class="p">,</span> <span class="n">options</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">end</span> <span class="o">&lt;</span> <span class="n">ends</span><span class="p">[</span><span class="n">index</span><span class="p">]:</span>
+                    <span class="k">return</span> <span class="n">width</span> <span class="o">+</span> <span class="n">piece_width</span>
+                <span class="n">width</span> <span class="o">+=</span> <span class="n">piece_width</span>
+                <span class="n">index</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="k">return</span> <span class="n">width</span>
+
+        <span class="k">return</span> <span class="n">get_width</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_get_piece_width</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">token_type</span><span class="p">,</span> <span class="n">text</span><span class="p">,</span> <span class="n">options</span><span class="p">):</span>
+        <span class="n">tags</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">formatter</span><span class="o">.</span><span class="n">styles</span><span class="p">[</span><span class="n">token_type</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
+        <span class="n">cid</span> <span class="o">=</span> <span class="p">(</span><span class="n">options</span><span class="p">,</span> <span class="n">tags</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
+        <span class="n">width</span> <span class="o">=</span> <span class="n">Cache_get</span><span class="p">(</span><span class="s1">'textinput.width'</span><span class="p">,</span> <span class="n">cid</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">width</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">label</span> <span class="o">=</span> <span class="n">Label</span><span class="p">(</span><span class="o">**</span><span class="bp">self</span><span class="o">.</span><span class="n">_get_line_options</span><span class="p">())</span>
+            <span class="n">label</span><span class="o">.</span><span class="n">options</span><span class="p">[</span><span class="s1">'bold'</span><span class="p">]</span> <span class="o">=</span> <span class="sa">u</span><span class="s1">'[b]'</span> <span class="ow">in</span> <span class="n">tags</span>
+            <span class="n">label</span><span class="o">.</span><span class="n">options</span><span class="p">[</span><span class="s1">'italic'</span><span class="p">]</span> <span class="o">=</span> <span class="sa">u</span><span class="s1">'[i]'</span> <span class="ow">in</span> <span class="n">tags</span>
+            <span class="n">label</span><span class="o">.</span><span class="n">resolve_font_name</span><span class="p">()</span>
+            <span class="n">width</span> <span class="o">=</span> <span class="n">label</span><span class="o">.</span><span class="n">get_extents</span><span class="p">(</span><span class="n">text</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="sa">u</span><span class="s1">'</span><span class="se">\n</span><span class="s1">'</span><span class="p">,</span> <span class="sa">u</span><span class="s1">''</span><span class="p">))[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="n">Cache_append</span><span class="p">(</span><span class="s1">'textinput.width'</span><span class="p">,</span> <span class="n">cid</span><span class="p">,</span> <span class="n">width</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">width</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_expand_tabs</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">text</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">text</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="sa">u</span><span class="s1">'</span><span class="se">\t</span><span class="s1">'</span><span class="p">,</span> <span class="sa">u</span><span class="s1">' '</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">tab_width</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_get_tokens</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ntext</span><span class="p">):</span>
+        <span class="c1"># replace brackets with special chars that aren't highlighted</span>
+        <span class="c1"># by pygment</span>
+        <span class="n">ntext</span> <span class="o">=</span> <span class="n">ntext</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="sa">u</span><span class="s1">'['</span><span class="p">,</span> <span class="sa">u</span><span class="s1">'</span><span class="se">\x01</span><span class="s1">'</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="sa">u</span><span class="s1">']'</span><span class="p">,</span> <span class="sa">u</span><span class="s1">'</span><span class="se">\x02</span><span class="s1">'</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">token_type</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">lexer</span><span class="o">.</span><span class="n">get_tokens</span><span class="p">(</span><span class="n">ntext</span><span class="p">):</span>
+            <span class="k">yield</span> <span class="n">token_type</span><span class="p">,</span> <span class="n">value</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span>
+                <span class="sa">u</span><span class="s1">'</span><span class="se">\x01</span><span class="s1">'</span><span class="p">,</span> <span class="sa">u</span><span class="s1">'['</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="sa">u</span><span class="s1">'</span><span class="se">\x02</span><span class="s1">'</span><span class="p">,</span> <span class="sa">u</span><span class="s1">']'</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_get_pieces</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">line</span><span class="p">):</span>
+        <span class="c1"># Split a line into the pieces that are drawn with a single style.</span>
+        <span class="c1"># Returns them as (token type, text) tuples, and where each one ends.</span>
+        <span class="n">cid</span> <span class="o">=</span> <span class="p">(</span><span class="n">line</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">tab_width</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">lexer</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">formatter</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">cid</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lines_pieces</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lines_pieces</span><span class="p">[</span><span class="n">cid</span><span class="p">]</span>
+
+        <span class="n">styles</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">formatter</span><span class="o">.</span><span class="n">styles</span>
+        <span class="n">ntext</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_expand_tabs</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+        <span class="n">tokens</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">token_type</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_tokens</span><span class="p">(</span><span class="n">ntext</span><span class="p">):</span>
+            <span class="c1"># a token type without a style is drawn like its parent</span>
+            <span class="k">while</span> <span class="n">token_type</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">styles</span><span class="p">:</span>
+                <span class="n">token_type</span> <span class="o">=</span> <span class="n">token_type</span><span class="o">.</span><span class="n">parent</span>
+            <span class="k">if</span> <span class="n">value</span><span class="p">:</span>
+                <span class="n">tokens</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">token_type</span><span class="p">,</span> <span class="n">value</span><span class="p">))</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">get_style</span><span class="p">(</span><span class="n">token</span><span class="p">):</span>
+            <span class="c1"># text without tags is always drawn as one piece</span>
+            <span class="n">tags</span> <span class="o">=</span> <span class="n">styles</span><span class="p">[</span><span class="n">token</span><span class="p">[</span><span class="mi">0</span><span class="p">]][</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="sa">u</span><span class="s1">'[u]'</span><span class="p">,</span> <span class="s1">''</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">token</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">tags</span> <span class="k">else</span> <span class="kc">None</span>
+
+        <span class="n">text</span> <span class="o">=</span> <span class="sa">u</span><span class="s1">''</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">value</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">tokens</span><span class="p">)</span>
+        <span class="c1"># lexers replace \r with \n, and can add a \n at the end</span>
+        <span class="k">if</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">)</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">ntext</span><span class="p">)</span> <span class="ow">or</span>
+                <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="sa">u</span><span class="s1">'</span><span class="se">\n</span><span class="s1">'</span><span class="p">))</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">ntext</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="sa">u</span><span class="s1">'</span><span class="se">\r</span><span class="s1">'</span><span class="p">))):</span>
+            <span class="c1"># the lexer changed the text, so there's no telling where a row</span>
+            <span class="c1"># ends</span>
+            <span class="n">result</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">pieces</span> <span class="o">=</span> <span class="p">[]</span>
+            <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">groupby</span><span class="p">(</span><span class="n">tokens</span><span class="p">,</span> <span class="n">get_style</span><span class="p">):</span>
+                <span class="n">token_types</span><span class="p">,</span> <span class="n">values</span> <span class="o">=</span> <span class="nb">zip</span><span class="p">(</span><span class="o">*</span><span class="n">group</span><span class="p">)</span>
+                <span class="n">pieces</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">token_types</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="sa">u</span><span class="s1">''</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">values</span><span class="p">)))</span>
+            <span class="n">result</span> <span class="o">=</span> <span class="n">pieces</span><span class="p">,</span> <span class="nb">list</span><span class="p">(</span><span class="n">accumulate</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">text</span> <span class="ow">in</span> <span class="n">pieces</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_lines_pieces</span><span class="p">[</span><span class="n">cid</span><span class="p">]</span> <span class="o">=</span> <span class="n">result</span>
+        <span class="k">return</span> <span class="n">result</span>
+
     <span class="k">def</span><span class="w"> </span><span class="nf">_get_bbcode</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ntext</span><span class="p">):</span>
         <span class="c1"># get bbcoded text for python</span>
-        <span class="k">try</span><span class="p">:</span>
-            <span class="n">ntext</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-            <span class="c1"># replace brackets with special chars that aren't highlighted</span>
-            <span class="c1"># by pygment. can't use &amp;bl; ... cause &amp; is highlighted</span>
-            <span class="n">ntext</span> <span class="o">=</span> <span class="n">ntext</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="sa">u</span><span class="s1">'['</span><span class="p">,</span> <span class="sa">u</span><span class="s1">'</span><span class="se">\x01</span><span class="s1">'</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="sa">u</span><span class="s1">']'</span><span class="p">,</span> <span class="sa">u</span><span class="s1">'</span><span class="se">\x02</span><span class="s1">'</span><span class="p">)</span>
-            <span class="n">ntext</span> <span class="o">=</span> <span class="n">highlight</span><span class="p">(</span><span class="n">ntext</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">lexer</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">formatter</span><span class="p">)</span>
-            <span class="n">ntext</span> <span class="o">=</span> <span class="n">ntext</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="sa">u</span><span class="s1">'</span><span class="se">\x01</span><span class="s1">'</span><span class="p">,</span> <span class="sa">u</span><span class="s1">'&amp;bl;'</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="sa">u</span><span class="s1">'</span><span class="se">\x02</span><span class="s1">'</span><span class="p">,</span> <span class="sa">u</span><span class="s1">'&amp;br;'</span><span class="p">)</span>
-            <span class="c1"># replace special chars with &amp;bl; and &amp;br;</span>
-            <span class="n">ntext</span> <span class="o">=</span> <span class="s1">''</span><span class="o">.</span><span class="n">join</span><span class="p">((</span><span class="sa">u</span><span class="s1">'[color='</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">text_color</span><span class="p">),</span> <span class="sa">u</span><span class="s1">']'</span><span class="p">,</span>
-                             <span class="n">ntext</span><span class="p">,</span> <span class="sa">u</span><span class="s1">'[/color]'</span><span class="p">))</span>
-            <span class="n">ntext</span> <span class="o">=</span> <span class="n">ntext</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="sa">u</span><span class="s1">'</span><span class="se">\n</span><span class="s1">'</span><span class="p">,</span> <span class="sa">u</span><span class="s1">''</span><span class="p">)</span>
-            <span class="c1"># remove possible extra highlight options</span>
-            <span class="n">ntext</span> <span class="o">=</span> <span class="n">ntext</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="sa">u</span><span class="s1">'[u]'</span><span class="p">,</span> <span class="s1">''</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="sa">u</span><span class="s1">'[/u]'</span><span class="p">,</span> <span class="s1">''</span><span class="p">)</span>
-            <span class="k">return</span> <span class="n">ntext</span>
-        <span class="k">except</span> <span class="ne">IndexError</span><span class="p">:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">ntext</span><span class="p">:</span>
             <span class="k">return</span> <span class="s1">''</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_format_tokens</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_get_tokens</span><span class="p">(</span><span class="n">ntext</span><span class="p">))</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_get_rows_bbcode</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">rows</span><span class="p">):</span>
+        <span class="c1"># get the bbcoded text of each row of a line</span>
+        <span class="n">pieces</span><span class="p">,</span> <span class="n">ends</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_pieces</span><span class="p">(</span><span class="sa">u</span><span class="s1">''</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">rows</span><span class="p">))</span>
+        <span class="n">rows</span> <span class="o">=</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_expand_tabs</span><span class="p">(</span><span class="n">row</span><span class="p">)</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">pieces</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_get_bbcode</span><span class="p">(</span><span class="n">row</span><span class="p">)</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">]</span>
+
+        <span class="n">rows_bbcode</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">start</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">:</span>
+            <span class="n">end</span> <span class="o">=</span> <span class="n">start</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
+            <span class="n">rows_bbcode</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_format_tokens</span><span class="p">(</span>
+                <span class="n">_cut_pieces</span><span class="p">(</span><span class="n">pieces</span><span class="p">,</span> <span class="n">ends</span><span class="p">,</span> <span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">))</span> <span class="k">if</span> <span class="n">row</span> <span class="k">else</span> <span class="s1">''</span><span class="p">)</span>
+            <span class="n">start</span> <span class="o">=</span> <span class="n">end</span>
+        <span class="k">return</span> <span class="n">rows_bbcode</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_format_tokens</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">tokens</span><span class="p">):</span>
+        <span class="c1"># escape the special chars of the markup, after the text was</span>
+        <span class="c1"># highlighted because &amp; is highlighted too</span>
+        <span class="n">tokens</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="p">(</span><span class="n">token_type</span><span class="p">,</span> <span class="n">value</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="sa">u</span><span class="s1">'&amp;'</span><span class="p">,</span> <span class="sa">u</span><span class="s1">'&amp;amp;'</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span>
+                <span class="sa">u</span><span class="s1">'['</span><span class="p">,</span> <span class="sa">u</span><span class="s1">'&amp;bl;'</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="sa">u</span><span class="s1">']'</span><span class="p">,</span> <span class="sa">u</span><span class="s1">'&amp;br;'</span><span class="p">))</span>
+            <span class="k">for</span> <span class="n">token_type</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">tokens</span><span class="p">]</span>
+        <span class="n">ntext</span> <span class="o">=</span> <span class="n">format_tokens</span><span class="p">(</span><span class="n">tokens</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">formatter</span><span class="p">)</span>
+        <span class="n">ntext</span> <span class="o">=</span> <span class="s1">''</span><span class="o">.</span><span class="n">join</span><span class="p">((</span><span class="sa">u</span><span class="s1">'[color='</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">text_color</span><span class="p">),</span> <span class="sa">u</span><span class="s1">']'</span><span class="p">,</span>
+                         <span class="n">ntext</span><span class="p">,</span> <span class="sa">u</span><span class="s1">'[/color]'</span><span class="p">))</span>
+        <span class="n">ntext</span> <span class="o">=</span> <span class="n">ntext</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="sa">u</span><span class="s1">'</span><span class="se">\n</span><span class="s1">'</span><span class="p">,</span> <span class="sa">u</span><span class="s1">''</span><span class="p">)</span>
+        <span class="c1"># remove possible extra highlight options</span>
+        <span class="n">ntext</span> <span class="o">=</span> <span class="n">ntext</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="sa">u</span><span class="s1">'[u]'</span><span class="p">,</span> <span class="s1">''</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="sa">u</span><span class="s1">'[/u]'</span><span class="p">,</span> <span class="s1">''</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">ntext</span>
 
     <span class="c1"># overridden to prevent cursor position off screen</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_cursor_offset</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
