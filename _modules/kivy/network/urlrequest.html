@@ -837,6 +837,7 @@
             <span class="k">elif</span> <span class="n">result</span> <span class="o">==</span> <span class="s1">'killed'</span><span class="p">:</span>
                 <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_debug</span><span class="p">:</span>
                     <span class="n">Logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s1">'UrlRequest: Cancelled by user'</span><span class="p">)</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_is_finished</span> <span class="o">=</span> <span class="kc">True</span>
                 <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">on_cancel</span><span class="p">:</span>
                     <span class="n">func</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">on_cancel</span><span class="p">()</span>
                     <span class="k">if</span> <span class="n">func</span><span class="p">:</span>
@@ -855,7 +856,7 @@
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">is_finished</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">'''Return True if the request has finished, whether it's a</span>
-<span class="sd">        success or a failure.</span>
+<span class="sd">        success, failure, error, or cancellation.</span>
 <span class="sd">        '''</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_finished</span>
 
@@ -897,8 +898,8 @@
 <div class="viewcode-block" id="UrlRequestBase.wait">
 <a class="viewcode-back" href="../../../api-kivy.network.urlrequest.html#kivy.network.urlrequest.UrlRequestBase.wait">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">wait</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">delay</span><span class="o">=</span><span class="mf">0.5</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">'''Wait for the request to finish (until :attr:`resp_status` is not</span>
-<span class="sd">        None)</span>
+<span class="w">        </span><span class="sd">'''Wait for the request to receive a response or finish (until</span>
+<span class="sd">        :attr:`resp_status` is not None or :attr:`is_finished` is True).</span>
 
 <span class="sd">        .. note::</span>
 <span class="sd">            This method is intended to be used in the main thread, and the</span>
@@ -906,8 +907,13 @@
 <span class="sd">            from which you're calling.</span>
 
 <span class="sd">        .. versionadded:: 1.1.0</span>
+
+<span class="sd">        .. versionchanged:: 3.0.0</span>
+<span class="sd">            Also returns when :attr:`is_finished` is True (for example after</span>
+<span class="sd">            an error, cancellation, or an HTTP failure without</span>
+<span class="sd">            :attr:`resp_status`).</span>
 <span class="sd">        '''</span>
-        <span class="k">while</span> <span class="bp">self</span><span class="o">.</span><span class="n">resp_status</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">while</span> <span class="bp">self</span><span class="o">.</span><span class="n">resp_status</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_finished</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_dispatch_result</span><span class="p">(</span><span class="n">delay</span><span class="p">)</span>
             <span class="n">sleep</span><span class="p">(</span><span class="n">delay</span><span class="p">)</span></div>
 
