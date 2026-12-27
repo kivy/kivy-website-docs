@@ -537,7 +537,8 @@
 <span class="sd">        `method`: str, defaults to 'GET' (or 'POST' if ``body`` is specified)</span>
 <span class="sd">            The HTTP method to use.</span>
 <span class="sd">        `decode`: bool, defaults to True</span>
-<span class="sd">            If False, skip decoding of the response.</span>
+<span class="sd">            If False, skip automatic JSON parsing and keep</span>
+<span class="sd">            ``application/octet-stream`` responses as bytes.</span>
 <span class="sd">        `debug`: bool, defaults to False</span>
 <span class="sd">            If True, it will use the Logger.debug to print information</span>
 <span class="sd">            about url access/progression/errors.</span>
@@ -719,8 +720,15 @@
                 <span class="n">trigger</span><span class="p">()</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">result</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_response</span><span class="p">(</span><span class="n">resp</span><span class="p">)</span>
+            <span class="c1"># A binary payload can be valid UTF-8. Preserve it when the</span>
+            <span class="c1"># caller opts out, without changing how text and JSON are read.</span>
+            <span class="n">raw_binary</span> <span class="o">=</span> <span class="kc">False</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">decode</span><span class="p">:</span>
+                <span class="n">content_type</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_content_type</span><span class="p">(</span><span class="n">resp</span><span class="p">)</span> <span class="ow">or</span> <span class="s1">''</span>
+                <span class="n">media_type</span> <span class="o">=</span> <span class="n">content_type</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s1">';'</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+                <span class="n">raw_binary</span> <span class="o">=</span> <span class="n">media_type</span> <span class="o">==</span> <span class="s1">'application/octet-stream'</span>
             <span class="k">try</span><span class="p">:</span>
-                <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">):</span>
+                <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">raw_binary</span><span class="p">:</span>
                     <span class="n">result</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s1">'utf-8'</span><span class="p">)</span>
             <span class="k">except</span> <span class="ne">UnicodeDecodeError</span><span class="p">:</span>
                 <span class="c1"># if it's an image? decoding would not work</span>
