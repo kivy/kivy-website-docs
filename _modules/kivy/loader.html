@@ -515,6 +515,7 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_q_load</span> <span class="o">=</span> <span class="n">deque</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_q_done</span> <span class="o">=</span> <span class="n">deque</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_client</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_requests</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_running</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_start_wanted</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_trigger_update</span> <span class="o">=</span> <span class="n">Clock</span><span class="o">.</span><span class="n">create_trigger</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_update</span><span class="p">)</span>
@@ -796,9 +797,10 @@
             <span class="c1"># load data</span>
             <span class="n">data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_load_local</span><span class="p">(</span><span class="n">_out_filename</span><span class="p">,</span> <span class="n">kwargs</span><span class="p">)</span>
 
-            <span class="c1"># FIXME create a clean API for that</span>
-            <span class="k">for</span> <span class="n">imdata</span> <span class="ow">in</span> <span class="n">data</span><span class="o">.</span><span class="n">_data</span><span class="p">:</span>
-                <span class="n">imdata</span><span class="o">.</span><span class="n">source</span> <span class="o">=</span> <span class="n">filename</span>
+            <span class="k">if</span> <span class="n">data</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="c1"># The temporary file is deleted below, so Texture.reload() has</span>
+                <span class="c1"># to download the image again. It splits its source at '|'.</span>
+                <span class="n">data</span><span class="o">.</span><span class="n">_reload_filename</span> <span class="o">=</span> <span class="n">filename</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">'|'</span><span class="p">,</span> <span class="s1">'%7C'</span><span class="p">)</span>
         <span class="k">finally</span><span class="p">:</span>
             <span class="k">if</span> <span class="n">fd</span><span class="p">:</span>
                 <span class="n">fd</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
@@ -828,7 +830,11 @@
             <span class="k">except</span> <span class="ne">IndexError</span><span class="p">:</span>
                 <span class="k">return</span>
 
+            <span class="bp">self</span><span class="o">.</span><span class="n">_requests</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
             <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">_LoadError</span><span class="p">):</span>
+                <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_requests</span><span class="p">:</span>
+                    <span class="c1"># another request for this source may still succeed</span>
+                    <span class="k">continue</span>
                 <span class="c1"># drop the "already queued" marker so the source can be</span>
                 <span class="c1"># requested again</span>
                 <span class="k">if</span> <span class="n">Cache</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'kv.loader'</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
@@ -909,6 +915,7 @@
 
         <span class="k">if</span> <span class="n">data</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="c1"># if data is None, this is really the first time</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_requests</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_q_load</span><span class="o">.</span><span class="n">appendleft</span><span class="p">({</span>
                 <span class="s1">'filename'</span><span class="p">:</span> <span class="n">filename</span><span class="p">,</span>
                 <span class="s1">'key'</span><span class="p">:</span> <span class="n">key</span><span class="p">,</span>
@@ -1022,7 +1029,7 @@
 <!--
 <div class="footer">
     &copy; Copyright 2010-2026, Kivy Team and other contributors.
-    Last updated on Dec 27, 2026.
+    Last updated on Dec 28, 2026.
     Created using Sphinx 9.1.0.
 </div>
 -->

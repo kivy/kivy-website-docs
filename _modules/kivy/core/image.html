@@ -875,6 +875,9 @@
     <span class="c1"># This must be set by provider implementations. Use</span>
     <span class="c1"># Image.available_providers() to query available provider names.</span>
 
+    <span class="n">_reload_filename</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="c1"># Where Texture.reload() finds the image, if that isn't `filename`.</span>
+
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_mipmap</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'mipmap'</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">keep_data</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'keep_data'</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
@@ -914,18 +917,18 @@
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_get_texture</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">count</span><span class="p">,</span> <span class="n">imagedata_provider</span><span class="p">):</span>
         <span class="n">fname</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">filename</span>
-        <span class="n">uid</span> <span class="o">=</span> <span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">fname</span><span class="si">}</span><span class="s1">|</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_mipmap</span><span class="si">:</span><span class="s1">d</span><span class="si">}</span><span class="s1">|</span><span class="si">{</span><span class="n">count</span><span class="si">:</span><span class="s1">d</span><span class="si">}</span><span class="s1">'</span>
-               <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_cache_key_suffix</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+        <span class="n">options</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_mipmap</span><span class="si">:</span><span class="s1">d</span><span class="si">}</span><span class="s1">|</span><span class="si">{</span><span class="n">count</span><span class="si">:</span><span class="s1">d</span><span class="si">}{</span><span class="bp">self</span><span class="o">.</span><span class="n">_cache_key_suffix</span><span class="si">}</span><span class="s1">'</span>
+        <span class="n">uid</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">fname</span><span class="si">}</span><span class="s1">|</span><span class="si">{</span><span class="n">options</span><span class="si">}</span><span class="s1">'</span>
         <span class="n">texture</span> <span class="o">=</span> <span class="n">Cache</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'kv.texture'</span><span class="p">,</span> <span class="n">uid</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="n">texture</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">imagedata</span> <span class="o">=</span> <span class="n">imagedata_provider</span><span class="p">()</span>
             <span class="k">if</span> <span class="n">imagedata</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="k">return</span> <span class="kc">None</span>
-            <span class="n">source</span> <span class="o">=</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'zip|'</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">fname</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s1">'.zip'</span><span class="p">)</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">''</span><span class="si">}</span><span class="s2">"</span>
-                      <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_nocache</span><span class="si">}</span><span class="s2">|"</span><span class="p">)</span>
             <span class="c1"># Texture.reload() loads the image again with these values</span>
-            <span class="n">imagedata</span><span class="o">.</span><span class="n">source</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">source</span><span class="si">}{</span><span class="n">uid</span><span class="si">}</span><span class="s1">'</span>
+            <span class="n">imagedata</span><span class="o">.</span><span class="n">source</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'zip|'</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">fname</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s1">'.zip'</span><span class="p">)</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">''</span><span class="si">}{</span><span class="bp">self</span><span class="o">.</span><span class="n">_nocache</span><span class="si">}</span><span class="s2">|"</span>
+                <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_reload_filename</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="n">fname</span><span class="si">}</span><span class="s1">|</span><span class="si">{</span><span class="n">options</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
             <span class="n">texture</span> <span class="o">=</span> <span class="n">Texture</span><span class="o">.</span><span class="n">create_from_data</span><span class="p">(</span>
                 <span class="n">imagedata</span><span class="p">,</span> <span class="n">mipmap</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_mipmap</span><span class="p">)</span>
             <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_nocache</span><span class="p">:</span>
@@ -2136,7 +2139,7 @@
 <!--
 <div class="footer">
     &copy; Copyright 2010-2026, Kivy Team and other contributors.
-    Last updated on Dec 27, 2026.
+    Last updated on Dec 28, 2026.
     Created using Sphinx 9.1.0.
 </div>
 -->
