@@ -420,24 +420,34 @@
 <span class="sd">Initializing focus</span>
 <span class="sd">------------------</span>
 
-<span class="sd">Widgets needs to be visible before they can receive the focus. This means that</span>
-<span class="sd">setting their *focus* property to True before they are visible will have no</span>
-<span class="sd">effect. To initialize focus, you can use the 'on_parent' event::</span>
+<span class="sd">To give a widget the focus from the start, set its *focus* property to True</span>
+<span class="sd">when you create it, or in a kv rule::</span>
 
 <span class="sd">    from kivy.app import App</span>
 <span class="sd">    from kivy.uix.textinput import TextInput</span>
 
-<span class="sd">    class MyTextInput(TextInput):</span>
-<span class="sd">        def on_parent(self, widget, parent):</span>
-<span class="sd">            self.focus = True</span>
-
 <span class="sd">    class SampleApp(App):</span>
 <span class="sd">        def build(self):</span>
-<span class="sd">            return MyTextInput()</span>
+<span class="sd">            return TextInput(focus=True)</span>
 
 <span class="sd">    SampleApp().run()</span>
 
-<span class="sd">If you are using a :class:`~kivy.uix.popup`, you can use the 'on_open' event.</span>
+<span class="sd">The widget takes the keyboard as soon as it is created, even if it is not</span>
+<span class="sd">visible yet, unless its :attr:`~FocusBehavior.keyboard_mode` is 'managed'. If</span>
+<span class="sd">several widgets that share a keyboard are created in this way, the last one has</span>
+<span class="sd">the focus.</span>
+
+<span class="sd">If the widget is disabled or its :attr:`~FocusBehavior.is_focusable` is False,</span>
+<span class="sd">*focus* is set back to False. On mobile, :attr:`~FocusBehavior.is_focusable`</span>
+<span class="sd">is False by default, except for the :class:`~kivy.uix.textinput.TextInput`.</span>
+
+<span class="sd">If you create a widget before it is shown, for example in a</span>
+<span class="sd">:class:`~kivy.uix.popup.Popup` that you open later, set its *focus* when it is</span>
+<span class="sd">shown instead. For a popup, you can use the 'on_open' event.</span>
+
+<span class="sd">If you create the widget when a button is clicked, use the 'on_release' event</span>
+<span class="sd">of the button. With 'on_press', the widget loses the focus again when the touch</span>
+<span class="sd">ends.</span>
 
 <span class="sd">For an overview of behaviors, please refer to the :mod:`~kivy.uix.behaviors`</span>
 <span class="sd">documentation.</span>
@@ -452,6 +462,9 @@
 <span class="sd">the :attr:`~FocusBehavior.focus` of a widget from such a handler, as two</span>
 <span class="sd">widgets would then be taking the same keyboard at once, which raises an</span>
 <span class="sd">exception.</span>
+
+<span class="sd">This also applies to creating a widget with *focus* set to True in such a</span>
+<span class="sd">handler, as the widget takes the keyboard as soon as it is created.</span>
 
 <span class="sd">To move to another widget when enter is pressed, use the `on_text_validate`</span>
 <span class="sd">event of the :class:`~kivy.uix.textinput.TextInput`, and keep `on_focus` for</span>
@@ -632,8 +645,9 @@
 <span class="sd">    have its focus, so focusing one will automatically unfocus the other</span>
 <span class="sd">    instance holding its focus.</span>
 
-<span class="sd">    Do not set the focus of a widget from an `on_focus` handler of a widget</span>
-<span class="sd">    that is losing it, see :ref:`focus-moving`.</span>
+<span class="sd">    Do not set the focus of a widget, or create a widget with the focus, from</span>
+<span class="sd">    an `on_focus` handler of a widget that is losing it, see</span>
+<span class="sd">    :ref:`focus-moving`.</span>
 
 <span class="sd">    When using a software keyboard, please refer to the</span>
 <span class="sd">    :attr:`~kivy.core.window.WindowBase.softinput_mode` property to determine</span>
@@ -641,6 +655,11 @@
 
 <span class="sd">    :attr:`focus` is a :class:`~kivy.properties.BooleanProperty` and defaults</span>
 <span class="sd">    to False.</span>
+
+<span class="sd">    .. versionchanged:: 3.0.0</span>
+<span class="sd">        The widget also takes the keyboard if *focus* is set to True by a</span>
+<span class="sd">        keyword argument, or by the kv rule of its class when it is created in</span>
+<span class="sd">        Python.</span>
 <span class="sd">    '''</span>
 
     <span class="n">focused</span> <span class="o">=</span> <span class="n">focus</span>
@@ -810,12 +829,24 @@
         <span class="nb">super</span><span class="p">(</span><span class="n">FocusBehavior</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_keyboard_mode</span> <span class="o">=</span> <span class="n">_keyboard_mode</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_init_focusable</span><span class="p">()</span>
         <span class="n">fbind</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">fbind</span>
         <span class="n">fbind</span><span class="p">(</span><span class="s1">'focus'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_on_focus</span><span class="p">)</span>
         <span class="n">fbind</span><span class="p">(</span><span class="s1">'disabled'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_on_focusable</span><span class="p">)</span>
         <span class="n">fbind</span><span class="p">(</span><span class="s1">'is_focusable'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_on_focusable</span><span class="p">)</span>
         <span class="n">fbind</span><span class="p">(</span><span class="s1">'focus_next'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_set_on_focus_next</span><span class="p">)</span>
         <span class="n">fbind</span><span class="p">(</span><span class="s1">'focus_previous'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_set_on_focus_previous</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">focus</span><span class="p">:</span>
+            <span class="c1"># focus was set by a keyword argument or a kv rule before the</span>
+            <span class="c1"># bindings above</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_on_focus</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_init_focusable</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="c1"># Called before focus is bound, so that a widget that can't have the</span>
+        <span class="c1"># focus doesn't touch the keyboard of another one</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">disabled</span> <span class="ow">or</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_focusable</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">focus</span> <span class="o">=</span> <span class="kc">False</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_on_focusable</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">instance</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">disabled</span> <span class="ow">or</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_focusable</span><span class="p">:</span>

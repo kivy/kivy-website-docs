@@ -443,24 +443,31 @@ keyboard.</p>
 </section>
 <section id="initializing-focus">
 <h2>Initializing focus<a class="headerlink" href="#initializing-focus" title="Link to this heading">¶</a></h2>
-<p>Widgets needs to be visible before they can receive the focus. This means that
-setting their <em>focus</em> property to True before they are visible will have no
-effect. To initialize focus, you can use the ‘on_parent’ event:</p>
+<p>To give a widget the focus from the start, set its <em>focus</em> property to True
+when you create it, or in a kv rule:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">kivy.app</span><span class="w"> </span><span class="kn">import</span> <span class="n">App</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.uix.textinput</span><span class="w"> </span><span class="kn">import</span> <span class="n">TextInput</span>
 
-<span class="k">class</span><span class="w"> </span><span class="nc">MyTextInput</span><span class="p">(</span><span class="n">TextInput</span><span class="p">):</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">on_parent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">widget</span><span class="p">,</span> <span class="n">parent</span><span class="p">):</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">focus</span> <span class="o">=</span> <span class="kc">True</span>
-
 <span class="k">class</span><span class="w"> </span><span class="nc">SampleApp</span><span class="p">(</span><span class="n">App</span><span class="p">):</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">build</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="k">return</span> <span class="n">MyTextInput</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">TextInput</span><span class="p">(</span><span class="n">focus</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 
 <span class="n">SampleApp</span><span class="p">()</span><span class="o">.</span><span class="n">run</span><span class="p">()</span>
 </pre></div>
 </div>
-<p>If you are using a <a class="reference internal" href="api-kivy.uix.popup.html#module-kivy.uix.popup" title="kivy.uix.popup"><code class="xref py py-class docutils literal notranslate"><span class="pre">popup</span></code></a>, you can use the ‘on_open’ event.</p>
+<p>The widget takes the keyboard as soon as it is created, even if it is not
+visible yet, unless its <a class="reference internal" href="#kivy.uix.behaviors.focus.FocusBehavior.keyboard_mode" title="kivy.uix.behaviors.focus.FocusBehavior.keyboard_mode"><code class="xref py py-attr docutils literal notranslate"><span class="pre">keyboard_mode</span></code></a> is ‘managed’. If
+several widgets that share a keyboard are created in this way, the last one has
+the focus.</p>
+<p>If the widget is disabled or its <a class="reference internal" href="#kivy.uix.behaviors.focus.FocusBehavior.is_focusable" title="kivy.uix.behaviors.focus.FocusBehavior.is_focusable"><code class="xref py py-attr docutils literal notranslate"><span class="pre">is_focusable</span></code></a> is False,
+<em>focus</em> is set back to False. On mobile, <a class="reference internal" href="#kivy.uix.behaviors.focus.FocusBehavior.is_focusable" title="kivy.uix.behaviors.focus.FocusBehavior.is_focusable"><code class="xref py py-attr docutils literal notranslate"><span class="pre">is_focusable</span></code></a>
+is False by default, except for the <a class="reference internal" href="api-kivy.uix.textinput.html#kivy.uix.textinput.TextInput" title="kivy.uix.textinput.TextInput"><code class="xref py py-class docutils literal notranslate"><span class="pre">TextInput</span></code></a>.</p>
+<p>If you create a widget before it is shown, for example in a
+<a class="reference internal" href="api-kivy.uix.popup.html#kivy.uix.popup.Popup" title="kivy.uix.popup.Popup"><code class="xref py py-class docutils literal notranslate"><span class="pre">Popup</span></code></a> that you open later, set its <em>focus</em> when it is
+shown instead. For a popup, you can use the ‘on_open’ event.</p>
+<p>If you create the widget when a button is clicked, use the ‘on_release’ event
+of the button. With ‘on_press’, the widget loses the focus again when the touch
+ends.</p>
 <p>For an overview of behaviors, please refer to the <a class="reference internal" href="api-kivy.uix.behaviors.html#module-kivy.uix.behaviors" title="kivy.uix.behaviors"><code class="xref py py-mod docutils literal notranslate"><span class="pre">behaviors</span></code></a>
 documentation.</p>
 </section>
@@ -471,6 +478,8 @@ handlers of the widget losing it run before the change is complete. Do not set
 the <a class="reference internal" href="#kivy.uix.behaviors.focus.FocusBehavior.focus" title="kivy.uix.behaviors.focus.FocusBehavior.focus"><code class="xref py py-attr docutils literal notranslate"><span class="pre">focus</span></code></a> of a widget from such a handler, as two
 widgets would then be taking the same keyboard at once, which raises an
 exception.</p>
+<p>This also applies to creating a widget with <em>focus</em> set to True in such a
+handler, as the widget takes the keyboard as soon as it is created.</p>
 <p>To move to another widget when enter is pressed, use the <cite>on_text_validate</cite>
 event of the <a class="reference internal" href="api-kivy.uix.textinput.html#kivy.uix.textinput.TextInput" title="kivy.uix.textinput.TextInput"><code class="xref py py-class docutils literal notranslate"><span class="pre">TextInput</span></code></a>, and keep <cite>on_focus</cite> for
 work that does not change the focus:</p>
@@ -528,13 +537,19 @@ will be forwarded to the instance. Setting it to False will unbind
 and/or release the keyboard. For a given keyboard, only one widget can
 have its focus, so focusing one will automatically unfocus the other
 instance holding its focus.</p>
-<p>Do not set the focus of a widget from an <cite>on_focus</cite> handler of a widget
-that is losing it, see <a class="reference internal" href="#focus-moving"><span class="std std-ref">Moving focus from an event handler</span></a>.</p>
+<p>Do not set the focus of a widget, or create a widget with the focus, from
+an <cite>on_focus</cite> handler of a widget that is losing it, see
+<a class="reference internal" href="#focus-moving"><span class="std std-ref">Moving focus from an event handler</span></a>.</p>
 <p>When using a software keyboard, please refer to the
 <a class="reference internal" href="api-kivy.core.window.html#kivy.core.window.WindowBase.softinput_mode" title="kivy.core.window.WindowBase.softinput_mode"><code class="xref py py-attr docutils literal notranslate"><span class="pre">softinput_mode</span></code></a> property to determine
 how the keyboard display is handled.</p>
 <p><a class="reference internal" href="#kivy.uix.behaviors.focus.FocusBehavior.focus" title="kivy.uix.behaviors.focus.FocusBehavior.focus"><code class="xref py py-attr docutils literal notranslate"><span class="pre">focus</span></code></a> is a <a class="reference internal" href="api-kivy.properties.html#kivy.properties.BooleanProperty" title="kivy.properties.BooleanProperty"><code class="xref py py-class docutils literal notranslate"><span class="pre">BooleanProperty</span></code></a> and defaults
 to False.</p>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 3.0.0: </span>The widget also takes the keyboard if <em>focus</em> is set to True by a
+keyword argument, or by the kv rule of its class when it is created in
+Python.</p>
+</div>
 </dd></dl>
 
 <dl class="py attribute">

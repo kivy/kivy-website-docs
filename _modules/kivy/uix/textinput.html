@@ -923,6 +923,12 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_long_touch_ev</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_do_blink_cursor_ev</span> <span class="o">=</span> <span class="n">Clock</span><span class="o">.</span><span class="n">create_trigger</span><span class="p">(</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_do_blink_cursor</span><span class="p">,</span> <span class="mf">.5</span><span class="p">,</span> <span class="n">interval</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_trigger_cursor_reset</span> <span class="o">=</span> <span class="n">Clock</span><span class="o">.</span><span class="n">create_trigger</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_reset_cursor_blink</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_trigger_show_handles</span> <span class="o">=</span> <span class="n">Clock</span><span class="o">.</span><span class="n">create_trigger</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_show_handles</span><span class="p">,</span> <span class="mf">.05</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_trigger_update_cutbuffer</span> <span class="o">=</span> <span class="n">Clock</span><span class="o">.</span><span class="n">create_trigger</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_update_cutbuffer</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_refresh_line_options_ev</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_scroll_distance_x</span> <span class="o">=</span> <span class="mi">0</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_scroll_distance_y</span> <span class="o">=</span> <span class="mi">0</span>
@@ -968,15 +974,6 @@
         <span class="n">fbind</span><span class="p">(</span><span class="s1">'base_direction'</span><span class="p">,</span> <span class="n">refresh_line_options</span><span class="p">)</span>
         <span class="n">fbind</span><span class="p">(</span><span class="s1">'text_language'</span><span class="p">,</span> <span class="n">refresh_line_options</span><span class="p">)</span>
 
-        <span class="k">def</span><span class="w"> </span><span class="nf">handle_readonly</span><span class="p">(</span><span class="n">instance</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
-            <span class="k">if</span> <span class="n">value</span> <span class="ow">and</span> <span class="p">(</span><span class="ow">not</span> <span class="n">_is_desktop</span> <span class="ow">or</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">allow_copy</span><span class="p">):</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">is_focusable</span> <span class="o">=</span> <span class="kc">False</span>
-            <span class="k">if</span> <span class="p">(</span><span class="ow">not</span> <span class="p">(</span><span class="n">value</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">disabled</span><span class="p">)</span> <span class="ow">or</span> <span class="n">_is_desktop</span> <span class="ow">and</span>
-                    <span class="bp">self</span><span class="o">.</span><span class="n">_keyboard_mode</span> <span class="o">==</span> <span class="s1">'system'</span><span class="p">):</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">_editable</span> <span class="o">=</span> <span class="kc">True</span>
-            <span class="k">else</span><span class="p">:</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">_editable</span> <span class="o">=</span> <span class="kc">False</span>
-
         <span class="n">fbind</span><span class="p">(</span><span class="s1">'padding'</span><span class="p">,</span> <span class="n">update_text_options</span><span class="p">)</span>
         <span class="n">fbind</span><span class="p">(</span><span class="s1">'tab_width'</span><span class="p">,</span> <span class="n">update_text_options</span><span class="p">)</span>
         <span class="n">fbind</span><span class="p">(</span><span class="s1">'font_size'</span><span class="p">,</span> <span class="n">update_text_options</span><span class="p">)</span>
@@ -987,18 +984,11 @@
 
         <span class="n">fbind</span><span class="p">(</span><span class="s1">'pos'</span><span class="p">,</span> <span class="n">trigger_update_graphics</span><span class="p">)</span>
         <span class="n">fbind</span><span class="p">(</span><span class="s1">'halign'</span><span class="p">,</span> <span class="n">trigger_update_graphics</span><span class="p">)</span>
-        <span class="n">fbind</span><span class="p">(</span><span class="s1">'readonly'</span><span class="p">,</span> <span class="n">handle_readonly</span><span class="p">)</span>
+        <span class="n">fbind</span><span class="p">(</span><span class="s1">'readonly'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_handle_readonly</span><span class="p">)</span>
         <span class="n">fbind</span><span class="p">(</span><span class="s1">'focus'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_on_textinput_focused</span><span class="p">)</span>
-        <span class="n">handle_readonly</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">readonly</span><span class="p">)</span>
 
         <span class="n">handles</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_trigger_position_handles</span> <span class="o">=</span> <span class="n">Clock</span><span class="o">.</span><span class="n">create_trigger</span><span class="p">(</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_position_handles</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_trigger_show_handles</span> <span class="o">=</span> <span class="n">Clock</span><span class="o">.</span><span class="n">create_trigger</span><span class="p">(</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_show_handles</span><span class="p">,</span> <span class="mf">.05</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_trigger_cursor_reset</span> <span class="o">=</span> <span class="n">Clock</span><span class="o">.</span><span class="n">create_trigger</span><span class="p">(</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_reset_cursor_blink</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_trigger_update_cutbuffer</span> <span class="o">=</span> <span class="n">Clock</span><span class="o">.</span><span class="n">create_trigger</span><span class="p">(</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_update_cutbuffer</span><span class="p">)</span>
         <span class="n">refresh_line_options</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_trigger_refresh_text</span><span class="p">()</span>
 
@@ -1010,6 +1000,24 @@
 
         <span class="k">if</span> <span class="n">platform</span> <span class="o">==</span> <span class="s1">'linux'</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_ensure_clipboard</span><span class="p">()</span>
+
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">focus</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_editable</span><span class="p">:</span>
+            <span class="c1"># focus was set by a keyword argument or a kv rule before the</span>
+            <span class="c1"># binding above, so the cursor doesn't blink yet</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_trigger_cursor_reset</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_init_focusable</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_handle_readonly</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">readonly</span><span class="p">)</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">_init_focusable</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_handle_readonly</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">instance</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">value</span> <span class="ow">and</span> <span class="p">(</span><span class="ow">not</span> <span class="n">_is_desktop</span> <span class="ow">or</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">allow_copy</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">is_focusable</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="k">if</span> <span class="p">(</span><span class="ow">not</span> <span class="p">(</span><span class="n">value</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">disabled</span><span class="p">)</span> <span class="ow">or</span> <span class="n">_is_desktop</span> <span class="ow">and</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_keyboard_mode</span> <span class="o">==</span> <span class="s1">'system'</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_editable</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_editable</span> <span class="o">=</span> <span class="kc">False</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">on_text_validate</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">pass</span>
@@ -2604,7 +2612,8 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">_reset_cursor_blink</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_do_blink_cursor_ev</span><span class="o">.</span><span class="n">cancel</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_cursor_blink</span> <span class="o">=</span> <span class="kc">False</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_do_blink_cursor_ev</span><span class="p">()</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">focus</span><span class="p">:</span>  <span class="c1"># it can be lost after this was triggered</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_do_blink_cursor_ev</span><span class="p">()</span>
 
 <div class="viewcode-block" id="TextInput.on_cursor">
 <a class="viewcode-back" href="../../../api-kivy.uix.textinput.html#kivy.uix.textinput.TextInput.on_cursor">[docs]</a>
