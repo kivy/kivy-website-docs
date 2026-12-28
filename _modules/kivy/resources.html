@@ -410,8 +410,12 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">kivy</span>
 
-<span class="c1"># Regex for @image_provider:providername(path) URI scheme</span>
-<span class="n">_provider_uri_re</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s1">'^@image_provider:(\w+)\((.+)\)$'</span><span class="p">)</span>
+<span class="c1"># Regex for @image_provider:providername[optional_params](path) URI scheme.</span>
+<span class="c1"># Groups: (provider_name, params_string_or_None, path)</span>
+<span class="c1"># Also used by kivy.core.image.</span>
+<span class="n">_provider_uri_re</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
+    <span class="sa">r</span><span class="s1">'^@image_provider:(\w+)(?:\[([^\]]*)\])?\((.+)\)$'</span>
+<span class="p">)</span>
 
 <span class="n">resource_paths</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'.'</span><span class="p">,</span> <span class="n">dirname</span><span class="p">(</span><span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">0</span><span class="p">])]</span>
 <span class="k">if</span> <span class="n">platform</span> <span class="o">==</span> <span class="s1">'ios'</span><span class="p">:</span>
@@ -466,7 +470,8 @@
 <span class="sd">        `use_cache` parameter added and made True by default.</span>
 
 <span class="sd">    .. versionchanged:: 3.0.0</span>
-<span class="sd">        Added support for @image_provider:providername(path) URI scheme.</span>
+<span class="sd">        Added support for the @image_provider:providername[params](path) URI</span>
+<span class="sd">        scheme. The `[params]` block is optional.</span>
 
 <span class="sd">    .. versionchanged:: 3.0.0</span>
 <span class="sd">        `filename` may be a :class:`os.PathLike` (e.g. :class:`pathlib.Path`)</span>
@@ -492,14 +497,17 @@
         <span class="k">if</span> <span class="n">found_filename</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">found_filename</span>
 
-    <span class="c1"># Handle @image_provider:providername(path) URI scheme</span>
+    <span class="c1"># Handle @image_provider:providername[optional_params](path) URI scheme</span>
     <span class="n">provider_match</span> <span class="o">=</span> <span class="n">_provider_uri_re</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">filename</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">provider_match</span><span class="p">:</span>
-        <span class="n">provider_name</span> <span class="o">=</span> <span class="n">provider_match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
-        <span class="n">inner_path</span> <span class="o">=</span> <span class="n">provider_match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+        <span class="n">provider_name</span><span class="p">,</span> <span class="n">params</span><span class="p">,</span> <span class="n">inner_path</span> <span class="o">=</span> <span class="n">provider_match</span><span class="o">.</span><span class="n">groups</span><span class="p">()</span>
+        <span class="n">params_block</span> <span class="o">=</span> <span class="s1">''</span> <span class="k">if</span> <span class="n">params</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="sa">f</span><span class="s1">'[</span><span class="si">{</span><span class="n">params</span><span class="si">}</span><span class="s1">]'</span>
         <span class="n">resolved_path</span> <span class="o">=</span> <span class="n">_resolve_path</span><span class="p">(</span><span class="n">inner_path</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">resolved_path</span><span class="p">:</span>
-            <span class="n">found_filename</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'@image_provider:</span><span class="si">{</span><span class="n">provider_name</span><span class="si">}</span><span class="s1">(</span><span class="si">{</span><span class="n">resolved_path</span><span class="si">}</span><span class="s1">)'</span>
+            <span class="n">found_filename</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="sa">f</span><span class="s1">'@image_provider:</span><span class="si">{</span><span class="n">provider_name</span><span class="si">}{</span><span class="n">params_block</span><span class="si">}</span><span class="s1">'</span>
+                <span class="sa">f</span><span class="s1">'(</span><span class="si">{</span><span class="n">resolved_path</span><span class="si">}</span><span class="s1">)'</span>
+            <span class="p">)</span>
 
     <span class="k">elif</span> <span class="n">filename</span><span class="p">[:</span><span class="mi">8</span><span class="p">]</span> <span class="o">==</span> <span class="s1">'atlas://'</span><span class="p">:</span>
         <span class="n">found_filename</span> <span class="o">=</span> <span class="n">filename</span>
