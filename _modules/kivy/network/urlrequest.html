@@ -1056,6 +1056,12 @@
         <span class="c1"># translate scheme to connection class</span>
         <span class="bp">cls</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_connection_for_scheme</span><span class="p">(</span><span class="n">parse</span><span class="o">.</span><span class="n">scheme</span><span class="p">)</span>
 
+        <span class="c1"># Without a port, http.client looks for one after the last ":" of</span>
+        <span class="c1"># the host, which breaks IPv6 addresses ("::1" would become host ":"</span>
+        <span class="c1"># and port 1), so always pass the port.</span>
+        <span class="k">if</span> <span class="n">port</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">port</span> <span class="o">=</span> <span class="bp">cls</span><span class="o">.</span><span class="n">default_port</span>
+
         <span class="c1"># reconstruct path to pass on the request</span>
         <span class="n">path</span> <span class="o">=</span> <span class="n">parse</span><span class="o">.</span><span class="n">path</span>
         <span class="k">if</span> <span class="n">parse</span><span class="o">.</span><span class="n">params</span><span class="p">:</span>
