@@ -910,6 +910,7 @@
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_found_source</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_found_provider</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_coreimage</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="k">global</span> <span class="n">Loader</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">Loader</span><span class="p">:</span>
@@ -928,13 +929,16 @@
                 <span class="n">Logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s1">'AsyncImage: Not found &lt;</span><span class="si">%s</span><span class="s1">&gt;'</span> <span class="o">%</span> <span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="p">)</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_clear_core_image</span><span class="p">()</span>
                 <span class="k">return</span>
+        <span class="c1"># image_provider can change after the load has started, so keep the one</span>
+        <span class="c1"># that the image is cached with.</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_found_source</span> <span class="o">=</span> <span class="n">source</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_found_provider</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">image_provider</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_coreimage</span> <span class="o">=</span> <span class="n">image</span> <span class="o">=</span> <span class="n">Loader</span><span class="o">.</span><span class="n">image</span><span class="p">(</span>
             <span class="n">source</span><span class="p">,</span>
             <span class="n">nocache</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">nocache</span><span class="p">,</span>
             <span class="n">mipmap</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">mipmap</span><span class="p">,</span>
             <span class="n">anim_delay</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">anim_delay</span><span class="p">,</span>
-            <span class="n">image_provider</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">image_provider</span>
+            <span class="n">image_provider</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_found_provider</span>
         <span class="p">)</span>
         <span class="n">image</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span>
             <span class="n">on_load</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_source_load</span><span class="p">,</span>
@@ -980,7 +984,9 @@
 <a class="viewcode-back" href="../../../api-kivy.uix.image.html#kivy.uix.image.AsyncImage.remove_from_cache">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">remove_from_cache</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_found_source</span><span class="p">:</span>
-            <span class="n">Loader</span><span class="o">.</span><span class="n">remove_from_cache</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_found_source</span><span class="p">)</span>
+            <span class="n">Loader</span><span class="o">.</span><span class="n">remove_from_cache</span><span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_found_source</span><span class="p">,</span> <span class="n">image_provider</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_found_provider</span>
+            <span class="p">)</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">remove_from_cache</span><span class="p">()</span></div>
 </div>
 
@@ -998,7 +1004,7 @@
 <!--
 <div class="footer">
     &copy; Copyright 2010-2026, Kivy Team and other contributors.
-    Last updated on Dec 28, 2026.
+    Last updated on Dec 29, 2026.
     Created using Sphinx 9.1.0.
 </div>
 -->

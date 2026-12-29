@@ -411,6 +411,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.cache</span><span class="w"> </span><span class="kn">import</span> <span class="n">Cache</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.core.image</span><span class="w"> </span><span class="kn">import</span> <span class="n">ImageLoader</span><span class="p">,</span> <span class="n">Image</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.config</span><span class="w"> </span><span class="kn">import</span> <span class="n">Config</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">kivy.resources</span><span class="w"> </span><span class="kn">import</span> <span class="n">_provider_uri_re</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">platform</span><span class="p">,</span> <span class="n">path_to_str</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">deque</span>
@@ -425,20 +426,27 @@
 <span class="n">Cache</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="s1">'kv.loader'</span><span class="p">,</span> <span class="n">limit</span><span class="o">=</span><span class="mi">500</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="mi">60</span><span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_loader_cache_key</span><span class="p">(</span><span class="n">filename</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_loader_cache_key</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="n">image_provider</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
     <span class="c1"># Build a normalized ``kv.loader`` cache/identity key for ``filename``.</span>
 
     <span class="c1"># Local filesystem paths are normalized (separators, redundant</span>
     <span class="c1"># ``.``/``..`` segments and case on case-insensitive platforms) so that</span>
     <span class="c1"># different spellings of the same file share a single loader entry and are</span>
-    <span class="c1"># not fetched twice. URLs and URIs (anything containing ``://`` or starting</span>
-    <span class="c1"># with ``data:``) are returned verbatim, since ``normpath`` would mangle</span>
-    <span class="c1"># their scheme separators.</span>
+    <span class="c1"># not fetched twice. URLs and URIs (anything containing ``://``, starting</span>
+    <span class="c1"># with ``data:``, or matching ``@image_provider:...``) are kept verbatim,</span>
+    <span class="c1"># since ``normpath`` would mangle their scheme separators. When an explicit</span>
+    <span class="c1"># ``image_provider`` is given, include it so different providers do not</span>
+    <span class="c1"># share one ``kv.loader`` entry.</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">filename</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">filename</span>
-    <span class="k">if</span> <span class="s1">'://'</span> <span class="ow">in</span> <span class="n">filename</span> <span class="ow">or</span> <span class="n">filename</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'data:'</span><span class="p">):</span>
-        <span class="k">return</span> <span class="n">filename</span>
-    <span class="k">return</span> <span class="n">normcase</span><span class="p">(</span><span class="n">normpath</span><span class="p">(</span><span class="n">filename</span><span class="p">))</span>
+    <span class="k">if</span> <span class="p">(</span><span class="s1">'://'</span> <span class="ow">in</span> <span class="n">filename</span> <span class="ow">or</span> <span class="n">filename</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'data:'</span><span class="p">)</span>
+            <span class="ow">or</span> <span class="n">_provider_uri_re</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">filename</span><span class="p">)):</span>
+        <span class="n">key</span> <span class="o">=</span> <span class="n">filename</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">key</span> <span class="o">=</span> <span class="n">normcase</span><span class="p">(</span><span class="n">normpath</span><span class="p">(</span><span class="n">filename</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">image_provider</span><span class="p">:</span>
+        <span class="n">key</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s1">|provider=</span><span class="si">{</span><span class="n">image_provider</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="si">}</span><span class="s1">'</span>
+    <span class="k">return</span> <span class="n">key</span>
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">_LoadError</span><span class="p">:</span>
@@ -901,7 +909,7 @@
         <span class="c1"># while keeping the raw filename as the source that is actually loaded</span>
         <span class="c1"># (URLs and case-sensitive paths must not be rewritten).</span>
         <span class="n">filename</span> <span class="o">=</span> <span class="n">path_to_str</span><span class="p">(</span><span class="n">filename</span><span class="p">)</span>
-        <span class="n">key</span> <span class="o">=</span> <span class="n">_loader_cache_key</span><span class="p">(</span><span class="n">filename</span><span class="p">)</span>
+        <span class="n">key</span> <span class="o">=</span> <span class="n">_loader_cache_key</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'image_provider'</span><span class="p">))</span>
         <span class="n">data</span> <span class="o">=</span> <span class="n">Cache</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'kv.loader'</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">data</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>
             <span class="c1"># found image, if data is not here, need to reload.</span>
@@ -933,8 +941,11 @@
         <span class="k">return</span> <span class="n">client</span></div>
 
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">remove_from_cache</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span><span class="p">):</span>
-        <span class="n">Cache</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="s1">'kv.loader'</span><span class="p">,</span> <span class="n">_loader_cache_key</span><span class="p">(</span><span class="n">path_to_str</span><span class="p">(</span><span class="n">filename</span><span class="p">)))</span></div>
+    <span class="k">def</span><span class="w"> </span><span class="nf">remove_from_cache</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span><span class="p">,</span> <span class="n">image_provider</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+        <span class="n">Cache</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span>
+            <span class="s1">'kv.loader'</span><span class="p">,</span>
+            <span class="n">_loader_cache_key</span><span class="p">(</span><span class="n">path_to_str</span><span class="p">(</span><span class="n">filename</span><span class="p">),</span> <span class="n">image_provider</span><span class="p">),</span>
+        <span class="p">)</span></div>
 
 
 <span class="c1">#</span>
@@ -1029,7 +1040,7 @@
 <!--
 <div class="footer">
     &copy; Copyright 2010-2026, Kivy Team and other contributors.
-    Last updated on Dec 28, 2026.
+    Last updated on Dec 29, 2026.
     Created using Sphinx 9.1.0.
 </div>
 -->
