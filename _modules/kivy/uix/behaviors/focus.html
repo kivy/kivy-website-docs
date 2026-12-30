@@ -518,6 +518,14 @@
     <span class="n">_keyboard_mode</span> <span class="o">=</span> <span class="n">Config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'kivy'</span><span class="p">,</span> <span class="s1">'keyboard_mode'</span><span class="p">)</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_is_live_focus_target</span><span class="p">(</span><span class="n">widget</span><span class="p">):</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">return</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="n">FocusBehavior</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">ReferenceError</span><span class="p">:</span>
+        <span class="c1"># A KV id can outlive the widget it referred to.</span>
+        <span class="k">return</span> <span class="kc">False</span>
+
+
 <div class="viewcode-block" id="FocusBehavior">
 <a class="viewcode-back" href="../../../../api-kivy.uix.behaviors.focus.html#kivy.uix.behaviors.FocusBehavior">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">FocusBehavior</span><span class="p">(</span><span class="nb">object</span><span class="p">):</span>
@@ -703,7 +711,7 @@
         <span class="k">if</span> <span class="n">next_</span> <span class="ow">is</span> <span class="n">value</span><span class="p">:</span>   <span class="c1"># prevent infinite loop</span>
             <span class="k">return</span>
 
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">next_</span><span class="p">,</span> <span class="n">FocusBehavior</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">_is_live_focus_target</span><span class="p">(</span><span class="n">next_</span><span class="p">):</span>
             <span class="n">next_</span><span class="o">.</span><span class="n">focus_previous</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_old_focus_next</span> <span class="o">=</span> <span class="n">value</span>
         <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">value</span> <span class="ow">is</span> <span class="ne">StopIteration</span><span class="p">:</span>
@@ -744,7 +752,7 @@
         <span class="k">if</span> <span class="n">prev</span> <span class="ow">is</span> <span class="n">value</span><span class="p">:</span>
             <span class="k">return</span>
 
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">prev</span><span class="p">,</span> <span class="n">FocusBehavior</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">_is_live_focus_target</span><span class="p">(</span><span class="n">prev</span><span class="p">):</span>
             <span class="n">prev</span><span class="o">.</span><span class="n">focus_next</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_old_focus_previous</span> <span class="o">=</span> <span class="n">value</span>
         <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">value</span> <span class="ow">is</span> <span class="ne">StopIteration</span><span class="p">:</span>
