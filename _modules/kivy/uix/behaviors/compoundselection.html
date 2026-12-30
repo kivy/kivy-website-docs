@@ -771,12 +771,13 @@
                     <span class="n">s</span> <span class="o">=</span> <span class="kc">None</span>
 
             <span class="k">if</span> <span class="n">s</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="k">if</span> <span class="n">s</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">keys</span><span class="p">:</span>  <span class="c1"># don't keep adding while holding down</span>
+                <span class="c1"># keep the key's own name, which select_with_key_up removes</span>
+                <span class="k">if</span> <span class="n">text</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">keys</span><span class="p">:</span>  <span class="c1"># don't keep adding while holding down</span>
                     <span class="k">if</span> <span class="n">time</span><span class="p">()</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">_last_key_time</span> <span class="o">&lt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">text_entry_timeout</span><span class="p">:</span>
                         <span class="bp">self</span><span class="o">.</span><span class="n">_word_filter</span> <span class="o">+=</span> <span class="n">s</span>
                     <span class="k">else</span><span class="p">:</span>
                         <span class="bp">self</span><span class="o">.</span><span class="n">_word_filter</span> <span class="o">=</span> <span class="n">s</span>
-                    <span class="n">keys</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">s</span><span class="p">)</span>
+                    <span class="n">keys</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
 
                 <span class="bp">self</span><span class="o">.</span><span class="n">_last_key_time</span> <span class="o">=</span> <span class="n">time</span><span class="p">()</span>
                 <span class="n">node</span><span class="p">,</span> <span class="n">idx</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">goto_node</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_word_filter</span><span class="p">,</span> <span class="n">node_src</span><span class="p">,</span>
