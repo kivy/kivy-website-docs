@@ -463,7 +463,8 @@
 <span class="sd">            Fired before the ModalView is opened. When this event is fired</span>
 <span class="sd">            ModalView is not yet added to window.</span>
 <span class="sd">        `on_open`:</span>
-<span class="sd">            Fired when the ModalView is opened.</span>
+<span class="sd">            Fired when the ModalView finishes opening. If the view is</span>
+<span class="sd">            dismissed during the opening animation, this event is not fired.</span>
 <span class="sd">        `on_pre_dismiss`:</span>
 <span class="sd">            Fired before the ModalView is closed.</span>
 <span class="sd">        `on_dismiss`:</span>
@@ -558,6 +559,8 @@
 
     <span class="n">_is_open</span> <span class="o">=</span> <span class="n">BooleanProperty</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
 
+    <span class="n">_opening_animation</span> <span class="o">=</span> <span class="kc">None</span>
+
     <span class="n">_touch_started_inside</span> <span class="o">=</span> <span class="kc">None</span>
 
     <span class="n">__events__</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'on_pre_open'</span><span class="p">,</span> <span class="s1">'on_open'</span><span class="p">,</span> <span class="s1">'on_pre_dismiss'</span><span class="p">,</span> <span class="s1">'on_dismiss'</span><span class="p">)</span>
@@ -583,6 +586,8 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_window</span> <span class="o">=</span> <span class="n">Window</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_is_open</span> <span class="o">=</span> <span class="kc">True</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">dispatch</span><span class="p">(</span><span class="s1">'on_pre_open'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_open</span><span class="p">:</span>
+            <span class="k">return</span>
         <span class="n">Window</span><span class="o">.</span><span class="n">add_widget</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
         <span class="n">Window</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span>
             <span class="n">on_resize</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_align_center</span><span class="p">,</span>
@@ -591,13 +596,18 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">fbind</span><span class="p">(</span><span class="s1">'center'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_align_center</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">fbind</span><span class="p">(</span><span class="s1">'size'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_align_center</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'animation'</span><span class="p">,</span> <span class="kc">True</span><span class="p">):</span>
-            <span class="n">ani</span> <span class="o">=</span> <span class="n">Animation</span><span class="p">(</span><span class="n">_anim_alpha</span><span class="o">=</span><span class="mf">1.</span><span class="p">,</span> <span class="n">d</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_anim_duration</span><span class="p">)</span>
-            <span class="n">ani</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span><span class="n">on_complete</span><span class="o">=</span><span class="k">lambda</span> <span class="o">*</span><span class="n">_args</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">dispatch</span><span class="p">(</span><span class="s1">'on_open'</span><span class="p">))</span>
-            <span class="n">ani</span><span class="o">.</span><span class="n">start</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_opening_animation</span> <span class="o">=</span> <span class="n">Animation</span><span class="p">(</span>
+                <span class="n">_anim_alpha</span><span class="o">=</span><span class="mf">1.</span><span class="p">,</span> <span class="n">d</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_anim_duration</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_opening_animation</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span><span class="n">on_complete</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_open_complete</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_opening_animation</span><span class="o">.</span><span class="n">start</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_anim_alpha</span> <span class="o">=</span> <span class="mf">1.</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">dispatch</span><span class="p">(</span><span class="s1">'on_open'</span><span class="p">)</span></div>
 
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_on_open_complete</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">_args</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_opening_animation</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">dispatch</span><span class="p">(</span><span class="s1">'on_open'</span><span class="p">)</span>
 
 <div class="viewcode-block" id="ModalView.dismiss">
 <a class="viewcode-back" href="../../../api-kivy.uix.modalview.html#kivy.uix.modalview.ModalView.dismiss">[docs]</a>
@@ -622,7 +632,12 @@
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">dispatch</span><span class="p">(</span><span class="s1">'on_dismiss'</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
             <span class="k">if</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'force'</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">True</span><span class="p">:</span>
                 <span class="k">return</span>
-        <span class="k">if</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'animation'</span><span class="p">,</span> <span class="kc">True</span><span class="p">):</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_opening_animation</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_opening_animation</span><span class="o">.</span><span class="n">cancel</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_opening_animation</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="c1"># Before the first frame, fading to zero would not change the</span>
+        <span class="c1"># property and on__anim_alpha would never remove the view.</span>
+        <span class="k">if</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'animation'</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_anim_alpha</span><span class="p">:</span>
             <span class="n">Animation</span><span class="p">(</span><span class="n">_anim_alpha</span><span class="o">=</span><span class="mf">0.</span><span class="p">,</span> <span class="n">d</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_anim_duration</span><span class="p">)</span><span class="o">.</span><span class="n">start</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_anim_alpha</span> <span class="o">=</span> <span class="mi">0</span>
