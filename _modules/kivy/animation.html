@@ -825,7 +825,10 @@
         <span class="n">transition</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_transition</span>
         <span class="n">calculate</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_calculate</span>
         <span class="k">for</span> <span class="n">uid</span> <span class="ow">in</span> <span class="nb">list</span><span class="p">(</span><span class="n">widgets</span><span class="o">.</span><span class="n">keys</span><span class="p">()):</span>
-            <span class="n">anim</span> <span class="o">=</span> <span class="n">widgets</span><span class="p">[</span><span class="n">uid</span><span class="p">]</span>
+            <span class="n">anim</span> <span class="o">=</span> <span class="n">widgets</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">uid</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">anim</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="c1"># canceled by a handler of one of the widgets before this one</span>
+                <span class="k">continue</span>
             <span class="n">widget</span> <span class="o">=</span> <span class="n">anim</span><span class="p">[</span><span class="s1">'widget'</span><span class="p">]</span>
 
             <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="n">WeakProxy</span><span class="p">):</span>
@@ -851,17 +854,21 @@
                 <span class="n">progress</span> <span class="o">=</span> <span class="mi">1</span>
             <span class="n">t</span> <span class="o">=</span> <span class="n">transition</span><span class="p">(</span><span class="n">progress</span><span class="p">)</span>
 
-            <span class="c1"># apply progression on widget</span>
-            <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">values</span> <span class="ow">in</span> <span class="n">anim</span><span class="p">[</span><span class="s1">'properties'</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-                <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="n">values</span>
-                <span class="n">value</span> <span class="o">=</span> <span class="n">calculate</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span>
-                <span class="nb">setattr</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+            <span class="c1"># apply progression on widget. Setting a property can call a handler</span>
+            <span class="c1"># that removes the properties after it, or ends this run.</span>
+            <span class="n">properties</span> <span class="o">=</span> <span class="n">anim</span><span class="p">[</span><span class="s1">'properties'</span><span class="p">]</span>
+            <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">properties</span><span class="o">.</span><span class="n">items</span><span class="p">()):</span>
+                <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">properties</span><span class="p">:</span>
+                    <span class="nb">setattr</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">calculate</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">t</span><span class="p">))</span>
+                <span class="c1"># the last frame is always finished, so the end values are set</span>
+                <span class="k">if</span> <span class="n">progress</span> <span class="o">&lt;</span> <span class="mf">1.</span> <span class="ow">and</span> <span class="n">widgets</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">uid</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="n">anim</span><span class="p">:</span>
+                    <span class="k">break</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">dispatch</span><span class="p">(</span><span class="s1">'on_progress'</span><span class="p">,</span> <span class="n">widget</span><span class="p">,</span> <span class="n">progress</span><span class="p">)</span>
 
-            <span class="bp">self</span><span class="o">.</span><span class="n">dispatch</span><span class="p">(</span><span class="s1">'on_progress'</span><span class="p">,</span> <span class="n">widget</span><span class="p">,</span> <span class="n">progress</span><span class="p">)</span>
-
-            <span class="c1"># time to stop ? on_progress may have stopped or restarted us</span>
-            <span class="k">if</span> <span class="n">progress</span> <span class="o">&gt;=</span> <span class="mf">1.</span> <span class="ow">and</span> <span class="n">widgets</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">uid</span><span class="p">)</span> <span class="ow">is</span> <span class="n">anim</span><span class="p">:</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">stop</span><span class="p">(</span><span class="n">widget</span><span class="p">)</span>
+                <span class="c1"># time to stop ? on_progress may have stopped or restarted us</span>
+                <span class="k">if</span> <span class="n">progress</span> <span class="o">&gt;=</span> <span class="mf">1.</span> <span class="ow">and</span> <span class="n">widgets</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">uid</span><span class="p">)</span> <span class="ow">is</span> <span class="n">anim</span><span class="p">:</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">stop</span><span class="p">(</span><span class="n">widget</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_calculate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">t</span><span class="p">):</span>
         <span class="n">_calculate</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_calculate</span>
