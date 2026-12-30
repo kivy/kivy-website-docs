@@ -402,8 +402,26 @@
 <div class="viewcode-block" id="CoreCriticalException">
 <a class="viewcode-back" href="../../api-kivy.core.html#kivy.core.CoreCriticalException">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">CoreCriticalException</span><span class="p">(</span><span class="ne">Exception</span><span class="p">):</span>
-    <span class="k">pass</span></div>
+<span class="w">    </span><span class="sd">'''Raised when Kivy can't run without a core provider that failed, such as</span>
+<span class="sd">    when no window could be created because OpenGL isn't available.</span>
 
+<span class="sd">    An application can catch it to tell the user what is wrong::</span>
+
+<span class="sd">        from kivy.core import CoreCriticalException</span>
+
+<span class="sd">        try:</span>
+<span class="sd">            MyApp().run()</span>
+<span class="sd">        except CoreCriticalException as e:</span>
+<span class="sd">            show_native_message(str(e))</span>
+
+<span class="sd">    .. versionchanged:: 3.0.0</span>
+<span class="sd">        Raised by :meth:`~kivy.base.EventLoopBase.ensure_window`.</span>
+<span class="sd">    '''</span></div>
+
+
+
+<span class="c1"># Why no provider of a category could be used, set by core_select_lib()</span>
+<span class="n">_provider_errors</span> <span class="o">=</span> <span class="p">{}</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_is_strict_mode</span><span class="p">():</span>
@@ -740,6 +758,8 @@
     <span class="n">err</span> <span class="o">=</span> <span class="s1">'</span><span class="se">\n</span><span class="s1">'</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="s1">'</span><span class="si">{}</span><span class="s1"> - </span><span class="si">{}</span><span class="s1">: </span><span class="si">{}</span><span class="se">\n</span><span class="si">{}</span><span class="s1">'</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">opt</span><span class="p">,</span> <span class="n">e</span><span class="o">.</span><span class="vm">__class__</span><span class="o">.</span><span class="vm">__name__</span><span class="p">,</span> <span class="n">e</span><span class="p">,</span>
                                               <span class="s1">''</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">traceback</span><span class="o">.</span><span class="n">format_tb</span><span class="p">(</span><span class="n">tb</span><span class="p">)))</span> <span class="k">for</span>
                      <span class="n">opt</span><span class="p">,</span> <span class="n">e</span><span class="p">,</span> <span class="n">tb</span> <span class="ow">in</span> <span class="n">errs</span><span class="p">])</span>
+    <span class="n">_provider_errors</span><span class="p">[</span><span class="n">category</span><span class="p">]</span> <span class="o">=</span> <span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+        <span class="s1">'</span><span class="si">{}</span><span class="s1">: </span><span class="si">{}</span><span class="s1">'</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">opt</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span> <span class="k">for</span> <span class="n">opt</span><span class="p">,</span> <span class="n">e</span><span class="p">,</span> <span class="n">tb</span> <span class="ow">in</span> <span class="n">errs</span><span class="p">)</span>
     <span class="n">Logger</span><span class="o">.</span><span class="n">critical</span><span class="p">(</span>
         <span class="s1">'</span><span class="si">{0}</span><span class="s1">: Unable to find any valuable </span><span class="si">{0}</span><span class="s1"> provider. Please enable '</span>
         <span class="s1">'debug logging (e.g. add -d if running from the command line, or '</span>
