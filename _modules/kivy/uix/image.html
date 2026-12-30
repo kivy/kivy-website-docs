@@ -486,6 +486,7 @@
 <span class="sd">'''</span>
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'Image'</span><span class="p">,</span> <span class="s1">'AsyncImage'</span><span class="p">)</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">kivy.clock</span><span class="w"> </span><span class="kn">import</span> <span class="n">Clock</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.uix.widget</span><span class="w"> </span><span class="kn">import</span> <span class="n">Widget</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.core.image</span><span class="w"> </span><span class="kn">import</span> <span class="n">Image</span> <span class="k">as</span> <span class="n">CoreImage</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.resources</span><span class="w"> </span><span class="kn">import</span> <span class="n">resource_find</span>
@@ -912,10 +913,18 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_found_source</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_found_provider</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_coreimage</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="c1"># True while a request still has to report its result.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_load_pending</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_trigger_cached_load</span> <span class="o">=</span> <span class="n">Clock</span><span class="o">.</span><span class="n">create_trigger</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_cached_load</span><span class="p">)</span>
         <span class="k">global</span> <span class="n">Loader</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">Loader</span><span class="p">:</span>
             <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.loader</span><span class="w"> </span><span class="kn">import</span> <span class="n">Loader</span>
+        <span class="c1"># Setting source starts the request, so set the provider first.</span>
+        <span class="k">if</span> <span class="s1">'image_provider'</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="p">:</span>
+            <span class="n">provider</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s1">'image_provider'</span><span class="p">)</span>
+            <span class="n">kwargs</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'image_provider'</span><span class="p">:</span> <span class="n">provider</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">}</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">fbind</span><span class="p">(</span><span class="s1">'source'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_load_source</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">fbind</span><span class="p">(</span><span class="s1">'image_provider'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_load_source</span><span class="p">)</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_load_source</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">):</span>
@@ -933,6 +942,11 @@
         <span class="c1"># that the image is cached with.</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_found_source</span> <span class="o">=</span> <span class="n">source</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_found_provider</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">image_provider</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_coreimage</span><span class="p">:</span>
+            <span class="c1"># A request that is replaced here must not report its result.</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_coreimage</span><span class="o">.</span><span class="n">unbind</span><span class="p">(</span>
+                <span class="n">on_load</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_source_load</span><span class="p">,</span> <span class="n">on_error</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_source_error</span>
+            <span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_coreimage</span> <span class="o">=</span> <span class="n">image</span> <span class="o">=</span> <span class="n">Loader</span><span class="o">.</span><span class="n">image</span><span class="p">(</span>
             <span class="n">source</span><span class="p">,</span>
             <span class="n">nocache</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">nocache</span><span class="p">,</span>
@@ -946,8 +960,21 @@
             <span class="n">on_texture</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_tex_change</span>
         <span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">texture</span> <span class="o">=</span> <span class="n">image</span><span class="o">.</span><span class="n">texture</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">image</span><span class="o">.</span><span class="n">loaded</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_load_pending</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">_load_pending</span><span class="p">:</span>
+            <span class="c1"># A cached image never fires on_load, but it replaced a request</span>
+            <span class="c1"># that would have. Wait a frame, so that handlers bound after the</span>
+            <span class="c1"># source still get the event.</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_trigger_cached_load</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_on_cached_load</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">):</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_load_pending</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_coreimage</span><span class="o">.</span><span class="n">loaded</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_load_pending</span> <span class="o">=</span> <span class="kc">False</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">dispatch</span><span class="p">(</span><span class="s1">'on_load'</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_on_source_load</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_load_pending</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="n">image</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_coreimage</span><span class="o">.</span><span class="n">image</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">image</span><span class="p">:</span>
             <span class="k">return</span>
@@ -955,6 +982,7 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">dispatch</span><span class="p">(</span><span class="s1">'on_load'</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_on_source_error</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">instance</span><span class="p">,</span> <span class="n">error</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_load_pending</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">dispatch</span><span class="p">(</span><span class="s1">'on_error'</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">on_error</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">error</span><span class="p">):</span>
@@ -969,9 +997,12 @@
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_clear_core_image</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_coreimage</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_coreimage</span><span class="o">.</span><span class="n">unbind</span><span class="p">(</span><span class="n">on_load</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_source_load</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_coreimage</span><span class="o">.</span><span class="n">unbind</span><span class="p">(</span>
+                <span class="n">on_load</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_source_load</span><span class="p">,</span> <span class="n">on_error</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_source_error</span>
+            <span class="p">)</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">_clear_core_image</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_found_source</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_load_pending</span> <span class="o">=</span> <span class="kc">False</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_on_tex_change</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">largs</span><span class="p">):</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_coreimage</span><span class="p">:</span>
