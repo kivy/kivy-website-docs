@@ -756,6 +756,10 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">screen_in</span><span class="o">.</span><span class="n">dispatch</span><span class="p">(</span><span class="s1">'on_pre_enter'</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">screen_out</span><span class="o">.</span><span class="n">dispatch</span><span class="p">(</span><span class="s1">'on_pre_leave'</span><span class="p">)</span>
 
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_anim</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="c1"># one of these events switched again, which stopped this transition</span>
+            <span class="k">return</span>
+
         <span class="bp">self</span><span class="o">.</span><span class="n">is_active</span> <span class="o">=</span> <span class="kc">True</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_anim</span><span class="o">.</span><span class="n">start</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">dispatch</span><span class="p">(</span><span class="s1">'on_progress'</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span></div>
@@ -1392,6 +1396,14 @@
 <span class="sd">    defaults to None, read-only.</span>
 <span class="sd">    '''</span>
 
+    <span class="c1"># The transition started last. It can still be running after `transition`</span>
+    <span class="c1"># has been replaced.</span>
+    <span class="n">_started_transition</span> <span class="o">=</span> <span class="kc">None</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_stop_transition</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_started_transition</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_started_transition</span><span class="o">.</span><span class="n">stop</span><span class="p">()</span>
+
     <span class="k">def</span><span class="w"> </span><span class="nf">_get_screen_names</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="p">[</span><span class="n">s</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">screens</span><span class="p">]</span>
 
@@ -1491,7 +1503,7 @@
 
     <span class="k">def</span><span class="w"> </span><span class="nf">on_current</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">instance</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
         <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">transition</span><span class="o">.</span><span class="n">stop</span><span class="p">()</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_stop_transition</span><span class="p">()</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">current_screen</span> <span class="o">=</span> <span class="kc">None</span>
             <span class="k">return</span>
 
@@ -1499,13 +1511,14 @@
         <span class="k">if</span> <span class="n">screen</span> <span class="o">==</span> <span class="bp">self</span><span class="o">.</span><span class="n">current_screen</span><span class="p">:</span>
             <span class="k">return</span>
 
-        <span class="bp">self</span><span class="o">.</span><span class="n">transition</span><span class="o">.</span><span class="n">stop</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_stop_transition</span><span class="p">()</span>
 
         <span class="n">previous_screen</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">current_screen</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">current_screen</span> <span class="o">=</span> <span class="n">screen</span>
         <span class="k">if</span> <span class="n">previous_screen</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">transition</span><span class="o">.</span><span class="n">screen_in</span> <span class="o">=</span> <span class="n">screen</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">transition</span><span class="o">.</span><span class="n">screen_out</span> <span class="o">=</span> <span class="n">previous_screen</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_started_transition</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">transition</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">transition</span><span class="o">.</span><span class="n">start</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">real_add_widget</span><span class="p">(</span><span class="n">screen</span><span class="p">)</span>
@@ -1593,6 +1606,13 @@
 <span class="sd">        current screen.</span>
 
 <span class="sd">        .. versionadded: 1.8.0</span>
+
+<span class="sd">        .. versionchanged:: 3.0.0</span>
+<span class="sd">            The previous screen is also removed when the transition is a</span>
+<span class="sd">            :class:`ShaderTransition`, such as :class:`FadeTransition`. It is</span>
+<span class="sd">            removed before its `on_leave` event, where its</span>
+<span class="sd">            :attr:`Screen.manager` is now None, as it already was with</span>
+<span class="sd">            :class:`SlideTransition`.</span>
 <span class="sd">        '''</span>
         <span class="k">assert</span> <span class="n">screen</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
 
@@ -1601,7 +1621,7 @@
                 <span class="s1">'ScreenManager accepts only Screen widget.'</span><span class="p">)</span>
 
         <span class="c1"># stop any transition that might be happening already</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">transition</span><span class="o">.</span><span class="n">stop</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_stop_transition</span><span class="p">()</span>
 
         <span class="c1"># ensure the screen name will be unique</span>
         <span class="k">if</span> <span class="n">screen</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">screens</span><span class="p">:</span>
@@ -1627,13 +1647,22 @@
         <span class="n">old_current</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">current_screen</span>
 
         <span class="k">def</span><span class="w"> </span><span class="nf">remove_old_screen</span><span class="p">(</span><span class="n">transition</span><span class="p">):</span>
-            <span class="k">if</span> <span class="n">old_current</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">children</span><span class="p">:</span>
+            <span class="c1"># don't look for it in self.children: a ShaderTransition takes the</span>
+            <span class="c1"># old screen out of there as soon as it starts.</span>
+            <span class="c1"># Keep it if it is becoming the current screen again.</span>
+            <span class="k">if</span> <span class="n">old_current</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">current</span> <span class="o">!=</span> <span class="n">old_current</span><span class="o">.</span><span class="n">name</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">remove_widget</span><span class="p">(</span><span class="n">old_current</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">specified_transition</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">transition</span> <span class="ow">is</span> <span class="n">transition</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">transition</span> <span class="o">=</span> <span class="n">old_transition</span>
             <span class="n">transition</span><span class="o">.</span><span class="n">unbind</span><span class="p">(</span><span class="n">on_complete</span><span class="o">=</span><span class="n">remove_old_screen</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">transition</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span><span class="n">on_complete</span><span class="o">=</span><span class="n">remove_old_screen</span><span class="p">)</span>
 
-        <span class="bp">self</span><span class="o">.</span><span class="n">current</span> <span class="o">=</span> <span class="n">screen</span><span class="o">.</span><span class="n">name</span></div>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">current</span> <span class="o">==</span> <span class="n">screen</span><span class="o">.</span><span class="n">name</span><span class="p">:</span>
+            <span class="c1"># `current` was set to this name before the screen was added, and</span>
+            <span class="c1"># was rejected. Setting it again would not call on_current.</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">property</span><span class="p">(</span><span class="s1">'current'</span><span class="p">)</span><span class="o">.</span><span class="n">dispatch</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">current</span> <span class="o">=</span> <span class="n">screen</span><span class="o">.</span><span class="n">name</span></div>
 
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_generate_screen_name</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
