@@ -1094,12 +1094,24 @@
 <div class="viewcode-block" id="Carousel.add_widget">
 <a class="viewcode-back" href="../../../api-kivy.uix.carousel.html#kivy.uix.carousel.Carousel.add_widget">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">add_widget</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">widget</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">'''Add a widget as a new slide.</span>
+
+<span class="sd">        `index` is the position of the new slide in :attr:`slides`, not in</span>
+<span class="sd">        :attr:`children` as in :meth:`Widget.add_widget</span>
+<span class="sd">        &lt;kivy.uix.widget.Widget.add_widget&gt;`. The default of 0 adds it as the</span>
+<span class="sd">        last slide, and -1 as the first one.</span>
+
+<span class="sd">        .. versionchanged:: 3.0.0</span>
+<span class="sd">            An `index` equal to or above the number of slides adds the widget</span>
+<span class="sd">            as the last slide. Before, it was added at the start or between</span>
+<span class="sd">            other slides.</span>
+<span class="sd">        '''</span>
         <span class="n">container</span> <span class="o">=</span> <span class="n">RelativeLayout</span><span class="p">(</span>
             <span class="n">size</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">size</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">x</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">width</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">y</span><span class="p">)</span>
         <span class="n">container</span><span class="o">.</span><span class="n">add_widget</span><span class="p">(</span><span class="n">widget</span><span class="p">)</span>
         <span class="nb">super</span><span class="p">(</span><span class="n">Carousel</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="n">add_widget</span><span class="p">(</span><span class="n">container</span><span class="p">,</span> <span class="n">index</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">index</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">slides</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="n">index</span> <span class="o">-</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">slides</span><span class="p">),</span> <span class="n">widget</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">slides</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">index</span><span class="p">),</span> <span class="n">widget</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">slides</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">widget</span><span class="p">)</span></div>
 
