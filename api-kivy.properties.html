@@ -875,6 +875,39 @@ numeric value that will be accepted.</p>
 </dl>
 </dd>
 </dl>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p><strong>Limits and floating point</strong></p>
+<p>The type of <cite>min</cite> and <cite>max</cite> decides how a value is compared:</p>
+<ul class="simple">
+<li><p><cite>int</cite> limits are exact.</p></li>
+<li><p><cite>float</cite> limits are stored in single precision (about 7 digits), so
+a value that is past the limit by up to about 1 part in a million is
+accepted. <a class="reference internal" href="#kivy.properties.BoundedNumericProperty.bounds" title="kivy.properties.BoundedNumericProperty.bounds"><code class="xref py py-attr docutils literal notranslate"><span class="pre">bounds</span></code></a>, <a class="reference internal" href="#kivy.properties.BoundedNumericProperty.get_min" title="kivy.properties.BoundedNumericProperty.get_min"><code class="xref py py-meth docutils literal notranslate"><span class="pre">get_min()</span></code></a> and <a class="reference internal" href="#kivy.properties.BoundedNumericProperty.get_max" title="kivy.properties.BoundedNumericProperty.get_max"><code class="xref py py-meth docutils literal notranslate"><span class="pre">get_max()</span></code></a> can
+return a slightly different number, e.g. 0.10000000149 for 0.1.</p></li>
+<li><p>A limit of zero is always exact.</p></li>
+</ul>
+<p>A <cite>float</cite> limit can’t tell apart steps that are too small. As a rule, if
+the limit divided by the smallest step is more than about 500,000, use
+<cite>int</cite> instead. A step of 0.01 is fine with <cite>max=100.0</cite>, but with
+<cite>max=10000.0</cite> the value 10000.01 is accepted.</p>
+<p>Repeated steps also add up rounding errors: subtracting 0.05 from 1.0
+twenty times ends slightly below 0, so <cite>min=0.0</cite> raises a ValueError.</p>
+<p>To avoid this, use <cite>int</cite> for both the limits and the values, and convert
+when you need the fraction:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">Player</span><span class="p">(</span><span class="n">EventDispatcher</span><span class="p">):</span>
+    <span class="c1"># percent, use volume / 100 to get 0.0 - 1.0</span>
+    <span class="n">volume</span> <span class="o">=</span> <span class="n">BoundedNumericProperty</span><span class="p">(</span><span class="mi">50</span><span class="p">,</span> <span class="nb">min</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="nb">max</span><span class="o">=</span><span class="mi">100</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The same works for cents or milliseconds. If you need floats, limit the
+result with an <cite>errorhandler</cite>:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">shade</span> <span class="o">=</span> <span class="n">BoundedNumericProperty</span><span class="p">(</span>
+    <span class="mf">0.5</span><span class="p">,</span> <span class="nb">min</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="nb">max</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span>
+    <span class="n">errorhandler</span><span class="o">=</span><span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="nb">max</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="nb">min</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">x</span><span class="p">)))</span>
+</pre></div>
+</div>
+</div>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="kivy.properties.BoundedNumericProperty.bounds">
 <span class="sig-name descname"><span class="pre">bounds</span></span><a class="headerlink" href="#kivy.properties.BoundedNumericProperty.bounds" title="Link to this definition">¶</a></dt>
