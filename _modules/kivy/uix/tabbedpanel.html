@@ -742,12 +742,25 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">get_current_tab</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_current_tab</span>
 
-    <span class="n">current_tab</span> <span class="o">=</span> <span class="n">AliasProperty</span><span class="p">(</span><span class="n">get_current_tab</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="n">bind</span><span class="o">=</span><span class="p">(</span><span class="s1">'_current_tab'</span><span class="p">,</span> <span class="p">))</span>
-<span class="w">    </span><span class="sd">'''Links to the currently selected or active tab.</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">set_current_tab</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">header</span><span class="p">):</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">header</span><span class="p">,</span> <span class="n">TabbedPanelHeader</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="n">TabbedPanelException</span><span class="p">(</span>
+                <span class="s1">'`current_tab` should be a `TabbedPanelHeader`'</span><span class="p">)</span>
+        <span class="c1"># header can be a weak proxy, as in switch_to()</span>
+        <span class="k">if</span> <span class="n">header</span><span class="o">.</span><span class="vm">__self__</span> <span class="ow">is</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_current_tab</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">switch_to</span><span class="p">(</span><span class="n">header</span><span class="p">)</span>
+
+    <span class="n">current_tab</span> <span class="o">=</span> <span class="n">AliasProperty</span><span class="p">(</span><span class="n">get_current_tab</span><span class="p">,</span> <span class="n">set_current_tab</span><span class="p">,</span>
+                                <span class="n">bind</span><span class="o">=</span><span class="p">(</span><span class="s1">'_current_tab'</span><span class="p">,</span> <span class="p">))</span>
+<span class="w">    </span><span class="sd">'''Links to the currently selected or active tab. Set it to one of the</span>
+<span class="sd">    panel's tabs to switch to that tab, as with :meth:`switch_to`.</span>
 
 <span class="sd">    .. versionadded:: 1.4.0</span>
 
-<span class="sd">    :attr:`current_tab` is an :class:`~kivy.AliasProperty`, read-only.</span>
+<span class="sd">    .. versionchanged:: 3.0.0</span>
+<span class="sd">        It can be set. Before, it was read-only.</span>
+
+<span class="sd">    :attr:`current_tab` is an :class:`~kivy.properties.AliasProperty`.</span>
 <span class="sd">    '''</span>
 
     <span class="n">tab_pos</span> <span class="o">=</span> <span class="n">OptionProperty</span><span class="p">(</span>
@@ -922,10 +935,13 @@
 
         <span class="bp">self</span><span class="o">.</span><span class="n">fbind</span><span class="p">(</span><span class="s1">'size'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_reposition_tabs</span><span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">do_default_tab</span><span class="p">:</span>
-            <span class="n">Clock</span><span class="o">.</span><span class="n">schedule_once</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_switch_to_first_tab</span><span class="p">)</span>
+            <span class="n">Clock</span><span class="o">.</span><span class="n">schedule_once</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_select_initial_tab</span><span class="p">)</span>
             <span class="k">return</span>
+        <span class="c1"># a kv rule of a subclass can already have selected a tab</span>
+        <span class="n">tab</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_current_tab</span>
+        <span class="n">selected</span> <span class="o">=</span> <span class="n">tab</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">tab_list</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_setup_default_tab</span><span class="p">()</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">switch_to</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">default_tab</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">switch_to</span><span class="p">(</span><span class="n">tab</span> <span class="k">if</span> <span class="n">selected</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">default_tab</span><span class="p">)</span>
 
 <div class="viewcode-block" id="TabbedPanel.switch_to">
 <a class="viewcode-back" href="../../../api-kivy.uix.tabbedpanel.html#kivy.uix.tabbedpanel.TabbedPanel.switch_to">[docs]</a>
@@ -1112,6 +1128,20 @@
             <span class="n">Clock</span><span class="o">.</span><span class="n">schedule_once</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_load_default_tab_content</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_current_tab</span> <span class="o">=</span> <span class="n">default_tab</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_select_initial_tab</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">dt</span><span class="p">):</span>
+        <span class="c1"># keep a tab that was selected before the first frame</span>
+        <span class="n">tab</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_current_tab</span>
+        <span class="k">if</span> <span class="n">tab</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">tab_list</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_switch_to_first_tab</span><span class="p">()</span>
+        <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">_needs_loading</span><span class="p">(</span><span class="n">tab</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">switch_to</span><span class="p">(</span><span class="n">tab</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_needs_loading</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">tab</span><span class="p">):</span>
+        <span class="c1"># the content can be set after the tab was selected, as in a kv rule</span>
+        <span class="n">content</span> <span class="o">=</span> <span class="n">tab</span><span class="o">.</span><span class="n">content</span>
+        <span class="k">return</span> <span class="ow">not</span> <span class="n">tab</span><span class="o">.</span><span class="n">activated</span> <span class="ow">or</span> <span class="p">(</span>
+            <span class="n">content</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">content</span><span class="o">.</span><span class="n">parent</span> <span class="ow">is</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">content</span><span class="p">)</span>
+
     <span class="k">def</span><span class="w"> </span><span class="nf">_switch_to_first_tab</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">):</span>
         <span class="n">ltl</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">tab_list</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span>
         <span class="k">if</span> <span class="n">ltl</span> <span class="o">&gt;</span> <span class="o">-</span><span class="mi">1</span><span class="p">:</span>
@@ -1120,8 +1150,12 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">switch_to</span><span class="p">(</span><span class="n">dt</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_load_default_tab_content</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">dt</span><span class="p">):</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">default_tab</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">switch_to</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">default_tab</span><span class="p">)</span>
+        <span class="c1"># keep a tab that was selected in the meantime</span>
+        <span class="n">tab</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_current_tab</span>
+        <span class="k">if</span> <span class="n">tab</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">tab_list</span><span class="p">:</span>
+            <span class="n">tab</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">default_tab</span>
+        <span class="k">if</span> <span class="n">tab</span> <span class="ow">and</span> <span class="p">(</span><span class="n">tab</span> <span class="ow">is</span> <span class="bp">self</span><span class="o">.</span><span class="n">default_tab</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">_needs_loading</span><span class="p">(</span><span class="n">tab</span><span class="p">)):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">switch_to</span><span class="p">(</span><span class="n">tab</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_reposition_tabs</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">):</span>
         <span class="n">ev</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_update_tabs_ev</span>
@@ -1325,7 +1359,7 @@
 <!--
 <div class="footer">
     &copy; Copyright 2010-2026, Kivy Team and other contributors.
-    Last updated on Dec 30, 2026.
+    Last updated on Dec 31, 2026.
     Created using Sphinx 9.1.0.
 </div>
 -->
