@@ -404,6 +404,12 @@
 <span class="sd">in a page, we suggest you use a containing layout. Ideally, each page should</span>
 <span class="sd">consist of a single :mod:`~kivy.uix.layout` widget that contains the remaining</span>
 <span class="sd">widgets on that page.</span>
+
+<span class="sd">.. versionchanged:: 3.0.0</span>
+<span class="sd">    The page that receives a touch down now also receives the move and up</span>
+<span class="sd">    events of that touch. Touch events are dispatched to the page, so handlers</span>
+<span class="sd">    bound to it or defined in its kv rule are called. Pages no longer receive</span>
+<span class="sd">    the events of a swipe.</span>
 <span class="sd">"""</span>
 
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'PageLayout'</span><span class="p">,</span> <span class="p">)</span>
@@ -521,19 +527,28 @@
             <span class="n">touch</span><span class="o">.</span><span class="n">ud</span><span class="p">[</span><span class="s1">'page'</span><span class="p">]</span> <span class="o">=</span> <span class="s1">'next'</span>
             <span class="n">touch</span><span class="o">.</span><span class="n">grab</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
             <span class="k">return</span> <span class="kc">True</span>
-        <span class="k">return</span> <span class="n">page</span><span class="o">.</span><span class="n">on_touch_down</span><span class="p">(</span><span class="n">touch</span><span class="p">)</span></div>
 
+        <span class="c1"># This page also gets the move and up events of the touch, even if</span>
+        <span class="c1"># another page becomes the current one in the meantime.</span>
+        <span class="n">touch</span><span class="o">.</span><span class="n">ud</span><span class="p">[</span><span class="sa">f</span><span class="s1">'pagelayout.</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">uid</span><span class="si">}</span><span class="s1">'</span><span class="p">]</span> <span class="o">=</span> <span class="n">page</span>
+        <span class="k">return</span> <span class="n">page</span><span class="o">.</span><span class="n">dispatch</span><span class="p">(</span><span class="s1">'on_touch_down'</span><span class="p">,</span> <span class="n">touch</span><span class="p">)</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_dispatch_to_touched_page</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">,</span> <span class="n">touch</span><span class="p">):</span>
+        <span class="n">page</span> <span class="o">=</span> <span class="n">touch</span><span class="o">.</span><span class="n">ud</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="sa">f</span><span class="s1">'pagelayout.</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">uid</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">disabled</span> <span class="ow">or</span> <span class="n">page</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">children</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="k">return</span> <span class="n">page</span><span class="o">.</span><span class="n">dispatch</span><span class="p">(</span><span class="n">event</span><span class="p">,</span> <span class="n">touch</span><span class="p">)</span>
 
 <div class="viewcode-block" id="PageLayout.on_touch_move">
 <a class="viewcode-back" href="../../../api-kivy.uix.pagelayout.html#kivy.uix.pagelayout.PageLayout.on_touch_move">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">on_touch_move</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">touch</span><span class="p">):</span>
         <span class="k">if</span> <span class="n">touch</span><span class="o">.</span><span class="n">grab_current</span> <span class="o">!=</span> <span class="bp">self</span><span class="p">:</span>
-            <span class="k">return</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_dispatch_to_touched_page</span><span class="p">(</span><span class="s1">'on_touch_move'</span><span class="p">,</span> <span class="n">touch</span><span class="p">)</span>
 
         <span class="n">p</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">page</span>
         <span class="n">border</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">border</span>
         <span class="n">half_border</span> <span class="o">=</span> <span class="n">border</span> <span class="o">/</span> <span class="mf">2.</span>
-        <span class="n">page</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">children</span><span class="p">[</span><span class="o">-</span><span class="n">p</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span>
         <span class="k">if</span> <span class="n">touch</span><span class="o">.</span><span class="n">ud</span><span class="p">[</span><span class="s1">'page'</span><span class="p">]</span> <span class="o">==</span> <span class="s1">'previous'</span><span class="p">:</span>
             <span class="c1"># move next page up to right edge</span>
             <span class="k">if</span> <span class="n">p</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">children</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">:</span>
@@ -576,9 +591,7 @@
             <span class="k">if</span> <span class="n">p</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">children</span><span class="p">)</span> <span class="o">-</span> <span class="mi">2</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">children</span><span class="p">[</span><span class="o">-</span><span class="n">p</span> <span class="o">-</span> <span class="mi">3</span><span class="p">]</span><span class="o">.</span><span class="n">x</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span>
                     <span class="bp">self</span><span class="o">.</span><span class="n">right</span> <span class="o">+</span> <span class="n">half_border</span> <span class="o">*</span> <span class="p">(</span><span class="n">touch</span><span class="o">.</span><span class="n">sx</span> <span class="o">-</span> <span class="n">touch</span><span class="o">.</span><span class="n">osx</span><span class="p">),</span>
-                    <span class="bp">self</span><span class="o">.</span><span class="n">right</span> <span class="o">-</span> <span class="n">half_border</span><span class="p">)</span>
-
-        <span class="k">return</span> <span class="n">page</span><span class="o">.</span><span class="n">on_touch_move</span><span class="p">(</span><span class="n">touch</span><span class="p">)</span></div>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">right</span> <span class="o">-</span> <span class="n">half_border</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="PageLayout.on_touch_up">
@@ -599,9 +612,9 @@
                 <span class="bp">self</span><span class="o">.</span><span class="n">_trigger_layout</span><span class="p">()</span>
 
             <span class="n">touch</span><span class="o">.</span><span class="n">ungrab</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+            <span class="k">return</span>
 
-        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">children</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
-            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">children</span><span class="p">[</span><span class="o">-</span><span class="bp">self</span><span class="o">.</span><span class="n">page</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">on_touch_up</span><span class="p">(</span><span class="n">touch</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_dispatch_to_touched_page</span><span class="p">(</span><span class="s1">'on_touch_up'</span><span class="p">,</span> <span class="n">touch</span><span class="p">)</span></div>
 </div>
 
 
