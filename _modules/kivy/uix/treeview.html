@@ -724,8 +724,12 @@
                 <span class="s1">'The node must be a subclass of TreeViewNode'</span><span class="p">)</span>
         <span class="n">parent</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">parent_node</span>
         <span class="k">if</span> <span class="n">parent</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">node</span> <span class="o">==</span> <span class="bp">self</span><span class="o">.</span><span class="n">_selected_node</span><span class="p">:</span>
-                <span class="n">node</span><span class="o">.</span><span class="n">is_selected</span> <span class="o">=</span> <span class="kc">False</span>
+            <span class="c1"># the selected node may be further down in the removed branch</span>
+            <span class="n">selected</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_selected_node</span>
+            <span class="k">while</span> <span class="n">selected</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">selected</span> <span class="o">!=</span> <span class="n">node</span><span class="p">:</span>
+                <span class="n">selected</span> <span class="o">=</span> <span class="n">selected</span><span class="o">.</span><span class="n">parent_node</span>
+            <span class="k">if</span> <span class="n">selected</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_selected_node</span><span class="o">.</span><span class="n">is_selected</span> <span class="o">=</span> <span class="kc">False</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_selected_node</span> <span class="o">=</span> <span class="kc">None</span>
             <span class="n">nodes</span> <span class="o">=</span> <span class="n">parent</span><span class="o">.</span><span class="n">nodes</span>
             <span class="k">if</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">nodes</span><span class="p">:</span>
