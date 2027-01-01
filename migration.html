@@ -261,7 +261,6 @@
 <li class="toctree-l2"><a class="reference internal" href="api-kivy.modules.showborder.html">Show border</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api-kivy.modules.touchring.html">Touchring</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api-kivy.modules.webdebugger.html">Web Debugger</a></li>
-<li class="toctree-l2"><a class="reference internal" href="api-kivy.multistroke.html">Multistroke gesture recognizer</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api-kivy.network.html">Network support</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api-kivy.network.urlrequest.html">UrlRequest</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api-kivy.parser.html">Parser utilities</a></li>
@@ -298,7 +297,6 @@
 <li class="toctree-l2"><a class="reference internal" href="api-kivy.uix.effectwidget.html">EffectWidget</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api-kivy.uix.filechooser.html">FileChooser</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api-kivy.uix.floatlayout.html">Float Layout</a></li>
-<li class="toctree-l2"><a class="reference internal" href="api-kivy.uix.gesturesurface.html">Gesture Surface</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api-kivy.uix.gridlayout.html">Grid Layout</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api-kivy.uix.image.html">Image</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api-kivy.uix.label.html">Label</a></li>
@@ -614,6 +612,29 @@ package for other locations.</p>
 that created <code class="docutils literal notranslate"><span class="pre">.tex</span></code> files have been removed. Neither has worked on Python 3.
 Use a format that Kivy can load, such as PNG, instead. The ETC1 and PVRTC
 formats in <a class="reference internal" href="api-kivy.graphics.texture.html#kivy.graphics.texture.Texture" title="kivy.graphics.texture.Texture"><code class="xref py py-class docutils literal notranslate"><span class="pre">Texture</span></code></a> are unchanged.</p>
+<p><em>GestureSurface and the multistroke recognizer moved to the examples</em></p>
+<p>In Kivy 3.x.x, <code class="docutils literal notranslate"><span class="pre">kivy.uix.gesturesurface</span></code> (<code class="docutils literal notranslate"><span class="pre">GestureSurface</span></code> and
+<code class="docutils literal notranslate"><span class="pre">GestureContainer</span></code>) and <code class="docutils literal notranslate"><span class="pre">kivy.multistroke</span></code> (<code class="docutils literal notranslate"><span class="pre">Recognizer</span></code> and related
+classes) are no longer part of Kivy. They had been marked experimental since
+their introduction in 1.9.0. Both modules are now part of the multistroke demo,
+in <code class="docutils literal notranslate"><span class="pre">examples/demo/multistroke</span></code>.</p>
+<p>To keep using them, copy <code class="docutils literal notranslate"><span class="pre">gesturesurface.py</span></code> and <code class="docutils literal notranslate"><span class="pre">multistroke.py</span></code> from the
+demo into your app and change the imports:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Kivy 2.x.x</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">kivy.multistroke</span><span class="w"> </span><span class="kn">import</span> <span class="n">Recognizer</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">kivy.uix.gesturesurface</span><span class="w"> </span><span class="kn">import</span> <span class="n">GestureSurface</span>
+
+<span class="c1"># Kivy 3.x.x, with both files copied into your app</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">gesturesurface</span><span class="w"> </span><span class="kn">import</span> <span class="n">GestureSurface</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">multistroke</span><span class="w"> </span><span class="kn">import</span> <span class="n">Recognizer</span>
+</pre></div>
+</div>
+<p>The classes are also no longer registered in the
+<a class="reference internal" href="api-kivy.factory.html#kivy.factory.Factory" title="kivy.factory.Factory"><code class="xref py py-class docutils literal notranslate"><span class="pre">Factory</span></code></a>. If you use <code class="docutils literal notranslate"><span class="pre">GestureSurface</span></code> in kv, import the
+module in Python before the kv is loaded, or add
+<code class="docutils literal notranslate"><span class="pre">#:import</span> <span class="pre">GestureSurface</span> <span class="pre">gesturesurface.GestureSurface</span></code> to the kv file.</p>
+<p>Gesture databases that you saved with <code class="docutils literal notranslate"><span class="pre">Recognizer.export_gesture</span></code> can still
+be loaded. The <a class="reference internal" href="api-kivy.gesture.html#module-kivy.gesture" title="kivy.gesture"><code class="xref py py-mod docutils literal notranslate"><span class="pre">kivy.gesture</span></code></a> module is unchanged.</p>
 <p><em>Widgets created with</em> <code class="docutils literal notranslate"><span class="pre">focus=True</span></code> <em>take the keyboard</em></p>
 <p>In Kivy 2.x.x, setting <cite>focus</cite> to <cite>True</cite> had no real effect if it was done by a
 keyword argument, as in <code class="docutils literal notranslate"><span class="pre">TextInput(focus=True)</span></code>, or by the kv rule of a class
