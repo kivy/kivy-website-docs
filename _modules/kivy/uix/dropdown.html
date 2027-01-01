@@ -562,6 +562,8 @@
 
     <span class="n">_touch_started_inside</span> <span class="o">=</span> <span class="kc">None</span>
 
+    <span class="n">_dismiss_ev</span> <span class="o">=</span> <span class="kc">None</span>
+
     <span class="n">__events__</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'on_select'</span><span class="p">,</span> <span class="s1">'on_dismiss'</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
@@ -605,10 +607,24 @@
 <span class="sd">        Depending on the position of the widget within the window and</span>
 <span class="sd">        the height of the dropdown, the dropdown might be above or below</span>
 <span class="sd">        that widget.</span>
+
+<span class="sd">        .. versionchanged:: 3.0.0</span>
+<span class="sd">            Calling :meth:`open` while the dropdown is open, or before a</span>
+<span class="sd">            pending :meth:`dismiss` has completed, no longer raises. If the</span>
+<span class="sd">            dropdown is already open on `widget` it stays open; otherwise it</span>
+<span class="sd">            is dismissed at once and opened on `widget`. A pending</span>
+<span class="sd">            :meth:`dismiss` is cancelled.</span>
 <span class="sd">        '''</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_dismiss_ev</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_dismiss_ev</span><span class="o">.</span><span class="n">cancel</span><span class="p">()</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_dismiss_ev</span> <span class="o">=</span> <span class="kc">None</span>
+
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">attach_to</span> <span class="ow">is</span> <span class="n">widget</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">parent</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span>
+
         <span class="c1"># ensure we are not already attached</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">attach_to</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">dismiss</span><span class="p">()</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">attach_to</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">parent</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_real_dismiss</span><span class="p">()</span>
 
         <span class="c1"># we will attach ourself to the main window, so ensure the</span>
         <span class="c1"># widget we are looking for have a window</span>
@@ -631,10 +647,14 @@
 <span class="w">        </span><span class="sd">'''Remove the dropdown widget from the window and detach it from</span>
 <span class="sd">        the attached widget.</span>
 <span class="sd">        '''</span>
-        <span class="n">Clock</span><span class="o">.</span><span class="n">schedule_once</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_real_dismiss</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">min_state_time</span><span class="p">)</span></div>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_dismiss_ev</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_dismiss_ev</span><span class="o">.</span><span class="n">cancel</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_dismiss_ev</span> <span class="o">=</span> <span class="n">Clock</span><span class="o">.</span><span class="n">schedule_once</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_real_dismiss</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">min_state_time</span><span class="p">)</span></div>
 
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_real_dismiss</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">largs</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_dismiss_ev</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">parent</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">remove_widget</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">attach_to</span><span class="p">:</span>
