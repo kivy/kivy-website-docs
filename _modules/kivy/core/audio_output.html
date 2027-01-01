@@ -554,7 +554,25 @@
 <span class="sd">:meth:`SoundLoader.load` accepts a local path, a ``file://`` URL (converted</span>
 <span class="sd">to a local path) or another URL. A URL goes to the provider that opens its</span>
 <span class="sd">scheme on that platform (see :meth:`Sound.schemes`), and only that provider</span>
-<span class="sd">is tried.</span>
+<span class="sd">is tried:</span>
+
+<span class="sd">===================  ==========================================================</span>
+<span class="sd">Platform             URL schemes (provider)</span>
+<span class="sd">===================  ==========================================================</span>
+<span class="sd">macOS, iOS           ``http``, ``https`` (``avplayer``)</span>
+<span class="sd">Android              ``content`` (``android``); ``http``, ``https``</span>
+<span class="sd">                     (``android``, when the app includes Media3)</span>
+<span class="sd">Windows              ``http``, ``https`` (``mediafoundation``); ``rtsp``,</span>
+<span class="sd">                     ``rtspt`` (``gstplayer``, if GStreamer is installed)</span>
+<span class="sd">Linux, Raspberry Pi  ``http``, ``https``, ``rtsp``, ``rtspt`` (``gstplayer``)</span>
+<span class="sd">===================  ==========================================================</span>
+
+<span class="sd">Without GStreamer, ``ffpyplayer`` (if installed) opens the ``http``, ``https``</span>
+<span class="sd">and ``rtsp`` URLs no provider above opens.</span>
+
+<span class="sd">The provider returns a URL's sound at once and opens it in the background:</span>
+<span class="sd">:attr:`Sound.length` is 0 until it is known, and a URL that can't be opened</span>
+<span class="sd">dispatches ``on_error``.</span>
 
 <span class="sd">'''</span>
 
@@ -912,7 +930,8 @@
 <span class="sd">    .. versionchanged:: 3.0.0</span>
 <span class="sd">        On Android, ``content://`` URIs from a ContentProvider (MediaStore,</span>
 <span class="sd">        the Storage Access Framework, a share intent) are supported by the</span>
-<span class="sd">        ``android`` provider.</span>
+<span class="sd">        ``android`` provider. On macOS and iOS, ``http://`` and ``https://``</span>
+<span class="sd">        URLs are streamed by the ``avplayer`` provider.</span>
 
 <span class="sd">    :attr:`source` is a :class:`~kivy.properties.StringProperty` that defaults</span>
 <span class="sd">    to None and is read-only. Use the :meth:`SoundLoader.load` for loading</span>

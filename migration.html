@@ -2365,6 +2365,12 @@ dispatched at the end.</p></li>
 AVFoundation carries them out on a background thread a few tens of
 milliseconds later. <a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.state" title="kivy.core.audio_output.Sound.state"><code class="xref py py-attr docutils literal notranslate"><span class="pre">state</span></code></a> changes
 at once.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">SoundLoader.load()</span></code> opens <code class="docutils literal notranslate"><span class="pre">http://</span></code> and <code class="docutils literal notranslate"><span class="pre">https://</span></code> URLs, progressive
+files and HLS playlists, through AVFoundation’s AVPlayer. It returns at
+once: <a class="reference internal" href="api-kivy.core.audio_output.html#kivy.core.audio_output.Sound.length" title="kivy.core.audio_output.Sound.length"><code class="xref py py-attr docutils literal notranslate"><span class="pre">length</span></code></a> is 0 until the stream’s
+duration is known, and a stream that can’t be opened, or that drops while
+playing, dispatches <code class="docutils literal notranslate"><span class="pre">on_error</span></code> with the reason. On macOS, App Transport
+Security refuses plain <code class="docutils literal notranslate"><span class="pre">http://</span></code> to a named host; use <code class="docutils literal notranslate"><span class="pre">https://</span></code>.</p></li>
 </ul>
 <p><strong>Migration Impact</strong></p>
 <p>Most apps need no changes. Apps that relied on <code class="docutils literal notranslate"><span class="pre">play()</span></code> resuming after
