@@ -415,11 +415,13 @@
 
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'Splitter'</span><span class="p">,</span> <span class="p">)</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">kivy.clock</span><span class="w"> </span><span class="kn">import</span> <span class="n">Clock</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.factory</span><span class="w"> </span><span class="kn">import</span> <span class="n">Factory</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.uix.button</span><span class="w"> </span><span class="kn">import</span> <span class="n">Button</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.properties</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">OptionProperty</span><span class="p">,</span> <span class="n">NumericProperty</span><span class="p">,</span> <span class="n">ObjectProperty</span><span class="p">,</span>
                              <span class="n">ListProperty</span><span class="p">,</span> <span class="n">BooleanProperty</span><span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.uix.boxlayout</span><span class="w"> </span><span class="kn">import</span> <span class="n">BoxLayout</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">kivy.uix.widget</span><span class="w"> </span><span class="kn">import</span> <span class="n">Widget</span>
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">SplitterStrip</span><span class="p">(</span><span class="n">Button</span><span class="p">):</span>
@@ -575,6 +577,14 @@
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_container</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_strip</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_rescaling</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_last_parent_size</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_trigger_proportion</span> <span class="o">=</span> <span class="n">Clock</span><span class="o">.</span><span class="n">create_trigger</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_init_parent_proportion</span><span class="p">)</span>
+        <span class="c1"># bound first, so that handlers of the user that resize the parent</span>
+        <span class="c1"># are called when the new proportion is known</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">fbind</span><span class="p">(</span><span class="s1">'width'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_on_own_size</span><span class="p">,</span> <span class="s1">'horizontal'</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">fbind</span><span class="p">(</span><span class="s1">'height'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_on_own_size</span><span class="p">,</span> <span class="s1">'vertical'</span><span class="p">)</span>
         <span class="nb">super</span><span class="p">(</span><span class="n">Splitter</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
 
         <span class="n">do_size</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_do_size</span>
@@ -677,26 +687,92 @@
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">parent</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">new_parent</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">rescale_parent_proportion</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_bound_parent</span> <span class="o">=</span> <span class="n">new_parent</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">rescale_parent_proportion</span><span class="p">()</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_parent_proportion</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">rescale_parent_proportion</span><span class="p">()</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_trigger_proportion</span><span class="p">()</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_is_vertical</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">sizable_from</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'top'</span><span class="p">,</span> <span class="s1">'bottom'</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_on_own_size</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">direction</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">):</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rescaling</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_vertical</span> <span class="o">!=</span> <span class="p">(</span><span class="n">direction</span> <span class="o">==</span> <span class="s1">'vertical'</span><span class="p">):</span>
+            <span class="k">return</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_parent_proportion</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_update_parent_proportion</span><span class="p">()</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_trigger_proportion</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_init_parent_proportion</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">):</span>
+        <span class="c1"># Store the first proportion, once the parent has its real size</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">parent</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">_parent_proportion</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="n">size_hint</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">size_hint_y</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_vertical</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">size_hint_x</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">rescale_with_parent</span> <span class="ow">and</span> <span class="n">size_hint</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_set_size_within_limits</span><span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">height</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_vertical</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">width</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_parent_laid_out</span><span class="p">():</span>
+            <span class="k">return</span>
+        <span class="n">parent_size</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">size</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">parent_size</span> <span class="o">==</span> <span class="bp">self</span><span class="o">.</span><span class="n">_last_parent_size</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_update_parent_proportion</span><span class="p">()</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="c1"># the size may still change: wait for a frame that keeps it</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_last_parent_size</span> <span class="o">=</span> <span class="n">parent_size</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_trigger_proportion</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_is_parent_laid_out</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="c1"># A widget that still has the default size, such as a Screen that isn't</span>
+        <span class="c1"># shown yet, gives the widgets in it a size that isn't the real one.</span>
+        <span class="n">widget</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">parent</span>
+        <span class="k">while</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="n">Widget</span><span class="p">):</span>
+            <span class="k">if</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">widget</span><span class="o">.</span><span class="n">size</span><span class="p">)</span> <span class="o">==</span> <span class="p">(</span><span class="mi">100</span><span class="p">,</span> <span class="mi">100</span><span class="p">):</span>
+                <span class="k">return</span> <span class="kc">False</span>
+            <span class="n">widget</span> <span class="o">=</span> <span class="n">widget</span><span class="o">.</span><span class="n">parent</span>
+        <span class="k">return</span> <span class="kc">True</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_update_parent_proportion</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">parent</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_vertical</span><span class="p">:</span>
+            <span class="n">size</span><span class="p">,</span> <span class="n">parent_size</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">height</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">height</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">size</span><span class="p">,</span> <span class="n">parent_size</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">width</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">width</span>
+        <span class="k">if</span> <span class="n">parent_size</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_parent_proportion</span> <span class="o">=</span> <span class="n">size</span> <span class="o">/</span> <span class="n">parent_size</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">rescale_parent_proportion</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">):</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">parent</span><span class="p">:</span>
             <span class="k">return</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">rescale_with_parent</span><span class="p">:</span>
-            <span class="n">parent_proportion</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_parent_proportion</span>
-            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">sizable_from</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'top'</span><span class="p">,</span> <span class="s1">'bottom'</span><span class="p">):</span>
-                <span class="n">new_height</span> <span class="o">=</span> <span class="n">parent_proportion</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">height</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">height</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">min_size</span><span class="p">,</span>
-                                 <span class="nb">min</span><span class="p">(</span><span class="n">new_height</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">max_size</span><span class="p">))</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_parent_proportion</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_trigger_proportion</span><span class="p">()</span>
+        <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">rescale_with_parent</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_set_size_within_limits</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_parent_proportion</span> <span class="o">*</span> <span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">height</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_vertical</span>
+                <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">width</span><span class="p">))</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_update_parent_proportion</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_set_size_within_limits</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">size</span><span class="p">):</span>
+        <span class="c1"># The limits don't change the proportion, so that the splitter gets</span>
+        <span class="c1"># its size back when they allow it.</span>
+        <span class="n">size</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">min_size</span><span class="p">,</span> <span class="nb">min</span><span class="p">(</span><span class="n">size</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">max_size</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_rescaling</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_vertical</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">height</span> <span class="o">=</span> <span class="n">size</span>
             <span class="k">else</span><span class="p">:</span>
-                <span class="n">new_width</span> <span class="o">=</span> <span class="n">parent_proportion</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">width</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">width</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">min_size</span><span class="p">,</span> <span class="nb">min</span><span class="p">(</span><span class="n">new_width</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">max_size</span><span class="p">))</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">width</span> <span class="o">=</span> <span class="n">size</span>
+        <span class="k">finally</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_rescaling</span> <span class="o">=</span> <span class="kc">False</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_do_size</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">instance</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">sizable_from</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'l'</span><span class="p">,</span> <span class="s1">'r'</span><span class="p">):</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">width</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">min_size</span><span class="p">,</span> <span class="nb">min</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">width</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">max_size</span><span class="p">))</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">rescale_with_parent</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_parent_proportion</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">rescale_parent_proportion</span><span class="p">()</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">height</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">min_size</span><span class="p">,</span> <span class="nb">min</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">height</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">max_size</span><span class="p">))</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_set_size_within_limits</span><span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">height</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_vertical</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">width</span><span class="p">)</span>
 
     <span class="nd">@staticmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_is_moving</span><span class="p">(</span><span class="n">sz_frm</span><span class="p">,</span> <span class="n">diff</span><span class="p">,</span> <span class="n">pos</span><span class="p">,</span> <span class="n">minpos</span><span class="p">,</span> <span class="n">maxpos</span><span class="p">):</span>
