@@ -1062,14 +1062,16 @@
         <span class="k">if</span> <span class="n">port</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">port</span> <span class="o">=</span> <span class="bp">cls</span><span class="o">.</span><span class="n">default_port</span>
 
+        <span class="c1"># The fragment is only for the client: it is not part of the</span>
+        <span class="c1"># request target, and servers such as Apache reject it (400).</span>
+        <span class="n">parse</span> <span class="o">=</span> <span class="n">parse</span><span class="o">.</span><span class="n">_replace</span><span class="p">(</span><span class="n">fragment</span><span class="o">=</span><span class="s1">''</span><span class="p">)</span>
+
         <span class="c1"># reconstruct path to pass on the request</span>
-        <span class="n">path</span> <span class="o">=</span> <span class="n">parse</span><span class="o">.</span><span class="n">path</span>
+        <span class="n">path</span> <span class="o">=</span> <span class="n">parse</span><span class="o">.</span><span class="n">path</span> <span class="ow">or</span> <span class="s1">'/'</span>
         <span class="k">if</span> <span class="n">parse</span><span class="o">.</span><span class="n">params</span><span class="p">:</span>
             <span class="n">path</span> <span class="o">+=</span> <span class="s1">';'</span> <span class="o">+</span> <span class="n">parse</span><span class="o">.</span><span class="n">params</span>
         <span class="k">if</span> <span class="n">parse</span><span class="o">.</span><span class="n">query</span><span class="p">:</span>
             <span class="n">path</span> <span class="o">+=</span> <span class="s1">'?'</span> <span class="o">+</span> <span class="n">parse</span><span class="o">.</span><span class="n">query</span>
-        <span class="k">if</span> <span class="n">parse</span><span class="o">.</span><span class="n">fragment</span><span class="p">:</span>
-            <span class="n">path</span> <span class="o">+=</span> <span class="s1">'#'</span> <span class="o">+</span> <span class="n">parse</span><span class="o">.</span><span class="n">fragment</span>
 
         <span class="c1"># create connection instance</span>
         <span class="n">args</span> <span class="o">=</span> <span class="p">{}</span>
