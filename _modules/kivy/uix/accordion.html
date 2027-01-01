@@ -792,9 +792,11 @@
 <span class="sd">    '''</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
-        <span class="nb">super</span><span class="p">(</span><span class="n">Accordion</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+        <span class="c1"># kv rules add children during super().__init__()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_added_open</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="n">update</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_trigger_layout</span> <span class="o">=</span> \
             <span class="n">Clock</span><span class="o">.</span><span class="n">create_trigger</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_do_layout</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+        <span class="nb">super</span><span class="p">(</span><span class="n">Accordion</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
         <span class="n">fbind</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">fbind</span>
         <span class="n">fbind</span><span class="p">(</span><span class="s1">'orientation'</span><span class="p">,</span> <span class="n">update</span><span class="p">)</span>
         <span class="n">fbind</span><span class="p">(</span><span class="s1">'children'</span><span class="p">,</span> <span class="n">update</span><span class="p">)</span>
@@ -808,7 +810,12 @@
         <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="n">AccordionItem</span><span class="p">):</span>
             <span class="k">raise</span> <span class="n">AccordionException</span><span class="p">(</span><span class="s1">'Accordion accept only AccordionItem'</span><span class="p">)</span>
         <span class="n">widget</span><span class="o">.</span><span class="n">accordion</span> <span class="o">=</span> <span class="bp">self</span>
-        <span class="nb">super</span><span class="p">(</span><span class="n">Accordion</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="n">add_widget</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span></div>
+        <span class="nb">super</span><span class="p">(</span><span class="n">Accordion</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="n">add_widget</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">widget</span><span class="o">.</span><span class="n">collapse</span><span class="p">:</span>
+            <span class="c1"># collapse was set before the item had an accordion. kv sets the</span>
+            <span class="c1"># properties of the item after this, so open it in the layout.</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_added_open</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">widget</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_trigger_layout</span><span class="p">()</span></div>
 
 
     <span class="k">def</span><span class="w"> </span><span class="nf">select</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">instance</span><span class="p">):</span>
@@ -821,6 +828,12 @@
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_do_layout</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">dt</span><span class="p">):</span>
         <span class="n">children</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">children</span>
+        <span class="n">added_open</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_added_open</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_added_open</span><span class="p">,</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="nb">reversed</span><span class="p">(</span><span class="n">added_open</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">children</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">item</span><span class="o">.</span><span class="n">collapse</span><span class="p">:</span>
+                <span class="n">item</span><span class="o">.</span><span class="n">on_collapse</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
+                <span class="k">break</span>
+
         <span class="k">if</span> <span class="n">children</span><span class="p">:</span>
             <span class="n">all_collapsed</span> <span class="o">=</span> <span class="nb">all</span><span class="p">(</span><span class="n">x</span><span class="o">.</span><span class="n">collapse</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">children</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
