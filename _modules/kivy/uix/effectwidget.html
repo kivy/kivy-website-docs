@@ -474,6 +474,11 @@
 <span class="sd">and :code:`resolution` containing the shape (x pixels, y pixels) of</span>
 <span class="sd">the widget.</span>
 
+<span class="sd">An effect that uses :code:`time` is redrawn every frame. Any other effect is</span>
+<span class="sd">redrawn only when its input, its shader or its uniforms change. If your effect</span>
+<span class="sd">also reads something that Kivy can't track, such as a second texture whose</span>
+<span class="sd">content changes, call :code:`effect.fbo.ask_update()` after each change.</span>
+
 <span class="sd">For instance, the following simple string (taken from the `InvertEffect`)</span>
 <span class="sd">would invert the input color but set alpha to 1.0::</span>
 
@@ -487,13 +492,16 @@
 
 <span class="sd">'''</span>
 
+<span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">weakref</span>
+
 <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.clock</span><span class="w"> </span><span class="kn">import</span> <span class="n">Clock</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.uix.relativelayout</span><span class="w"> </span><span class="kn">import</span> <span class="n">RelativeLayout</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.properties</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">StringProperty</span><span class="p">,</span> <span class="n">ObjectProperty</span><span class="p">,</span> <span class="n">ListProperty</span><span class="p">,</span>
                              <span class="n">NumericProperty</span><span class="p">,</span> <span class="n">DictProperty</span><span class="p">)</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">kivy.graphics</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">RenderContext</span><span class="p">,</span> <span class="n">Fbo</span><span class="p">,</span> <span class="n">Color</span><span class="p">,</span> <span class="n">Rectangle</span><span class="p">,</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">kivy.graphics</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">RenderContext</span><span class="p">,</span> <span class="n">Canvas</span><span class="p">,</span> <span class="n">Fbo</span><span class="p">,</span> <span class="n">Color</span><span class="p">,</span> <span class="n">Rectangle</span><span class="p">,</span>
                            <span class="n">Translate</span><span class="p">,</span> <span class="n">PushMatrix</span><span class="p">,</span> <span class="n">PopMatrix</span><span class="p">,</span> <span class="n">ClearColor</span><span class="p">,</span>
-                           <span class="n">ClearBuffers</span><span class="p">)</span>
+                           <span class="n">ClearBuffers</span><span class="p">,</span> <span class="n">Callback</span><span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.event</span><span class="w"> </span><span class="kn">import</span> <span class="n">EventDispatcher</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">EventLoop</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.resources</span><span class="w"> </span><span class="kn">import</span> <span class="n">resource_find</span>
@@ -504,6 +512,19 @@
            <span class="s1">'ScanlinesEffect'</span><span class="p">,</span> <span class="s1">'PixelateEffect'</span><span class="p">,</span>
            <span class="s1">'HorizontalBlurEffect'</span><span class="p">,</span> <span class="s1">'VerticalBlurEffect'</span><span class="p">,</span>
            <span class="s1">'FXAAEffect'</span><span class="p">)</span>
+
+<span class="n">_TIME_UNIFORM_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s1">'\btime\b'</span><span class="p">)</span>
+<span class="n">_UNIFORM_TIME_DECL_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s1">'\buniform\s+float\s+time\s*;'</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_uses_time</span><span class="p">(</span><span class="n">shader</span><span class="p">):</span>
+    <span class="c1"># True if the shader reads the time uniform. Only declaring it, as</span>
+    <span class="c1"># shader_uniforms does for every effect, doesn't count.</span>
+    <span class="k">return</span> <span class="nb">any</span><span class="p">(</span>
+        <span class="n">_TIME_UNIFORM_RE</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">_UNIFORM_TIME_DECL_RE</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s1">''</span><span class="p">,</span> <span class="n">source</span> <span class="ow">or</span> <span class="s1">''</span><span class="p">))</span>
+        <span class="k">for</span> <span class="n">source</span> <span class="ow">in</span> <span class="p">(</span><span class="n">shader</span><span class="o">.</span><span class="n">vs</span><span class="p">,</span> <span class="n">shader</span><span class="o">.</span><span class="n">fs</span><span class="p">)</span>
+    <span class="p">)</span>
+
 
 <span class="n">shader_header</span> <span class="o">=</span> <span class="s1">'''</span>
 <span class="s1">#ifdef GL_ES</span>
@@ -768,6 +789,10 @@
         <span class="n">fbo_shader</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">set_fbo_shader</span>
         <span class="n">fbind</span><span class="p">(</span><span class="s1">'fbo'</span><span class="p">,</span> <span class="n">fbo_shader</span><span class="p">)</span>
         <span class="n">fbind</span><span class="p">(</span><span class="s1">'glsl'</span><span class="p">,</span> <span class="n">fbo_shader</span><span class="p">)</span>
+        <span class="c1"># After set_fbo_shader, in case an override changed the shader</span>
+        <span class="c1"># without using set_fs</span>
+        <span class="n">fbind</span><span class="p">(</span><span class="s1">'fbo'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_notify_shader_changed</span><span class="p">)</span>
+        <span class="n">fbind</span><span class="p">(</span><span class="s1">'glsl'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_notify_shader_changed</span><span class="p">)</span>
         <span class="n">fbind</span><span class="p">(</span><span class="s1">'source'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_load_from_source</span><span class="p">)</span>
 
 <div class="viewcode-block" id="EffectBase.set_fbo_shader">
@@ -778,12 +803,20 @@
 
 <span class="sd">        The full shader is made up of :code:`shader_header +</span>
 <span class="sd">        shader_uniforms + self.glsl + shader_footer_effect`.</span>
+
+<span class="sd">        If you override this method or change the shader at any other time,</span>
+<span class="sd">        use :code:`self.fbo.set_fs()`. The effect may not be redrawn if you</span>
+<span class="sd">        set :code:`self.fbo.shader.fs` directly.</span>
 <span class="sd">        '''</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">fbo</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">fbo</span><span class="o">.</span><span class="n">set_fs</span><span class="p">(</span><span class="n">shader_header</span> <span class="o">+</span> <span class="n">shader_uniforms</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">glsl</span> <span class="o">+</span>
                         <span class="n">shader_footer_effect</span><span class="p">)</span></div>
 
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_notify_shader_changed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">):</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">fbo</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">fbo</span><span class="o">.</span><span class="n">notify_shader_changed</span><span class="p">()</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_load_from_source</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">'''(internal) Loads the glsl string from a source file.'''</span>
@@ -836,6 +869,9 @@
             <span class="k">return</span>
         <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">uniforms</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">fbo</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span>
+        <span class="c1"># A list that was changed in place and assigned again compares equal</span>
+        <span class="c1"># to the stored value, so the fbo doesn't notice the change itself.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">fbo</span><span class="o">.</span><span class="n">ask_update</span><span class="p">()</span>
 
 <div class="viewcode-block" id="AdvancedEffectBase.set_fbo_shader">
 <a class="viewcode-back" href="../../../api-kivy.uix.effectwidget.html#kivy.uix.effectwidget.AdvancedEffectBase.set_fbo_shader">[docs]</a>
@@ -997,6 +1033,16 @@
         <span class="n">kwargs</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"with_stencilbuffer"</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
         <span class="nb">super</span><span class="p">(</span><span class="n">EffectFbo</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">texture_rectangle</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="c1"># Called after each shader change, set by the EffectWidget</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_shader_changed</span> <span class="o">=</span> <span class="kc">None</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">notify_shader_changed</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">'''(internal) Asks for a redraw with the new shader, and tells the</span>
+<span class="sd">        :class:`EffectWidget` about it.</span>
+<span class="sd">        '''</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">ask_update</span><span class="p">()</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_shader_changed</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_shader_changed</span><span class="p">()</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">set_fs</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">'''Attempt to set the fragment shader to the given value.</span>
@@ -1009,6 +1055,7 @@
         <span class="k">if</span> <span class="ow">not</span> <span class="n">shader</span><span class="o">.</span><span class="n">success</span><span class="p">:</span>
             <span class="n">shader</span><span class="o">.</span><span class="n">fs</span> <span class="o">=</span> <span class="n">old_value</span>
             <span class="k">raise</span> <span class="ne">Exception</span><span class="p">(</span><span class="s1">'Setting new shader failed.'</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">notify_shader_changed</span><span class="p">()</span>
 
 
 <div class="viewcode-block" id="EffectWidget">
@@ -1067,6 +1114,9 @@
 
         <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">canvas</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">fbo</span> <span class="o">=</span> <span class="n">Fbo</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">size</span><span class="p">)</span>
+            <span class="c1"># Holds the effect fbos. It must stay after self.fbo, which they</span>
+            <span class="c1"># read, and before the Rectangle from style.kv, which shows them.</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_effects_canvas</span> <span class="o">=</span> <span class="n">Canvas</span><span class="p">()</span>
 
         <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">fbo</span><span class="o">.</span><span class="n">before</span><span class="p">:</span>
             <span class="n">PushMatrix</span><span class="p">()</span>
@@ -1077,10 +1127,14 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">fbo_rectangle</span> <span class="o">=</span> <span class="n">Rectangle</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">size</span><span class="p">)</span>
         <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">fbo</span><span class="o">.</span><span class="n">after</span><span class="p">:</span>
             <span class="n">PopMatrix</span><span class="p">()</span>
+            <span class="n">self_ref</span> <span class="o">=</span> <span class="n">weakref</span><span class="o">.</span><span class="n">ref</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+            <span class="n">Callback</span><span class="p">(</span><span class="k">lambda</span> <span class="n">instr</span><span class="p">:</span> <span class="p">(</span>
+                <span class="n">self_ref</span><span class="p">()</span> <span class="ow">and</span> <span class="n">self_ref</span><span class="p">()</span><span class="o">.</span><span class="n">_ask_update_fbos</span><span class="p">()</span>
+            <span class="p">))</span>
 
         <span class="nb">super</span><span class="p">(</span><span class="n">EffectWidget</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
 
-        <span class="n">Clock</span><span class="o">.</span><span class="n">schedule_interval</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_update_glsl</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_update_glsl_ev</span> <span class="o">=</span> <span class="kc">None</span>
 
         <span class="n">fbind</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">fbind</span>
         <span class="n">fbo_setup</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">refresh_fbo_setup</span>
@@ -1093,6 +1147,21 @@
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_refresh_background_color</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_background_color</span><span class="o">.</span><span class="n">rgba</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">background_color</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_ask_update_fbos</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">start_index</span><span class="o">=</span><span class="mi">0</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">fbo</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">fbo_list</span><span class="p">[</span><span class="n">start_index</span><span class="p">:]:</span>
+            <span class="n">fbo</span><span class="o">.</span><span class="n">ask_update</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_update_glsl_schedule</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">largs</span><span class="p">):</span>
+        <span class="n">needs_time</span> <span class="o">=</span> <span class="n">_uses_time</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">canvas</span><span class="o">.</span><span class="n">shader</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">any</span><span class="p">(</span>
+            <span class="n">_uses_time</span><span class="p">(</span><span class="n">fbo</span><span class="o">.</span><span class="n">shader</span><span class="p">)</span> <span class="k">for</span> <span class="n">fbo</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">fbo_list</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">needs_time</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_update_glsl_ev</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_update_glsl_ev</span> <span class="o">=</span> <span class="n">Clock</span><span class="o">.</span><span class="n">schedule_interval</span><span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_update_glsl</span><span class="p">,</span> <span class="mi">0</span>
+            <span class="p">)</span>
+        <span class="k">elif</span> <span class="ow">not</span> <span class="n">needs_time</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_update_glsl_ev</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_update_glsl_ev</span><span class="o">.</span><span class="n">cancel</span><span class="p">()</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_update_glsl_ev</span> <span class="o">=</span> <span class="kc">None</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_update_glsl</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">largs</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">'''(internal) Passes new time and resolution uniform</span>
@@ -1114,8 +1183,10 @@
 <span class="sd">        consistent.</span>
 <span class="sd">        '''</span>
         <span class="c1"># Add/remove fbos until there is one per effect</span>
+        <span class="n">self_ref</span> <span class="o">=</span> <span class="n">weakref</span><span class="o">.</span><span class="n">ref</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
         <span class="k">while</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">fbo_list</span><span class="p">)</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">effects</span><span class="p">):</span>
-            <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">canvas</span><span class="p">:</span>
+            <span class="n">idx</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">fbo_list</span><span class="p">)</span>
+            <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_effects_canvas</span><span class="p">:</span>
                 <span class="n">new_fbo</span> <span class="o">=</span> <span class="n">EffectFbo</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">size</span><span class="p">)</span>
             <span class="k">with</span> <span class="n">new_fbo</span><span class="p">:</span>
                 <span class="n">ClearColor</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
@@ -1124,10 +1195,17 @@
                 <span class="n">new_fbo</span><span class="o">.</span><span class="n">texture_rectangle</span> <span class="o">=</span> <span class="n">Rectangle</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">size</span><span class="p">)</span>
 
                 <span class="n">new_fbo</span><span class="o">.</span><span class="n">texture_rectangle</span><span class="o">.</span><span class="n">size</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">size</span>
+            <span class="k">with</span> <span class="n">new_fbo</span><span class="o">.</span><span class="n">after</span><span class="p">:</span>
+                <span class="n">Callback</span><span class="p">(</span><span class="k">lambda</span> <span class="n">instr</span><span class="p">,</span> <span class="n">next_idx</span><span class="o">=</span><span class="n">idx</span> <span class="o">+</span> <span class="mi">1</span><span class="p">:</span> <span class="p">(</span>
+                    <span class="n">self_ref</span><span class="p">()</span> <span class="ow">and</span> <span class="n">self_ref</span><span class="p">()</span><span class="o">.</span><span class="n">_ask_update_fbos</span><span class="p">(</span><span class="n">next_idx</span><span class="p">)</span>
+                <span class="p">))</span>
+            <span class="n">new_fbo</span><span class="o">.</span><span class="n">_shader_changed</span> <span class="o">=</span> <span class="k">lambda</span><span class="p">:</span> <span class="p">(</span>
+                <span class="n">self_ref</span><span class="p">()</span> <span class="ow">and</span> <span class="n">self_ref</span><span class="p">()</span><span class="o">.</span><span class="n">_update_glsl_schedule</span><span class="p">()</span>
+            <span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">fbo_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">new_fbo</span><span class="p">)</span>
         <span class="k">while</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">fbo_list</span><span class="p">)</span> <span class="o">&gt;</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">effects</span><span class="p">):</span>
             <span class="n">old_fbo</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">fbo_list</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">canvas</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">old_fbo</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_effects_canvas</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">old_fbo</span><span class="p">)</span>
 
         <span class="c1"># Remove fbos from unused effects</span>
         <span class="k">for</span> <span class="n">effect</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_bound_effects</span><span class="p">:</span>
@@ -1138,12 +1216,16 @@
         <span class="c1"># Do resizing etc.</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">fbo</span><span class="o">.</span><span class="n">size</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">size</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">fbo_rectangle</span><span class="o">.</span><span class="n">size</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">size</span>
+        <span class="n">resolution</span> <span class="o">=</span> <span class="p">[</span><span class="nb">float</span><span class="p">(</span><span class="n">size</span><span class="p">)</span> <span class="k">for</span> <span class="n">size</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">size</span><span class="p">]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">canvas</span><span class="p">[</span><span class="s1">'resolution'</span><span class="p">]</span> <span class="o">=</span> <span class="n">resolution</span>
         <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">fbo_list</span><span class="p">)):</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">fbo_list</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">size</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">size</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">fbo_list</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">texture_rectangle</span><span class="o">.</span><span class="n">size</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">size</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">fbo_list</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="s1">'resolution'</span><span class="p">]</span> <span class="o">=</span> <span class="n">resolution</span>
 
         <span class="c1"># If there are no effects, just draw our main fbo</span>
         <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">fbo_list</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_update_glsl_schedule</span><span class="p">()</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">texture</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">fbo</span><span class="o">.</span><span class="n">texture</span>
             <span class="k">return</span>
 
@@ -1155,12 +1237,14 @@
         <span class="k">for</span> <span class="n">effect</span><span class="p">,</span> <span class="n">fbo</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">effects</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">fbo_list</span><span class="p">):</span>
             <span class="n">effect</span><span class="o">.</span><span class="n">fbo</span> <span class="o">=</span> <span class="n">fbo</span>
 
+        <span class="bp">self</span><span class="o">.</span><span class="n">_update_glsl_schedule</span><span class="p">()</span>
+
         <span class="bp">self</span><span class="o">.</span><span class="n">fbo_list</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">texture_rectangle</span><span class="o">.</span><span class="n">texture</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">fbo</span><span class="o">.</span><span class="n">texture</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">texture</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">fbo_list</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">texture</span>
 
+        <span class="bp">self</span><span class="o">.</span><span class="n">fbo</span><span class="o">.</span><span class="n">draw</span><span class="p">()</span>
         <span class="k">for</span> <span class="n">fbo</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">fbo_list</span><span class="p">:</span>
-            <span class="n">fbo</span><span class="o">.</span><span class="n">draw</span><span class="p">()</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">fbo</span><span class="o">.</span><span class="n">draw</span><span class="p">()</span></div>
+            <span class="n">fbo</span><span class="o">.</span><span class="n">draw</span><span class="p">()</span></div>
 
 
 <div class="viewcode-block" id="EffectWidget.add_widget">

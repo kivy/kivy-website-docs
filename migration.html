@@ -376,6 +376,7 @@
 <li><a class="reference internal" href="#clipboard">Clipboard</a></li>
 <li><a class="reference internal" href="#clock">Clock</a></li>
 <li><a class="reference internal" href="#aliasproperty">AliasProperty</a></li>
+<li><a class="reference internal" href="#effectwidget">EffectWidget</a></li>
 <li><a class="reference internal" href="#mouse-input-provider">Mouse Input Provider</a></li>
 <li><a class="reference internal" href="#spelling">Spelling</a></li>
 <li><a class="reference internal" href="#image">Image</a></li>
@@ -1477,6 +1478,37 @@ change may now be called once for that change even though the value did not
 change. A callback on a non-cached <code class="docutils literal notranslate"><span class="pre">AliasProperty</span></code> is now also called when
 the getter returns <code class="docutils literal notranslate"><span class="pre">None</span></code>. If the callback should only run when the value
 changes, compare against the previous value inside the callback.</p>
+</section>
+<section id="effectwidget">
+<h3>EffectWidget<a class="headerlink" href="#effectwidget" title="Link to this heading">¶</a></h3>
+<p><em>Effects are redrawn only when needed</em></p>
+<p>In Kivy 2.x.x, an <a class="reference internal" href="api-kivy.uix.effectwidget.html#kivy.uix.effectwidget.EffectWidget" title="kivy.uix.effectwidget.EffectWidget"><code class="xref py py-class docutils literal notranslate"><span class="pre">EffectWidget</span></code></a> redrew its
+effects every frame. In Kivy 3.x.x, this only happens if an effect’s shader uses
+the <code class="docutils literal notranslate"><span class="pre">time</span></code> uniform. Any other effect is redrawn when its input, its shader or
+its uniforms change, so an app that isn’t changing no longer keeps drawing.</p>
+<p><strong>Migration Impact</strong></p>
+<p>Most apps need no changes, including those that only use the effects provided
+with Kivy. If an effect of your own no longer updates, check for these cases:</p>
+<ul class="simple">
+<li><p><strong>The effect reads a second texture.</strong> Kivy can’t tell when the content of a
+texture changes. Ask for a redraw after each change.</p></li>
+<li><p><strong>A list in</strong> <code class="docutils literal notranslate"><span class="pre">uniforms</span></code> <strong>is changed in place.</strong> Assign it again.</p></li>
+<li><p><strong>The shader is set directly.</strong> Use <code class="docutils literal notranslate"><span class="pre">set_fs()</span></code> instead of <code class="docutils literal notranslate"><span class="pre">shader.fs</span></code>.</p></li>
+</ul>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># effect is an AdvancedEffectBase used by an EffectWidget</span>
+
+<span class="c1"># A second texture, bound with BindTexture in effect.fbo</span>
+<span class="n">mask_texture</span><span class="o">.</span><span class="n">blit_buffer</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">colorfmt</span><span class="o">=</span><span class="s1">'rgb'</span><span class="p">)</span>
+<span class="n">effect</span><span class="o">.</span><span class="n">fbo</span><span class="o">.</span><span class="n">ask_update</span><span class="p">()</span>
+
+<span class="c1"># A uniform's list, changed in place</span>
+<span class="n">position</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="n">touch</span><span class="o">.</span><span class="n">x</span>
+<span class="n">effect</span><span class="o">.</span><span class="n">uniforms</span><span class="p">[</span><span class="s1">'position'</span><span class="p">]</span> <span class="o">=</span> <span class="n">position</span>
+
+<span class="c1"># A new fragment shader</span>
+<span class="n">effect</span><span class="o">.</span><span class="n">fbo</span><span class="o">.</span><span class="n">set_fs</span><span class="p">(</span><span class="n">fragment_shader</span><span class="p">)</span>
+</pre></div>
+</div>
 </section>
 <section id="mouse-input-provider">
 <h3>Mouse Input Provider<a class="headerlink" href="#mouse-input-provider" title="Link to this heading">¶</a></h3>

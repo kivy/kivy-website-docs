@@ -521,6 +521,10 @@ sampled at tex_coords).</p></li>
 <code class="code docutils literal notranslate"><span class="pre">time</span></code> containing the time (in seconds) since the program start,
 and <code class="code docutils literal notranslate"><span class="pre">resolution</span></code> containing the shape (x pixels, y pixels) of
 the widget.</p>
+<p>An effect that uses <code class="code docutils literal notranslate"><span class="pre">time</span></code> is redrawn every frame. Any other effect is
+redrawn only when its input, its shader or its uniforms change. If your effect
+also reads something that Kivy can’t track, such as a second texture whose
+content changes, call <code class="code docutils literal notranslate"><span class="pre">effect.fbo.ask_update()</span></code> after each change.</p>
 <p>For instance, the following simple string (taken from the <cite>InvertEffect</cite>)
 would invert the input color but set alpha to 1.0:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">vec4</span> <span class="n">effect</span><span class="p">(</span><span class="n">vec4</span> <span class="n">color</span><span class="p">,</span> <span class="n">sampler2D</span> <span class="n">texture</span><span class="p">,</span> <span class="n">vec2</span> <span class="n">tex_coords</span><span class="p">,</span> <span class="n">vec2</span> <span class="n">coords</span><span class="p">)</span>
@@ -554,6 +558,9 @@ of your glsl string.</p>
 the <code class="xref py py-attr docutils literal notranslate"><span class="pre">glsl</span></code> string into a full fragment shader.</p>
 <p>The full shader is made up of <code class="code docutils literal notranslate"><span class="pre">shader_header</span> <span class="pre">+</span>
 <span class="pre">shader_uniforms</span> <span class="pre">+</span> <span class="pre">self.glsl</span> <span class="pre">+</span> <span class="pre">shader_footer_effect</span></code>.</p>
+<p>If you override this method or change the shader at any other time,
+use <code class="code docutils literal notranslate"><span class="pre">self.fbo.set_fs()</span></code>. The effect may not be redrawn if you
+set <code class="code docutils literal notranslate"><span class="pre">self.fbo.shader.fs</span></code> directly.</p>
 </dd></dl>
 
 <dl class="py attribute">
@@ -615,6 +622,9 @@ a trivial effect that returns its input.</p>
 the <a class="reference internal" href="#kivy.uix.effectwidget.EffectBase.glsl" title="kivy.uix.effectwidget.EffectBase.glsl"><code class="xref py py-attr docutils literal notranslate"><span class="pre">glsl</span></code></a> string into a full fragment shader.</p>
 <p>The full shader is made up of <code class="code docutils literal notranslate"><span class="pre">shader_header</span> <span class="pre">+</span>
 <span class="pre">shader_uniforms</span> <span class="pre">+</span> <span class="pre">self.glsl</span> <span class="pre">+</span> <span class="pre">shader_footer_effect</span></code>.</p>
+<p>If you override this method or change the shader at any other time,
+use <code class="code docutils literal notranslate"><span class="pre">self.fbo.set_fs()</span></code>. The effect may not be redrawn if you
+set <code class="code docutils literal notranslate"><span class="pre">self.fbo.shader.fs</span></code> directly.</p>
 </dd></dl>
 
 <dl class="py attribute">
