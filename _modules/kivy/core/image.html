@@ -648,9 +648,10 @@
 <span class="sd">Animated webp files</span>
 <span class="sd">~~~~~~~~~~~~~~~~~~~</span>
 
-<span class="sd">The ``sdl3`` and ``imageio`` providers only load the first frame of an animated</span>
-<span class="sd">``webp`` file, and both come before ``pil`` in the default order. To play the</span>
-<span class="sd">animation, install Pillow and request its provider::</span>
+<span class="sd">On macOS and iOS, animated ``webp`` files play with the default ``imageio``</span>
+<span class="sd">provider. On other platforms, the ``sdl3`` provider comes before ``pil`` in the</span>
+<span class="sd">default order, but only loads the first frame. To play the animation there,</span>
+<span class="sd">install Pillow and request its provider::</span>
 
 <span class="sd">    from kivy.core.image import Image as CoreImage</span>
 <span class="sd">    anim = CoreImage('anim.webp', image_provider='pil')</span>
@@ -660,6 +661,11 @@
 <span class="sd">    Image:</span>
 <span class="sd">        source: 'anim.webp'</span>
 <span class="sd">        image_provider: 'pil'</span>
+
+<span class="sd">The ``imageio`` provider keeps all frames of ``gif`` and ``webp`` files in</span>
+<span class="sd">memory. If they need more than 256 MB, like 33 frames of 1920x1080, it only</span>
+<span class="sd">loads the first one. The limit is the ``max_animation_size`` option in the</span>
+<span class="sd">``image`` section of the configuration, see :mod:`kivy.config`.</span>
 
 <span class="sd">If only the first frame was loaded, Kivy logs a warning.</span>
 
@@ -1336,9 +1342,9 @@
             <span class="n">result</span><span class="o">.</span><span class="n">_cache_key_suffix</span> <span class="o">=</span> <span class="n">_build_cache_key_suffix</span><span class="p">(</span>
                 <span class="n">image_provider</span><span class="p">,</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'render_size'</span><span class="p">)</span>
             <span class="p">)</span>
-            <span class="c1"># SDL3 and ImageIO only load the first frame of an animated webp.</span>
+            <span class="c1"># SDL3 only loads the first frame of an animated webp.</span>
             <span class="k">if</span> <span class="p">(</span><span class="n">ext</span> <span class="o">==</span> <span class="s1">'webp'</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">_data</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">and</span>
-                    <span class="n">result</span><span class="o">.</span><span class="n">_provider_name</span> <span class="o">!=</span> <span class="s1">'pil'</span> <span class="ow">and</span>
+                    <span class="n">result</span><span class="o">.</span><span class="n">_provider_name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'imageio'</span><span class="p">,</span> <span class="s1">'pil'</span><span class="p">)</span> <span class="ow">and</span>
                     <span class="n">_is_animated_webp</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="n">rawdata</span><span class="p">,</span> <span class="n">start</span><span class="p">)):</span>
                 <span class="n">Logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
                     <span class="sa">f</span><span class="s1">'Image: </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">_provider_name</span><span class="si">}</span><span class="s1"> only loads the first '</span>

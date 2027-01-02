@@ -1585,17 +1585,24 @@ can remove it.</p>
 </section>
 <section id="image">
 <h3>Image<a class="headerlink" href="#image" title="Link to this heading">¶</a></h3>
-<p><em>Playing animated webp files</em></p>
+<p><em>Playing animated gif and webp files</em></p>
 <p><strong>Behavior Changes</strong></p>
 <ul class="simple">
 <li><p>Kivy 2.x.x couldn’t play an animated <code class="docutils literal notranslate"><span class="pre">webp</span></code> file with its default
-providers. In Kivy 3.x.x the <code class="docutils literal notranslate"><span class="pre">pil</span></code> provider plays it, if Pillow is
-installed.</p></li>
-<li><p>The <code class="docutils literal notranslate"><span class="pre">sdl3</span></code> and <code class="docutils literal notranslate"><span class="pre">imageio</span></code> (macOS and iOS) providers come first, but only
-load the first frame. Kivy logs a warning when that happens.</p></li>
+providers. In Kivy 3.x.x the <code class="docutils literal notranslate"><span class="pre">imageio</span></code> provider (macOS and iOS) plays it,
+and so does the <code class="docutils literal notranslate"><span class="pre">pil</span></code> provider, if Pillow is installed.</p></li>
+<li><p>On platforms without <code class="docutils literal notranslate"><span class="pre">imageio</span></code>, the <code class="docutils literal notranslate"><span class="pre">sdl3</span></code> provider comes before <code class="docutils literal notranslate"><span class="pre">pil</span></code>,
+but only loads the first frame. Kivy logs a warning when that happens.</p></li>
+<li><p>The <code class="docutils literal notranslate"><span class="pre">imageio</span></code> provider plays animated <code class="docutils literal notranslate"><span class="pre">gif</span></code> files as well, so they no
+longer need Pillow on macOS and iOS.</p></li>
+<li><p>The <code class="docutils literal notranslate"><span class="pre">imageio</span></code> provider only loads the first frame if all frames need more
+than 256 MB of memory. Kivy logs a warning when that happens. The limit is the
+new <code class="docutils literal notranslate"><span class="pre">max_animation_size</span></code> option in the <code class="docutils literal notranslate"><span class="pre">image</span></code> section of
+<a class="reference internal" href="api-kivy.config.html#module-kivy.config" title="kivy.config"><code class="xref py py-mod docutils literal notranslate"><span class="pre">kivy.config</span></code></a>.</p></li>
 </ul>
 <p><strong>Migration Impact</strong></p>
-<p>To play the animation, request the <code class="docutils literal notranslate"><span class="pre">pil</span></code> provider for the image:</p>
+<p>To play an animated <code class="docutils literal notranslate"><span class="pre">webp</span></code> file on every platform, request the <code class="docutils literal notranslate"><span class="pre">pil</span></code>
+provider for the image:</p>
 <div class="highlight-kv notranslate"><div class="highlight"><pre><span></span><span class="nc">Image</span><span class="p">:</span>
     <span class="na">source</span><span class="p">:</span> <span class="s1">'anim.webp'</span>
     <span class="na">image_provider</span><span class="p">:</span> <span class="s1">'pil'</span>

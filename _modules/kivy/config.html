@@ -723,6 +723,26 @@
 <span class="sd">            Please use</span>
 <span class="sd">            :class:`~kivy.uix.scrollview.ScrollView.effect_cls` instead.</span>
 
+<span class="sd">:image:</span>
+
+<span class="sd">    `max_animation_size`: int, defaults to 256</span>
+<span class="sd">        The maximum memory (in MB) for the frames of an animated image that the</span>
+<span class="sd">        ``imageio`` provider loads. On macOS and iOS, this is the default</span>
+<span class="sd">        provider for ``gif`` and ``webp`` files.</span>
+
+<span class="sd">        The frames aren't compressed in memory, they need 4 bytes for each</span>
+<span class="sd">        pixel. If all frames of an image need more than ``max_animation_size``,</span>
+<span class="sd">        only the first one is loaded, and Kivy logs a warning. The default is</span>
+<span class="sd">        enough for 32 frames of 1920x1080.</span>
+
+<span class="sd">        An :class:`~kivy.uix.image.AsyncImage` keeps the frames in memory next</span>
+<span class="sd">        to their textures, so it can need about twice as much. Lower</span>
+<span class="sd">        ``max_animation_size`` for devices with little memory.</span>
+
+<span class="sd">        Set ``max_animation_size`` to ``0`` to remove the limit.</span>
+
+<span class="sd">        .. versionadded:: 3.0.0</span>
+
 <span class="sd">:svg:</span>
 
 <span class="sd">    `default_size`: int, defaults to 512</span>
@@ -780,6 +800,7 @@
 
 <span class="sd">.. versionadded:: 3.0.0</span>
 <span class="sd">    `alpha_size` have been added to the `graphics` section.</span>
+<span class="sd">    The `image` section has been added with the ``max_animation_size`` option.</span>
 <span class="sd">    The `svg` section has been added with the ``default_size`` and</span>
 <span class="sd">    ``max_size`` options.</span>
 
@@ -846,7 +867,7 @@
 <span class="n">_is_rpi</span> <span class="o">=</span> <span class="n">exists</span><span class="p">(</span><span class="s1">'/opt/vc/include/bcm_host.h'</span><span class="p">)</span>
 
 <span class="c1"># Version number of current configuration format</span>
-<span class="n">KIVY_CONFIG_VERSION</span> <span class="o">=</span> <span class="mi">30</span>
+<span class="n">KIVY_CONFIG_VERSION</span> <span class="o">=</span> <span class="mi">31</span>
 
 <span class="n">Config</span> <span class="o">=</span> <span class="kc">None</span>
 <span class="sd">'''The default Kivy configuration object. This is a :class:`ConfigParser`</span>
@@ -1254,6 +1275,7 @@
     <span class="n">Config</span><span class="o">.</span><span class="n">adddefaultsection</span><span class="p">(</span><span class="s1">'modules'</span><span class="p">)</span>
     <span class="n">Config</span><span class="o">.</span><span class="n">adddefaultsection</span><span class="p">(</span><span class="s1">'network'</span><span class="p">)</span>
     <span class="n">Config</span><span class="o">.</span><span class="n">adddefaultsection</span><span class="p">(</span><span class="s1">'svg'</span><span class="p">)</span>
+    <span class="n">Config</span><span class="o">.</span><span class="n">adddefaultsection</span><span class="p">(</span><span class="s1">'image'</span><span class="p">)</span>
 
     <span class="c1"># Upgrade default configuration until we have the current version</span>
     <span class="n">need_save</span> <span class="o">=</span> <span class="kc">False</span>
@@ -1449,6 +1471,9 @@
 
         <span class="k">elif</span> <span class="n">version</span> <span class="o">==</span> <span class="mi">29</span><span class="p">:</span>
             <span class="n">Config</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s1">'svg'</span><span class="p">,</span> <span class="s1">'max_size'</span><span class="p">,</span> <span class="s1">'4096'</span><span class="p">)</span>
+
+        <span class="k">elif</span> <span class="n">version</span> <span class="o">==</span> <span class="mi">30</span><span class="p">:</span>
+            <span class="n">Config</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s1">'image'</span><span class="p">,</span> <span class="s1">'max_animation_size'</span><span class="p">,</span> <span class="s1">'256'</span><span class="p">)</span>
 
         <span class="c1"># WARNING: When adding a new version migration here,</span>
         <span class="c1"># don't forget to increment KIVY_CONFIG_VERSION !</span>

@@ -742,8 +742,27 @@ Check the widget documentation for more information.</p>
 </dd>
 </dl>
 </dd>
-<dt class="field-even">svg<span class="colon">:</span></dt>
+<dt class="field-even">image<span class="colon">:</span></dt>
 <dd class="field-even"><dl>
+<dt><cite>max_animation_size</cite>: int, defaults to 256</dt><dd><p>The maximum memory (in MB) for the frames of an animated image that the
+<code class="docutils literal notranslate"><span class="pre">imageio</span></code> provider loads. On macOS and iOS, this is the default
+provider for <code class="docutils literal notranslate"><span class="pre">gif</span></code> and <code class="docutils literal notranslate"><span class="pre">webp</span></code> files.</p>
+<p>The frames aren’t compressed in memory, they need 4 bytes for each
+pixel. If all frames of an image need more than <code class="docutils literal notranslate"><span class="pre">max_animation_size</span></code>,
+only the first one is loaded, and Kivy logs a warning. The default is
+enough for 32 frames of 1920x1080.</p>
+<p>An <a class="reference internal" href="api-kivy.uix.image.html#kivy.uix.image.AsyncImage" title="kivy.uix.image.AsyncImage"><code class="xref py py-class docutils literal notranslate"><span class="pre">AsyncImage</span></code></a> keeps the frames in memory next
+to their textures, so it can need about twice as much. Lower
+<code class="docutils literal notranslate"><span class="pre">max_animation_size</span></code> for devices with little memory.</p>
+<p>Set <code class="docutils literal notranslate"><span class="pre">max_animation_size</span></code> to <code class="docutils literal notranslate"><span class="pre">0</span></code> to remove the limit.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.0.0.</span></p>
+</div>
+</dd>
+</dl>
+</dd>
+<dt class="field-odd">svg<span class="colon">:</span></dt>
+<dd class="field-odd"><dl>
 <dt><cite>default_size</cite>: int, defaults to 512</dt><dd><p>The minimum rasterization size (in pixels) used when loading SVG files
 via the ThorVG image provider (<code class="docutils literal notranslate"><span class="pre">img_thorvg_svg</span></code>).</p>
 <p>When an SVG file has no intrinsic width/height, it is rasterized at
@@ -784,8 +803,8 @@ is not affected by this setting.</p>
 </dd>
 </dl>
 </dd>
-<dt class="field-odd">modules<span class="colon">:</span></dt>
-<dd class="field-odd"><p>You can activate modules with this syntax:</p>
+<dt class="field-even">modules<span class="colon">:</span></dt>
+<dd class="field-even"><p>You can activate modules with this syntax:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">modulename</span> <span class="o">=</span>
 </pre></div>
 </div>
@@ -796,6 +815,7 @@ arguments.</p>
 </dl>
 <div class="versionadded">
 <p><span class="versionmodified added">Added in version 3.0.0: </span><cite>alpha_size</cite> have been added to the <cite>graphics</cite> section.
+The <cite>image</cite> section has been added with the <code class="docutils literal notranslate"><span class="pre">max_animation_size</span></code> option.
 The <cite>svg</cite> section has been added with the <code class="docutils literal notranslate"><span class="pre">default_size</span></code> and
 <code class="docutils literal notranslate"><span class="pre">max_size</span></code> options.</p>
 </div>
