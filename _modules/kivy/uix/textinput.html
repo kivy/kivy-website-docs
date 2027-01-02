@@ -534,7 +534,7 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">os</span><span class="w"> </span><span class="kn">import</span> <span class="n">environ</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">weakref</span><span class="w"> </span><span class="kn">import</span> <span class="n">ref</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">itertools</span><span class="w"> </span><span class="kn">import</span> <span class="n">chain</span><span class="p">,</span> <span class="n">islice</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">itertools</span><span class="w"> </span><span class="kn">import</span> <span class="n">islice</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.animation</span><span class="w"> </span><span class="kn">import</span> <span class="n">Animation</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">kivy.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">EventLoop</span>
@@ -895,6 +895,7 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_selection_from</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_selection_to</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_selection_callback</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_shifted_lines</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_handle_left</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_handle_right</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_handle_middle</span> <span class="o">=</span> <span class="kc">None</span>
@@ -1290,6 +1291,8 @@
 <span class="sd">        do_undo/ctrl+z. This function is automatically called when</span>
 <span class="sd">        `ctrl+r` keys are pressed.</span>
 <span class="sd">        '''</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">readonly</span><span class="p">:</span>
+            <span class="k">return</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_remove_ime_composition</span><span class="p">()</span>
         <span class="k">try</span><span class="p">:</span>
             <span class="n">x_item</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_redo</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
@@ -1304,8 +1307,7 @@
                 <span class="bp">self</span><span class="o">.</span><span class="n">cursor</span> <span class="o">=</span> <span class="n">_get_cusror_from_index</span><span class="p">(</span><span class="n">x_item</span><span class="p">[</span><span class="s1">'redo_command'</span><span class="p">])</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">do_backspace</span><span class="p">(</span><span class="n">from_undo</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
             <span class="k">elif</span> <span class="n">undo_type</span> <span class="o">==</span> <span class="s1">'shiftln'</span><span class="p">:</span>
-                <span class="n">direction</span><span class="p">,</span> <span class="n">rows</span><span class="p">,</span> <span class="n">cursor</span> <span class="o">=</span> <span class="n">x_item</span><span class="p">[</span><span class="s1">'redo_command'</span><span class="p">][</span><span class="mi">1</span><span class="p">:]</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">_shift_lines</span><span class="p">(</span><span class="n">direction</span><span class="p">,</span> <span class="n">rows</span><span class="p">,</span> <span class="n">cursor</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_shift_lines</span><span class="p">(</span><span class="o">*</span><span class="n">x_item</span><span class="p">[</span><span class="s1">'redo_command'</span><span class="p">][</span><span class="mi">1</span><span class="p">:],</span> <span class="n">from_undo</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="c1"># delsel</span>
                 <span class="n">cindex</span><span class="p">,</span> <span class="n">scindex</span> <span class="o">=</span> <span class="n">x_item</span><span class="p">[</span><span class="s1">'redo_command'</span><span class="p">]</span>
@@ -1331,6 +1333,8 @@
 <span class="sd">        call to reset_undo().</span>
 <span class="sd">        This function is automatically called when `ctrl+z` keys are pressed.</span>
 <span class="sd">        '''</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">readonly</span><span class="p">:</span>
+            <span class="k">return</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_remove_ime_composition</span><span class="p">()</span>
         <span class="k">try</span><span class="p">:</span>
             <span class="n">x_item</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_undo</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
@@ -1351,8 +1355,7 @@
                     <span class="bp">self</span><span class="o">.</span><span class="n">cursor</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_cursor_from_index</span><span class="p">(</span>
                         <span class="bp">self</span><span class="o">.</span><span class="n">cursor_index</span><span class="p">()</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
             <span class="k">elif</span> <span class="n">undo_type</span> <span class="o">==</span> <span class="s1">'shiftln'</span><span class="p">:</span>
-                <span class="n">direction</span><span class="p">,</span> <span class="n">rows</span><span class="p">,</span> <span class="n">cursor</span> <span class="o">=</span> <span class="n">x_item</span><span class="p">[</span><span class="s1">'undo_command'</span><span class="p">][</span><span class="mi">1</span><span class="p">:]</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">_shift_lines</span><span class="p">(</span><span class="n">direction</span><span class="p">,</span> <span class="n">rows</span><span class="p">,</span> <span class="n">cursor</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_shift_lines</span><span class="p">(</span><span class="o">*</span><span class="n">x_item</span><span class="p">[</span><span class="s1">'undo_command'</span><span class="p">][</span><span class="mi">1</span><span class="p">:],</span> <span class="n">from_undo</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="c1"># delsel</span>
                 <span class="n">substring</span> <span class="o">=</span> <span class="n">x_item</span><span class="p">[</span><span class="s1">'undo_command'</span><span class="p">][</span><span class="mi">2</span><span class="p">:][</span><span class="mi">0</span><span class="p">]</span>
@@ -1515,125 +1518,114 @@
             <span class="k">return</span> <span class="n">col</span><span class="p">,</span> <span class="n">row</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_expand_range</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ifrom</span><span class="p">,</span> <span class="n">ito</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+        <span class="c1"># Extend the range to whole lines, including the last line break</span>
         <span class="k">if</span> <span class="n">ito</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">ito</span> <span class="o">=</span> <span class="n">ifrom</span>
-        <span class="n">rfrom</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_cursor_from_index</span><span class="p">(</span><span class="n">ifrom</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span>
-        <span class="n">rtcol</span><span class="p">,</span> <span class="n">rto</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_cursor_from_index</span><span class="p">(</span><span class="n">ito</span><span class="p">)</span>
-        <span class="n">rfrom</span><span class="p">,</span> <span class="n">rto</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_expand_rows</span><span class="p">(</span><span class="n">rfrom</span><span class="p">,</span> <span class="n">rto</span> <span class="o">+</span> <span class="mi">1</span> <span class="k">if</span> <span class="n">rtcol</span> <span class="k">else</span> <span class="n">rto</span><span class="p">)</span>
-
-        <span class="k">return</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">cursor_index</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="n">rfrom</span><span class="p">)),</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">cursor_index</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="n">rto</span><span class="p">)))</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_expand_rows</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">rfrom</span><span class="p">,</span> <span class="n">rto</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
-        <span class="k">if</span> <span class="n">rto</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">rto</span> <span class="o">==</span> <span class="n">rfrom</span><span class="p">:</span>
-            <span class="n">rto</span> <span class="o">=</span> <span class="n">rfrom</span> <span class="o">+</span> <span class="mi">1</span>
-        <span class="n">lines</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lines</span>
-        <span class="n">flags</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">reversed</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_lines_flags</span><span class="p">))</span>
-        <span class="k">while</span> <span class="n">rfrom</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="ow">not</span> <span class="p">(</span><span class="n">flags</span><span class="p">[</span><span class="n">rfrom</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span> <span class="o">&amp;</span> <span class="n">FL_IS_NEWLINE</span><span class="p">):</span>
-            <span class="n">rfrom</span> <span class="o">-=</span> <span class="mi">1</span>
-        <span class="n">rmax</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span>
-        <span class="k">while</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="n">rto</span> <span class="o">&lt;</span> <span class="n">rmax</span> <span class="ow">and</span> <span class="ow">not</span> <span class="p">(</span><span class="n">flags</span><span class="p">[</span><span class="n">rto</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span> <span class="o">&amp;</span> <span class="n">FL_IS_NEWLINE</span><span class="p">):</span>
-            <span class="n">rto</span> <span class="o">+=</span> <span class="mi">1</span>
-        <span class="k">return</span> <span class="nb">max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">rfrom</span><span class="p">),</span> <span class="nb">min</span><span class="p">(</span><span class="n">rmax</span><span class="p">,</span> <span class="n">rto</span><span class="p">)</span>
+        <span class="n">text</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">text</span>
+        <span class="c1"># setting the text keeps the selection, which can reach past the end</span>
+        <span class="n">ifrom</span><span class="p">,</span> <span class="n">ito</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">ifrom</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">)),</span> <span class="nb">min</span><span class="p">(</span><span class="n">ito</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">))</span>
+        <span class="n">start</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">rfind</span><span class="p">(</span><span class="s1">'</span><span class="se">\n</span><span class="s1">'</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">ifrom</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
+        <span class="k">if</span> <span class="n">ito</span> <span class="o">&gt;</span> <span class="n">ifrom</span> <span class="ow">and</span> <span class="n">text</span><span class="p">[</span><span class="n">ito</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="s1">'</span><span class="se">\n</span><span class="s1">'</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">start</span><span class="p">,</span> <span class="n">ito</span>
+        <span class="k">return</span> <span class="n">start</span><span class="p">,</span> <span class="n">text</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="s1">'</span><span class="se">\n</span><span class="s1">'</span><span class="p">,</span> <span class="n">ito</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_shift_lines</span><span class="p">(</span>
-        <span class="bp">self</span><span class="p">,</span> <span class="n">direction</span><span class="p">,</span> <span class="n">rows</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">old_cursor</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">from_undo</span><span class="o">=</span><span class="kc">False</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">direction</span><span class="p">,</span> <span class="n">line_range</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">cursor_index</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">from_undo</span><span class="o">=</span><span class="kc">False</span>
     <span class="p">):</span>
+        <span class="c1"># line_range has the numbers of the first and the last line to move.</span>
+        <span class="c1"># A wrapped line has several rows, but it moves as a whole.</span>
+        <span class="c1"># The IME keeps composing whatever happens to the text, so wait for it.</span>
+        <span class="c1"># Undo and redo have removed the composition already.</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ime_composition</span><span class="p">:</span>
+            <span class="k">return</span>
+
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_selection_callback</span><span class="p">:</span>
             <span class="k">if</span> <span class="n">from_undo</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_selection_callback</span><span class="o">.</span><span class="n">cancel</span><span class="p">()</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_selection_callback</span> <span class="o">=</span> <span class="kc">None</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="k">return</span>
 
-        <span class="n">lines</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lines</span>
-        <span class="n">flags</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">reversed</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_lines_flags</span><span class="p">))</span>
-        <span class="n">labels</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lines_labels</span>
-        <span class="n">rects</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lines_rects</span>
-        <span class="n">orig_cursor</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">cursor</span>
-        <span class="n">sel</span> <span class="o">=</span> <span class="kc">None</span>
-        <span class="k">if</span> <span class="n">old_cursor</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">cursor</span> <span class="o">=</span> <span class="n">old_cursor</span>
-
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">rows</span><span class="p">:</span>
-            <span class="n">sindex</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">selection_from</span>
-            <span class="n">eindex</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">selection_to</span>
-            <span class="k">if</span> <span class="p">(</span><span class="n">sindex</span> <span class="ow">or</span> <span class="n">eindex</span><span class="p">)</span> <span class="ow">and</span> <span class="n">sindex</span> <span class="o">!=</span> <span class="n">eindex</span><span class="p">:</span>
-                <span class="n">sindex</span><span class="p">,</span> <span class="n">eindex</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">sorted</span><span class="p">((</span><span class="n">sindex</span><span class="p">,</span> <span class="n">eindex</span><span class="p">)))</span>
-                <span class="n">sindex</span><span class="p">,</span> <span class="n">eindex</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_expand_range</span><span class="p">(</span><span class="n">sindex</span><span class="p">,</span> <span class="n">eindex</span><span class="p">)</span>
-            <span class="k">else</span><span class="p">:</span>
-                <span class="n">sindex</span><span class="p">,</span> <span class="n">eindex</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_expand_range</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">cursor_index</span><span class="p">())</span>
-            <span class="n">srow</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_cursor_from_index</span><span class="p">(</span><span class="n">sindex</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span>
-            <span class="n">erow</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_cursor_from_index</span><span class="p">(</span><span class="n">eindex</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span>
-            <span class="n">sel</span> <span class="o">=</span> <span class="n">sindex</span><span class="p">,</span> <span class="n">eindex</span>
-
-            <span class="k">if</span> <span class="n">direction</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">srow</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-                <span class="n">psrow</span><span class="p">,</span> <span class="n">perow</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_expand_rows</span><span class="p">(</span><span class="n">srow</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
-                <span class="n">rows</span> <span class="o">=</span> <span class="p">((</span><span class="n">srow</span><span class="p">,</span> <span class="n">erow</span><span class="p">),</span> <span class="p">(</span><span class="n">psrow</span><span class="p">,</span> <span class="n">perow</span><span class="p">))</span>
-            <span class="k">elif</span> <span class="n">direction</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">erow</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">:</span>
-                <span class="n">psrow</span><span class="p">,</span> <span class="n">perow</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_expand_rows</span><span class="p">(</span><span class="n">erow</span><span class="p">)</span>
-                <span class="n">rows</span> <span class="o">=</span> <span class="p">((</span><span class="n">srow</span><span class="p">,</span> <span class="n">erow</span><span class="p">),</span> <span class="p">(</span><span class="n">psrow</span><span class="p">,</span> <span class="n">perow</span><span class="p">))</span>
-
+        <span class="n">text</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">text</span>
+        <span class="k">if</span> <span class="n">cursor_index</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">cursor_index</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">cursor_index</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">line_range</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">start</span><span class="p">,</span> <span class="n">end</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">selection_from</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">selection_to</span>
+            <span class="k">if</span> <span class="n">start</span> <span class="o">==</span> <span class="n">end</span><span class="p">:</span>
+                <span class="n">start</span> <span class="o">=</span> <span class="n">end</span> <span class="o">=</span> <span class="n">cursor_index</span>
+            <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">_shifted_lines</span><span class="p">:</span>
+                <span class="c1"># The selection can't include a blank last line of the text,</span>
+                <span class="c1"># so keep moving the same lines while nothing has changed</span>
+                <span class="n">shifted_range</span><span class="p">,</span> <span class="o">*</span><span class="n">state</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_shifted_lines</span>
+                <span class="k">if</span> <span class="n">state</span> <span class="o">==</span> <span class="p">[</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">,</span> <span class="n">text</span><span class="p">]:</span>
+                    <span class="n">line_range</span> <span class="o">=</span> <span class="n">shifted_range</span>
+        <span class="k">if</span> <span class="n">line_range</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">start</span><span class="p">,</span> <span class="n">end</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_expand_range</span><span class="p">(</span><span class="o">*</span><span class="nb">sorted</span><span class="p">((</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">)))</span>
+            <span class="n">first</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="s1">'</span><span class="se">\n</span><span class="s1">'</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">start</span><span class="p">)</span>
+            <span class="n">last</span> <span class="o">=</span> <span class="n">first</span> <span class="o">+</span> <span class="n">text</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="s1">'</span><span class="se">\n</span><span class="s1">'</span><span class="p">,</span> <span class="n">start</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span> <span class="o">-</span> <span class="mi">1</span><span class="p">))</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="p">(</span><span class="n">srow</span><span class="p">,</span> <span class="n">erow</span><span class="p">),</span> <span class="p">(</span><span class="n">psrow</span><span class="p">,</span> <span class="n">perow</span><span class="p">)</span> <span class="o">=</span> <span class="n">rows</span>
-            <span class="k">if</span> <span class="n">direction</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
-                <span class="n">m1srow</span><span class="p">,</span> <span class="n">m1erow</span> <span class="o">=</span> <span class="n">psrow</span><span class="p">,</span> <span class="n">perow</span>
-                <span class="n">m2srow</span><span class="p">,</span> <span class="n">m2erow</span> <span class="o">=</span> <span class="n">srow</span><span class="p">,</span> <span class="n">erow</span>
-                <span class="n">cdiff</span> <span class="o">=</span> <span class="n">psrow</span> <span class="o">-</span> <span class="n">perow</span>
-                <span class="n">xdiff</span> <span class="o">=</span> <span class="n">srow</span> <span class="o">-</span> <span class="n">erow</span>
-            <span class="k">else</span><span class="p">:</span>
-                <span class="n">m1srow</span><span class="p">,</span> <span class="n">m1erow</span> <span class="o">=</span> <span class="n">srow</span><span class="p">,</span> <span class="n">erow</span>
-                <span class="n">m2srow</span><span class="p">,</span> <span class="n">m2erow</span> <span class="o">=</span> <span class="n">psrow</span><span class="p">,</span> <span class="n">perow</span>
-                <span class="n">cdiff</span> <span class="o">=</span> <span class="n">perow</span> <span class="o">-</span> <span class="n">psrow</span>
-                <span class="n">xdiff</span> <span class="o">=</span> <span class="n">erow</span> <span class="o">-</span> <span class="n">srow</span>
+            <span class="n">first</span><span class="p">,</span> <span class="n">last</span> <span class="o">=</span> <span class="n">line_range</span>
 
-            <span class="bp">self</span><span class="o">.</span><span class="n">_lines_flags</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">reversed</span><span class="p">(</span><span class="n">chain</span><span class="p">(</span>
-                <span class="n">flags</span><span class="p">[:</span><span class="n">m1srow</span><span class="p">],</span>
-                <span class="n">flags</span><span class="p">[</span><span class="n">m2srow</span><span class="p">:</span><span class="n">m2erow</span><span class="p">],</span>
-                <span class="n">flags</span><span class="p">[</span><span class="n">m1srow</span><span class="p">:</span><span class="n">m1erow</span><span class="p">],</span>
-                <span class="n">flags</span><span class="p">[</span><span class="n">m2erow</span><span class="p">:],</span>
-            <span class="p">)))</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_lines</span><span class="p">[:]</span> <span class="o">=</span> <span class="p">(</span>
-                <span class="n">lines</span><span class="p">[:</span><span class="n">m1srow</span><span class="p">]</span>
-                <span class="o">+</span> <span class="n">lines</span><span class="p">[</span><span class="n">m2srow</span><span class="p">:</span><span class="n">m2erow</span><span class="p">]</span>
-                <span class="o">+</span> <span class="n">lines</span><span class="p">[</span><span class="n">m1srow</span><span class="p">:</span><span class="n">m1erow</span><span class="p">]</span>
-                <span class="o">+</span> <span class="n">lines</span><span class="p">[</span><span class="n">m2erow</span><span class="p">:]</span>
-            <span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_lines_labels</span> <span class="o">=</span> <span class="p">(</span>
-                <span class="n">labels</span><span class="p">[:</span><span class="n">m1srow</span><span class="p">]</span>
-                <span class="o">+</span> <span class="n">labels</span><span class="p">[</span><span class="n">m2srow</span><span class="p">:</span><span class="n">m2erow</span><span class="p">]</span>
-                <span class="o">+</span> <span class="n">labels</span><span class="p">[</span><span class="n">m1srow</span><span class="p">:</span><span class="n">m1erow</span><span class="p">]</span>
-                <span class="o">+</span> <span class="n">labels</span><span class="p">[</span><span class="n">m2erow</span><span class="p">:]</span>
-            <span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_lines_rects</span> <span class="o">=</span> <span class="p">(</span>
-                <span class="n">rects</span><span class="p">[:</span><span class="n">m1srow</span><span class="p">]</span>
-                <span class="o">+</span> <span class="n">rects</span><span class="p">[</span><span class="n">m2srow</span><span class="p">:</span><span class="n">m2erow</span><span class="p">]</span>
-                <span class="o">+</span> <span class="n">rects</span><span class="p">[</span><span class="n">m1srow</span><span class="p">:</span><span class="n">m1erow</span><span class="p">]</span>
-                <span class="o">+</span> <span class="n">rects</span><span class="p">[</span><span class="n">m2erow</span><span class="p">:]</span>
-            <span class="p">)</span>
+        <span class="c1"># flags mark the line break before a row</span>
+        <span class="n">line_rows</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">row</span> <span class="k">for</span> <span class="n">row</span><span class="p">,</span> <span class="n">flag</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_lines_flags</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">row</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">flag</span> <span class="o">&amp;</span> <span class="n">FL_IS_LINEBREAK</span>
+        <span class="p">]</span>
+        <span class="n">line_rows</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_lines</span><span class="p">))</span>
+        <span class="n">row_start</span><span class="p">,</span> <span class="n">row_end</span> <span class="o">=</span> <span class="n">line_rows</span><span class="p">[</span><span class="n">first</span><span class="p">],</span> <span class="n">line_rows</span><span class="p">[</span><span class="n">last</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span>
+        <span class="n">start</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">cursor_index</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="n">row_start</span><span class="p">))</span>
+        <span class="n">length</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">len</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lines</span><span class="p">[</span><span class="n">row_start</span><span class="p">:</span><span class="n">row_end</span><span class="p">]))</span> <span class="o">+</span> <span class="n">last</span> <span class="o">-</span> <span class="n">first</span>
+
+        <span class="k">if</span> <span class="n">first</span> <span class="o">+</span> <span class="n">direction</span> <span class="o">&gt;=</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">last</span> <span class="o">+</span> <span class="n">direction</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">line_rows</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">direction</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="n">upper</span><span class="p">,</span> <span class="n">lower</span><span class="p">,</span> <span class="n">lower_end</span> <span class="o">=</span> <span class="p">(</span>
+                    <span class="n">line_rows</span><span class="p">[</span><span class="n">first</span> <span class="o">-</span> <span class="mi">1</span><span class="p">],</span> <span class="n">row_start</span><span class="p">,</span> <span class="n">row_end</span><span class="p">)</span>
+                <span class="n">passed</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lines</span><span class="p">[</span><span class="n">upper</span><span class="p">:</span><span class="n">lower</span><span class="p">]</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">upper</span><span class="p">,</span> <span class="n">lower</span><span class="p">,</span> <span class="n">lower_end</span> <span class="o">=</span> <span class="p">(</span>
+                    <span class="n">row_start</span><span class="p">,</span> <span class="n">row_end</span><span class="p">,</span> <span class="n">line_rows</span><span class="p">[</span><span class="n">last</span> <span class="o">+</span> <span class="mi">2</span><span class="p">])</span>
+                <span class="n">passed</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lines</span><span class="p">[</span><span class="n">lower</span><span class="p">:</span><span class="n">lower_end</span><span class="p">]</span>
+
+            <span class="k">def</span><span class="w"> </span><span class="nf">swap</span><span class="p">(</span><span class="n">rows</span><span class="p">):</span>
+                <span class="k">return</span> <span class="p">(</span>
+                    <span class="n">rows</span><span class="p">[:</span><span class="n">upper</span><span class="p">]</span>
+                    <span class="o">+</span> <span class="n">rows</span><span class="p">[</span><span class="n">lower</span><span class="p">:</span><span class="n">lower_end</span><span class="p">]</span>
+                    <span class="o">+</span> <span class="n">rows</span><span class="p">[</span><span class="n">upper</span><span class="p">:</span><span class="n">lower</span><span class="p">]</span>
+                    <span class="o">+</span> <span class="n">rows</span><span class="p">[</span><span class="n">lower_end</span><span class="p">:]</span>
+                <span class="p">)</span>
+
+            <span class="n">flags</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_lines_flags</span><span class="p">)</span>
+            <span class="n">flags</span><span class="p">[</span><span class="n">upper</span><span class="p">],</span> <span class="n">flags</span><span class="p">[</span><span class="n">lower</span><span class="p">]</span> <span class="o">=</span> <span class="n">flags</span><span class="p">[</span><span class="n">lower</span><span class="p">],</span> <span class="n">flags</span><span class="p">[</span><span class="n">upper</span><span class="p">]</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_lines_flags</span> <span class="o">=</span> <span class="n">swap</span><span class="p">(</span><span class="n">flags</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_lines_labels</span> <span class="o">=</span> <span class="n">swap</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_lines_labels</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_lines_rects</span> <span class="o">=</span> <span class="n">swap</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_lines_rects</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_lines</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">swap</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_lines</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_trigger_update_graphics</span><span class="p">()</span>
-            <span class="n">csrow</span> <span class="o">=</span> <span class="n">srow</span> <span class="o">+</span> <span class="n">cdiff</span>
-            <span class="n">cerow</span> <span class="o">=</span> <span class="n">erow</span> <span class="o">+</span> <span class="n">cdiff</span>
-            <span class="n">sel</span> <span class="o">=</span> <span class="p">(</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">cursor_index</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="n">csrow</span><span class="p">)),</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">cursor_index</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="n">cerow</span><span class="p">))</span>
-            <span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">cursor</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">cursor_col</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">cursor_row</span> <span class="o">+</span> <span class="n">cdiff</span>
+
+            <span class="n">offset</span> <span class="o">=</span> <span class="n">direction</span> <span class="o">*</span> <span class="p">(</span><span class="nb">sum</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">len</span><span class="p">,</span> <span class="n">passed</span><span class="p">))</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+            <span class="n">start</span> <span class="o">+=</span> <span class="n">offset</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">cursor</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_cursor_from_index</span><span class="p">(</span><span class="n">cursor_index</span> <span class="o">+</span> <span class="n">offset</span><span class="p">)</span>
 
             <span class="k">if</span> <span class="ow">not</span> <span class="n">from_undo</span><span class="p">:</span>
-                <span class="n">undo_rows</span> <span class="o">=</span> <span class="p">((</span><span class="n">srow</span> <span class="o">+</span> <span class="n">cdiff</span><span class="p">,</span> <span class="n">erow</span> <span class="o">+</span> <span class="n">cdiff</span><span class="p">),</span>
-                             <span class="p">(</span><span class="n">psrow</span> <span class="o">-</span> <span class="n">xdiff</span><span class="p">,</span> <span class="n">perow</span> <span class="o">-</span> <span class="n">xdiff</span><span class="p">))</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_undo</span><span class="o">.</span><span class="n">append</span><span class="p">({</span>
-                    <span class="s1">'undo_command'</span><span class="p">:</span> <span class="p">(</span><span class="s1">'shiftln'</span><span class="p">,</span> <span class="n">direction</span> <span class="o">*</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">undo_rows</span><span class="p">,</span>
-                                     <span class="bp">self</span><span class="o">.</span><span class="n">cursor</span><span class="p">),</span>
-                    <span class="s1">'redo_command'</span><span class="p">:</span> <span class="p">(</span><span class="s1">'shiftln'</span><span class="p">,</span> <span class="n">direction</span><span class="p">,</span> <span class="n">rows</span><span class="p">,</span> <span class="n">orig_cursor</span><span class="p">),</span>
+                    <span class="s1">'undo_command'</span><span class="p">:</span> <span class="p">(</span>
+                        <span class="s1">'shiftln'</span><span class="p">,</span> <span class="o">-</span><span class="n">direction</span><span class="p">,</span>
+                        <span class="p">(</span><span class="n">first</span> <span class="o">+</span> <span class="n">direction</span><span class="p">,</span> <span class="n">last</span> <span class="o">+</span> <span class="n">direction</span><span class="p">),</span>
+                        <span class="n">cursor_index</span> <span class="o">+</span> <span class="n">offset</span><span class="p">),</span>
+                    <span class="s1">'redo_command'</span><span class="p">:</span> <span class="p">(</span>
+                        <span class="s1">'shiftln'</span><span class="p">,</span> <span class="n">direction</span><span class="p">,</span> <span class="p">(</span><span class="n">first</span><span class="p">,</span> <span class="n">last</span><span class="p">),</span> <span class="n">cursor_index</span><span class="p">),</span>
                 <span class="p">})</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_redo</span> <span class="o">=</span> <span class="p">[]</span>
+            <span class="n">first</span> <span class="o">+=</span> <span class="n">direction</span>
+            <span class="n">last</span> <span class="o">+=</span> <span class="n">direction</span>
+            <span class="n">text</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">text</span>
 
-        <span class="k">if</span> <span class="n">sel</span><span class="p">:</span>
-            <span class="k">def</span><span class="w"> </span><span class="nf">cb</span><span class="p">(</span><span class="n">dt</span><span class="p">):</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">select_text</span><span class="p">(</span><span class="o">*</span><span class="n">sel</span><span class="p">)</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">_selection_callback</span> <span class="o">=</span> <span class="kc">None</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_selection_callback</span> <span class="o">=</span> <span class="n">Clock</span><span class="o">.</span><span class="n">schedule_once</span><span class="p">(</span><span class="n">cb</span><span class="p">)</span>
+        <span class="k">def</span><span class="w"> </span><span class="nf">select_lines</span><span class="p">(</span><span class="n">dt</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">select_text</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="nb">min</span><span class="p">(</span><span class="n">start</span> <span class="o">+</span> <span class="n">length</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">)))</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_shifted_lines</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="p">(</span><span class="n">first</span><span class="p">,</span> <span class="n">last</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">selection_from</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">selection_to</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_selection_callback</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_selection_callback</span> <span class="o">=</span> <span class="n">Clock</span><span class="o">.</span><span class="n">schedule_once</span><span class="p">(</span><span class="n">select_lines</span><span class="p">)</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">pgmove_speed</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
@@ -1876,6 +1868,7 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_selection</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_selection_finished</span> <span class="o">=</span> <span class="kc">True</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_selection_touch</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_shifted_lines</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">selection_text</span> <span class="o">=</span> <span class="sa">u</span><span class="s1">''</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_trigger_update_graphics</span><span class="p">()</span></div>
 
