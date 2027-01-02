@@ -1569,6 +1569,28 @@ load the first frame. Kivy logs a warning when that happens.</p></li>
     <span class="na">image_provider</span><span class="p">:</span> <span class="s1">'pil'</span>
 </pre></div>
 </div>
+<p><em>Restarting and pausing an animation</em></p>
+<p><strong>Behavior Changes</strong></p>
+<ul class="simple">
+<li><p><a class="reference internal" href="api-kivy.core.image.html#kivy.core.image.Image.anim_reset" title="kivy.core.image.Image.anim_reset"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Image.anim_reset(True)</span></code></a> now
+restarts the animation from the first frame. In Kivy 2.x.x it continued with
+the next frame.</p></li>
+<li><p><a class="reference internal" href="api-kivy.core.image.html#kivy.core.image.Image.anim_index" title="kivy.core.image.Image.anim_index"><code class="xref py py-attr docutils literal notranslate"><span class="pre">Image.anim_index</span></code></a> is now the index
+of the frame being shown. In Kivy 2.x.x it was the index of the next frame,
+except in an <code class="docutils literal notranslate"><span class="pre">on_texture</span></code> handler.</p></li>
+</ul>
+<p><strong>Migration Impact</strong></p>
+<p>If you used <code class="docutils literal notranslate"><span class="pre">anim_reset(False)</span></code> and <code class="docutils literal notranslate"><span class="pre">anim_reset(True)</span></code> to pause and resume
+an animation, change <code class="docutils literal notranslate"><span class="pre">anim_delay</span></code> instead:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Pause on the current frame</span>
+<span class="n">image</span><span class="o">.</span><span class="n">anim_delay</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span>
+
+<span class="c1"># Resume</span>
+<span class="n">image</span><span class="o">.</span><span class="n">anim_delay</span> <span class="o">=</span> <span class="mf">0.25</span>
+</pre></div>
+</div>
+<p>If you subtracted 1 from <code class="docutils literal notranslate"><span class="pre">anim_index</span></code> to get the current frame, use
+<code class="docutils literal notranslate"><span class="pre">anim_index</span></code> as it is.</p>
 </section>
 <section id="svg">
 <h3>SVG<a class="headerlink" href="#svg" title="Link to this heading">¶</a></h3>

@@ -799,6 +799,7 @@
                 <span class="k">return</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_coreimage</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_coreimage</span><span class="o">.</span><span class="n">unbind</span><span class="p">(</span><span class="n">on_texture</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_tex_change</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_loops</span> <span class="o">=</span> <span class="mi">0</span>
         <span class="k">try</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_coreimage</span> <span class="o">=</span> <span class="n">image</span> <span class="o">=</span> <span class="n">CoreImage</span><span class="p">(</span>
                 <span class="n">source</span><span class="p">,</span>
@@ -823,6 +824,25 @@
         <span class="k">if</span> <span class="n">value</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_coreimage</span><span class="o">.</span><span class="n">anim_reset</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
 
+<div class="viewcode-block" id="Image.anim_reset">
+<a class="viewcode-back" href="../../../api-kivy.uix.image.html#kivy.uix.image.Image.anim_reset">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">anim_reset</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">allow_anim</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">'''Restart or stop the animation of the image, if it has one.</span>
+
+<span class="sd">        .. versionadded:: 3.0.0</span>
+
+<span class="sd">        :Parameters:</span>
+<span class="sd">            `allow_anim`: bool</span>
+<span class="sd">                If True, restart the animation from the first frame and count</span>
+<span class="sd">                the loops of :attr:`anim_loop` from zero. If False, stop the</span>
+<span class="sd">                animation on the current frame.</span>
+<span class="sd">        '''</span>
+        <span class="k">if</span> <span class="n">allow_anim</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_loops</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_coreimage</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_coreimage</span><span class="o">.</span><span class="n">anim_reset</span><span class="p">(</span><span class="n">allow_anim</span><span class="p">)</span></div>
+
+
     <span class="k">def</span><span class="w"> </span><span class="nf">on_texture</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">instance</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">texture_size</span> <span class="o">=</span> <span class="n">value</span><span class="o">.</span><span class="n">size</span> <span class="k">if</span> <span class="n">value</span> <span class="k">else</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span>
 
@@ -836,10 +856,12 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">_on_tex_change</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">largs</span><span class="p">):</span>
         <span class="c1"># update texture from core image</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">texture</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_coreimage</span><span class="o">.</span><span class="n">texture</span>
+        <span class="c1"># a texture handler may have changed or cleared the source</span>
         <span class="n">ci</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_coreimage</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">anim_loop</span> <span class="ow">and</span> <span class="n">ci</span><span class="o">.</span><span class="n">_anim_index</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">ci</span><span class="o">.</span><span class="n">_image</span><span class="o">.</span><span class="n">textures</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">if</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">anim_loop</span> <span class="ow">and</span> <span class="n">ci</span> <span class="ow">and</span> <span class="n">ci</span><span class="o">.</span><span class="n">_image</span>
+                <span class="ow">and</span> <span class="n">ci</span><span class="o">.</span><span class="n">_anim_index</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">ci</span><span class="o">.</span><span class="n">_image</span><span class="o">.</span><span class="n">textures</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">):</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_loops</span> <span class="o">+=</span> <span class="mi">1</span>
-            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">anim_loop</span> <span class="o">==</span> <span class="bp">self</span><span class="o">.</span><span class="n">_loops</span><span class="p">:</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_loops</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">anim_loop</span><span class="p">:</span>
                 <span class="n">ci</span><span class="o">.</span><span class="n">anim_reset</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_loops</span> <span class="o">=</span> <span class="mi">0</span>
 
